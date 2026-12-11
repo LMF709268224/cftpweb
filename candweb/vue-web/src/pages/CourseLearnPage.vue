@@ -2050,7 +2050,7 @@ watch(selectedMaterial, () => {
             <div>
               <div class="mb-2 flex items-center gap-2">
                 <CalendarClock class="h-5 w-5 text-primary" />
-                <h2 class="course-learn-heading text-xl font-semibold text-foreground">{{ t.sidebar.exams }}</h2>
+                <h2 class="course-learn-heading text-xl font-semibold text-foreground">{{ t.examsPage.title }}</h2>
               </div>
               <p class="text-sm text-muted-foreground">{{ t.learning.nextStepGoToExamsDesc }}</p>
             </div>
