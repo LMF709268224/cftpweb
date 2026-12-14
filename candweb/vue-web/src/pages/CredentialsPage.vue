@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue"
 import { useRoute } from "vue-router"
-import { AlertCircle, Award, CheckCircle, Clock, Download, Eye, FileText, Loader2, RefreshCw, Trash2, X, XCircle } from "lucide-vue-next"
+import { AlertCircle, Award, CheckCircle, Clock, Download, Eye, FileText, Loader2, X, XCircle } from "lucide-vue-next"
 import { getFileConstraintInfo } from "../lib/fileConstraints"
 import { CANDIDATE_APPLICATION_STATUS_ENUM_NAMES, CANDIDATE_APPLICATION_STATUS_LABELS, statusEnumNameForStatus, statusLabel } from "@/lib/status-labels"
 import AppPagination from "@/components/AppPagination.vue"
 import AppShell from "@/components/AppShell.vue"
 import CredentialAttachmentList from "@/components/CredentialAttachmentList.vue"
+import CredentialMaterialTable from "@/components/CredentialMaterialTable.vue"
+import CredentialSavedMaterials from "@/components/CredentialSavedMaterials.vue"
+import { materialConstraints } from "@/lib/credentialMaterials"
+import { sha256Hex, uploadWithTimeout } from "@/lib/upload"
 import PageFeedback from "@/components/PageFeedback.vue"
 import { apiClient } from "@/lib/apiClient"
 import { useBodyScrollLock } from "@/lib/bodyScrollLock"
@@ -64,24 +68,7 @@ type UploadedCredentialFile = {
 const uploadedFiles = ref<Record<string, UploadedCredentialFile>>({})
 const isSubmitting = ref(false)
 const uploadingConstraintName = ref("")
-
-const UPLOAD_TIMEOUT_MS = 30000
-
-async function sha256Hex(file: File) {
-  const buffer = await file.arrayBuffer()
-  const hash = await crypto.subtle.digest("SHA-256", buffer)
-  return Array.from(new Uint8Array(hash)).map((byte) => byte.toString(16).padStart(2, "0")).join("")
-}
-
-async function uploadWithTimeout(url: string, init: RequestInit) {
-  const controller = new AbortController()
-  const timeoutId = window.setTimeout(() => controller.abort(), UPLOAD_TIMEOUT_MS)
-  try {
-    return await fetch(url, { ...init, signal: controller.signal })
-  } finally {
-    window.clearTimeout(timeoutId)
-  }
-}
+const savedMaterialUsages = ref<string[]>([])
 
 function totalFrom(data: any, list: any[]) {
   return Number(data?.total ?? data?.total_count ?? data?.total_items ?? list.length ?? 0) || 0
@@ -163,33 +150,9 @@ function handleApplyClick(def: any, appId = "") {
   if (!existing || (!isPendingUploadStatus(existing.status) && !canResubmit(existing.status))) return
   resubmitAppId.value = canResubmit(existing.status) ? (appId || applicationId(existing)) : ""
   selectedDef.value = def
+  savedMaterialUsages.value = []
   clearUploadedFiles()
   isApplyOpen.value = true
-}
-
-function onConstraintFileChange(event: Event, constraint: any) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ""
-  if (file) void handleFileUpload(constraint, file)
-}
-
-function uploadSuccessText(fileName: string) {
-  return t.value.credentialsPage.uploadSuccess.replace("{{fileName}}", fileName)
-}
-
-function getFormatHint(constraint: any) {
-  const info = getFileConstraintInfo(constraint.type)
-  const extText = info.extLabel === "Any" ? t.value.credentialsPage.anyFileType : info.extLabel
-  return t.value.credentialsPage.supportedFormats.replace("{{exts}}", extText).replace("{{limit}}", info.maxLabel)
-}
-
-function constraintDisplayName(constraint: any) {
-  return String(constraint?.display_name || constraint?.name || "")
-}
-
-function triggerFileInput(constraintName: string) {
-  document.getElementById(`file-${constraintName}`)?.click()
 }
 
 function clearUploadedFiles() {
@@ -213,7 +176,13 @@ function closeApplyDialog() {
 }
 
 async function handleFileUpload(constraint: any, file: File) {
-  if (uploadingConstraintName.value) return
+  if (uploadingConstraintName.value || isSubmitting.value) return
+  const allowed = materialConstraints(selectedDef.value?.file_constraints)?.find((item) => item.name === constraint.name)
+  if (!allowed) {
+    toast.error(t.value.credentialsPage.materialRequirementsUnavailable)
+    return
+  }
+  constraint = allowed
   const constraintName = constraint.name
   
   const info = getFileConstraintInfo(constraint.type)
@@ -260,8 +229,9 @@ async function handleFileUpload(constraint: any, file: File) {
 }
 
 async function handleSubmitApplication() {
-  const constraints = selectedDef.value?.file_constraints
-  if (!Array.isArray(constraints)) {
+  if (isSubmitting.value || uploadingConstraintName.value) return
+  const constraints = materialConstraints(selectedDef.value?.file_constraints)
+  if (!constraints || Object.keys(uploadedFiles.value).some((usage) => !constraints.some(item => item.name === usage))) {
     toast.error(t.value.credentialsPage.materialRequirementsUnavailable)
     return
   }
@@ -271,7 +241,8 @@ async function handleSubmitApplication() {
     return
   }
 
-  const hasMissingRequiredMaterial = constraints.some((constraint: any) => constraint.is_required && !uploadedFiles.value[constraint.name])
+  const hasMissingRequiredMaterial = constraints.some((constraint) => constraint.is_required && !uploadedFiles.value[constraint.name]
+    && !(resubmitAppId.value && savedMaterialUsages.value.includes(constraint.name)))
   if (hasMissingRequiredMaterial) {
     toast.error(t.value.credentialsPage.requiredMaterialsMissing)
     return
@@ -285,18 +256,20 @@ async function handleSubmitApplication() {
     file_ext: uploadedFiles.value[k].ext,
     file_size: uploadedFiles.value[k].size,
     file_usage: k,
-    file_type: constraints.find((c: any) => c.name === k)?.type || 1,
+    file_type: constraints.find((c) => c.name === k)!.type,
   }))
   try {
+    let submittedApplication: any
     if (resubmitAppId.value) {
-      await apiClient("/api/credentials/update", { method: "PUT", body: JSON.stringify({ app_id: resubmitAppId.value, files: evidenceFiles }) })
+      submittedApplication = await apiClient("/api/credentials/update", { method: "PUT", body: JSON.stringify({ app_id: resubmitAppId.value, files: evidenceFiles }) })
     } else {
-      await apiClient("/api/credentials/submit", { method: "POST", body: JSON.stringify({ cred_def_ulid: credentialDefinitionId(selectedDef.value), files: evidenceFiles }) })
+      submittedApplication = await apiClient("/api/credentials/submit", { method: "POST", body: JSON.stringify({ cred_def_ulid: credentialDefinitionId(selectedDef.value), files: evidenceFiles }) })
     }
     toast.success(t.value.credentialsPage.submitSuccess)
     closeApplyDialog()
     applicationPage.value = 1
     await fetchData()
+    if (applicationId(submittedApplication)) openApplicationDetail(submittedApplication)
   } catch {
     toast.error(t.value.credentialsPage.submitFailed)
   } finally {
@@ -412,7 +385,6 @@ function formatFileSize(value: unknown) {
 
 const selectedApplicationFiles = computed(() =>
   (Array.isArray(selectedApplicationDetail.value?.files) ? selectedApplicationDetail.value.files : [])
-    .filter((file: any) => applicationFileURL(file)),
 )
 
 async function loadApplicationDetail(app: any) {
@@ -426,6 +398,9 @@ async function loadApplicationDetail(app: any) {
       suppressErrorToast: true,
     })
     if (requestID !== applicationDetailRequestID || !applicationDetailDialogOpen.value) return
+    if (!Array.isArray(detail?.files) || detail.files.some((file: any) => !file || typeof file.file_name !== "string")) {
+      throw new Error("Incomplete application files")
+    }
     selectedApplicationDetail.value = {
       ...app,
       ...detail,
@@ -707,7 +682,7 @@ watch(
                       </div>
                     </div>
                   </div>
-                  <div class="flex shrink-0 flex-wrap gap-2">
+                  <div v-if="applicationFileURL(file)" class="flex shrink-0 flex-wrap gap-2">
                     <a class="btn btn-outline h-9 px-3 text-xs" :href="applicationFileURL(file)" target="_blank" rel="noopener noreferrer">
                       <Eye class="h-4 w-4" /> {{ t.credentialsPage.previewFile }}
                     </a>
@@ -715,6 +690,7 @@ watch(
                       <Download class="h-4 w-4" /> {{ t.credentialsPage.downloadFile }}
                     </a>
                   </div>
+                  <span v-else class="text-xs text-amber-800">{{ t.credentialsPage.fileLinkUnavailable }}</span>
                 </div>
               </div>
               <p v-else class="mt-2 rounded-lg border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500">{{ t.credentialsPage.noUploadedFiles }}</p>
@@ -745,68 +721,13 @@ watch(
         <div class="credentials-apply-body space-y-4 py-4">
           <p class="text-sm text-muted-foreground">{{ t.credentialsPage.description }}: {{ selectedDef?.description }}</p>
           <CredentialAttachmentList :attachments="selectedDef?.attachments" class="border-t border-border pt-4" />
-          <div class="space-y-4 border-t border-border pt-4">
-            <h4 class="text-sm font-semibold">{{ t.credentialsPage.supportingDocuments }}</h4>
-            <div v-for="constraint in selectedDef?.file_constraints || []" :key="constraint.name" class="space-y-2 rounded-lg bg-muted p-3">
-              <div class="flex items-center gap-1">
-                <span v-if="constraint.is_required" class="text-sm font-bold text-destructive">*</span>
-                <span class="font-medium">{{ constraintDisplayName(constraint) }}</span>
-              </div>
-              <div class="mt-2 flex items-center gap-2">
-                <button type="button" class="btn btn-outline cursor-pointer rounded-lg px-3 py-1.5 text-xs hover:border-primary/25 hover:bg-primary/10 hover:text-primary" :disabled="Boolean(uploadingConstraintName)" @click="triggerFileInput(constraint.name)">
-                  <Loader2 v-if="uploadingConstraintName === constraint.name" class="h-4 w-4 animate-spin" />
-                  {{ t.credentialsPage.chooseFile }}
-                </button>
-                <span class="max-w-[200px] truncate text-sm text-muted-foreground" :title="uploadedFiles[constraint.name] ? uploadedFiles[constraint.name].name : t.credentialsPage.noFileChosen">
-                  {{ uploadedFiles[constraint.name] ? uploadedFiles[constraint.name].name : t.credentialsPage.noFileChosen }}
-                </span>
-                <input :id="`file-${constraint.name}`" type="file" class="hidden" :accept="getFileConstraintInfo(constraint.type).acceptStr" @change="onConstraintFileChange($event, constraint)" />
-              </div>
-              <p class="text-xs text-muted-foreground">
-                {{ getFormatHint(constraint) }}
-              </p>
-              <div
-                v-if="uploadedFiles[constraint.name]"
-                class="mt-3 flex flex-col gap-3 rounded-lg border border-emerald-200 bg-emerald-50/60 p-3"
-              >
-                <p class="flex min-w-0 items-center gap-1 text-xs font-medium text-emerald-700">
-                  <CheckCircle class="h-3.5 w-3.5 shrink-0" />
-                  <span class="truncate" :title="uploadedFiles[constraint.name].name">
-                    {{ uploadSuccessText(uploadedFiles[constraint.name].name) }}
-                  </span>
-                </p>
-                <div class="flex flex-wrap gap-2">
-                  <a
-                    :href="uploadedFiles[constraint.name].previewUrl"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="inline-flex h-8 items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100"
-                  >
-                    <Eye class="h-3.5 w-3.5" />
-                    {{ t.credentialsPage.previewFile }}
-                  </a>
-                  <button
-                    type="button"
-                    class="inline-flex h-8 items-center gap-1 rounded-lg border border-blue-200 bg-white px-2.5 text-xs font-bold text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
-                    :disabled="Boolean(uploadingConstraintName) || isSubmitting"
-                    @click="triggerFileInput(constraint.name)"
-                  >
-                    <RefreshCw class="h-3.5 w-3.5" />
-                    {{ t.credentialsPage.replaceFile }}
-                  </button>
-                  <button
-                    type="button"
-                    class="inline-flex h-8 items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50"
-                    :disabled="Boolean(uploadingConstraintName) || isSubmitting"
-                    @click="removeUploadedFile(constraint.name)"
-                  >
-                    <Trash2 class="h-3.5 w-3.5" />
-                    {{ t.credentialsPage.removeFile }}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
+          <CredentialSavedMaterials v-if="resubmitAppId" :application-id="resubmitAppId" :constraints="selectedDef?.file_constraints"
+            @loaded="savedMaterialUsages = $event" class="border-t border-border pt-4" />
+          <CredentialMaterialTable
+            :constraints="selectedDef?.file_constraints" :files="uploadedFiles" input-prefix="file-"
+            :uploading="uploadingConstraintName" :disabled="isSubmitting"
+            @upload="handleFileUpload" @remove="removeUploadedFile" class="border-t border-border pt-4"
+          />
         </div>
         <div class="credentials-apply-actions flex justify-end gap-3">
           <button class="btn btn-outline cursor-pointer rounded-lg disabled:cursor-not-allowed" :disabled="isSubmitting || Boolean(uploadingConstraintName)" @click="closeApplyDialog">{{ t.common.cancel }}</button>

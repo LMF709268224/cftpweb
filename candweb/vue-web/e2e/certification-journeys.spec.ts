@@ -1506,7 +1506,7 @@ test("资格审核轮询刷新后继续隐藏系统管理资格", async ({ page 
     await expect(page.getByText("System Only Course", { exact: true })).toHaveCount(0)
 })
 
-test("结账资格申请提供官方模板预览与下载", async ({ page }) => {
+test("结账资格申请提供模板下载与材料列表", async ({ page }) => {
     const stageID = "stage-template-application"
     const unitID = "unit-template-application"
     const qualificationID = "qualification-template-application"
@@ -1671,7 +1671,10 @@ test("结账资格申请提供官方模板预览与下载", async ({ page }) => 
         if (pathname === "/api/credentials/submit" && method === "POST") {
             submitRequest = body
             applicationStatus = "APPLICATION_STATUS_PENDING"
-            return { data: { app_ulid: "application-1", status: "PENDING" } }
+            return { data: { app_ulid: "application-template-pending-upload", cred_def_ulid: qualificationID, status: "PENDING" } }
+        }
+        if (pathname === "/api/credentials/applications/application-template-pending-upload") {
+            return { data: { files: submitRequest.files.map((file: any) => ({ ...file, view_url: "https://files.example/submitted.pdf" })) } }
         }
         return undefined
     })
@@ -1693,12 +1696,9 @@ test("结账资格申请提供官方模板预览与下载", async ({ page }) => 
     await expect(page.locator(`[data-testid="checkout-exemption-apply"][data-unit-id="${unitID}"]`)).toHaveCount(0)
 
     await expect(page.getByRole("heading", { name: "工作经验证明模板", exact: true })).toBeVisible()
-    await expect(page.getByRole("link", { name: "预览模板" })).toHaveAttribute(
-        "href",
-        "https://downloads.example/work-experience-template.docx",
-    )
+    await expect(page.getByRole("link", { name: "预览模板" })).toHaveCount(0)
     await expect(page.getByRole("link", { name: "下载模板" })).toHaveAttribute("download", "work-experience-template.docx")
-    await expect(page.getByText("雇佣证明", { exact: true })).toBeVisible()
+    await expect(page.getByText("雇佣证明 · 必填", { exact: true }).first()).toBeVisible()
     await expect(page.locator(`[id="qualification-file-${unitID}-Employment Certificate"]`)).toHaveCount(1)
 
     const qualificationCard = page.locator(".checkout-unit-card").filter({
@@ -1754,6 +1754,9 @@ test("结账资格申请提供官方模板预览与下载", async ({ page }) => 
     await expect(qualificationCard).toContainText("免考申请已提交，目前正在审核中。")
     await expect(qualificationCard).toContainText("我们正在审核你的证明材料。审核结果确定后，我们会通知你。")
     await expect(qualificationCard).not.toContainText("资格认证申请已创建，请在下方上传材料。")
+    const savedMaterials = qualificationCard.getByTestId("saved-credential-materials")
+    await expect(savedMaterials.getByText("employment-certificate.pdf", { exact: true })).toBeVisible()
+    await expect(savedMaterials.getByRole("button", { name: "删除", exact: true })).toHaveCount(0)
     await expect(blockerPanel.getByRole("heading", { name: "免考申请审核中" })).toBeVisible()
     await expect(blockerPanel).toContainText("您的免考申请正在审核中。审核完成后，您即可继续完成认证考试报名与付款。")
     await expect(blockerPanel).not.toContainText("您的免考申请材料尚未提交")

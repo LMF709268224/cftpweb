@@ -630,7 +630,7 @@ test("会员购买成功页进入会员中心而不是我的认证", async ({ pa
   await expect(page.getByRole("link", { name: "查看我的专业认证" })).toHaveCount(0);
 });
 
-test("资格申请详情提供官方模板预览与下载", async ({ page }) => {
+test("资格申请详情提供官方模板下载，不显示重复的预览入口", async ({ page }) => {
   await seedAuthenticatedCandidate(page)
   await installCandidateApiMocks(page, ({ pathname }) => {
     if (pathname === "/api/credentials/definitions") {
@@ -687,10 +687,7 @@ test("资格申请详情提供官方模板预览与下载", async ({ page }) => 
     dialog.locator(".credential-attachment-details").getByText("工作经验证明模板", { exact: true }),
   ).toBeVisible()
   await expect(page.getByText("System Managed Qualification", { exact: true })).toHaveCount(0)
-  await expect(dialog.getByRole("link", { name: "预览模板" })).toHaveAttribute(
-    "href",
-    "https://downloads.example/work-experience-template.docx",
-  )
+  await expect(dialog.getByRole("link", { name: "预览模板" })).toHaveCount(0)
   await expect(dialog.getByRole("link", { name: "下载模板" })).toHaveAttribute(
     "href",
     "https://downloads.example/work-experience-template.docx",
@@ -710,9 +707,10 @@ test("资格申请弹窗在移动端保持操作区可见", async ({ page }) => 
             name: "移动端资格申请",
             category: "Qualification",
             description: "用于验证材料较多时弹窗仍可正常操作。",
-            file_constraints: Array.from({ length: 8 }, (_, index) => ({
+            file_constraints: Array.from({ length: 24 }, (_, index) => ({
               name: `证明材料 ${index + 1}`,
-              type: "document",
+              display_name: `证明材料 ${index + 1}`,
+              type: 2,
               is_required: true,
             })),
           }],

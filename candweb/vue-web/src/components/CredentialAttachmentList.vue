@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import { Download, Eye, FileText } from "lucide-vue-next"
+import { Download, FileText } from "lucide-vue-next"
 import { useTranslation } from "@/lib/language"
 
 const props = defineProps<{ attachments?: any[] }>()
@@ -19,7 +19,7 @@ function attachmentURL(value: unknown) {
 
 const validAttachments = computed(() =>
   (Array.isArray(props.attachments) ? props.attachments : []).filter(
-    (attachment) => attachment && typeof attachment === "object" && attachmentURL(attachment.download_url),
+    (attachment) => attachment && typeof attachment === "object",
   ),
 )
 
@@ -47,7 +47,7 @@ function formatAttachmentSize(value: unknown) {
         <div class="credential-attachment-details flex min-w-0 items-start gap-3">
           <FileText class="mt-0.5 h-5 w-5 shrink-0 text-primary" />
           <div class="min-w-0">
-            <div class="break-words text-sm font-semibold text-foreground">{{ attachment.name || attachment.file_name }}</div>
+            <div class="break-words text-sm font-semibold text-foreground">{{ attachment.name }}</div>
             <p v-if="attachment.description" class="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-muted-foreground">{{ attachment.description }}</p>
             <div class="mt-1 flex flex-wrap gap-x-2 text-xs text-muted-foreground">
               <span>{{ attachment.file_name }}</span>
@@ -57,22 +57,16 @@ function formatAttachmentSize(value: unknown) {
         </div>
         <div class="credential-attachment-actions flex shrink-0 flex-wrap gap-2">
           <a
+            v-if="attachmentURL(attachment.download_url)"
             class="btn btn-outline inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg px-3 text-xs hover:border-primary/25 hover:bg-primary/10 hover:text-primary"
             :href="attachmentURL(attachment.download_url)"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Eye class="h-4 w-4" /> {{ t.credentialsPage.previewAttachment }}
-          </a>
-          <a
-            class="btn btn-outline inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg px-3 text-xs hover:border-primary/25 hover:bg-primary/10 hover:text-primary"
-            :href="attachmentURL(attachment.download_url)"
-            :download="attachment.file_name || true"
+            :download="attachment.file_name"
             target="_blank"
             rel="noopener noreferrer"
           >
             <Download class="h-4 w-4" /> {{ t.credentialsPage.downloadAttachment }}
           </a>
+          <p v-else role="alert" class="text-xs text-amber-800">{{ t.credentialsPage.attachmentUnavailable }}</p>
         </div>
       </div>
     </div>

@@ -2,9 +2,12 @@
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { toast } from "vue-sonner"
-import { ArrowLeft, ArrowRight, ChevronDown, ClipboardList, ExternalLink, Eye, FileText, Loader2, RefreshCw, Send, CheckCircle2, CircleAlert, Clock, Trash2, UploadCloud, X } from "lucide-vue-next"
+import { ArrowLeft, ArrowRight, ChevronDown, ClipboardList, ExternalLink, Eye, FileText, Loader2, Send, CheckCircle2, CircleAlert, Clock, UploadCloud, X } from "lucide-vue-next"
 import AppShell from "@/components/AppShell.vue"
 import CredentialAttachmentList from "@/components/CredentialAttachmentList.vue"
+import CredentialMaterialTable from "@/components/CredentialMaterialTable.vue"
+import CredentialSavedMaterials from "@/components/CredentialSavedMaterials.vue"
+import { materialConstraints } from "@/lib/credentialMaterials"
 import IdentityNameNotice from "@/components/IdentityNameNotice.vue"
 import LocalizedDatePicker from "@/components/LocalizedDatePicker.vue"
 import LoadingState from "@/components/LoadingState.vue"
@@ -91,6 +94,8 @@ type QualificationUploadedFile = {
 
 const qualificationUploadedFiles = ref<Record<string, Record<string, QualificationUploadedFile>>>({})
 const qualificationUploadingKey = ref("")
+const qualificationSavedMaterialUsages = ref<Record<string, string[]>>({})
+const qualificationFilesRefresh = ref(0)
 const qualificationSubmittingUnitId = ref("")
 const qualificationSubmitConfirmUnit = ref<any | null>(null)
 const qualificationFilesDialogOpen = ref(false)
@@ -1075,7 +1080,8 @@ async function openQualificationFiles(unit: any) {
     const application = await apiClient(`/api/credentials/applications/${encodeURIComponent(applicationID)}`, {
       suppressErrorToast: true,
     })
-    qualificationApplicationFiles.value = Array.isArray(application?.files) ? application.files : []
+    if (!Array.isArray(application?.files)) throw new Error("Missing application files")
+    qualificationApplicationFiles.value = application.files
   } catch (error) {
     console.error("Failed to load qualification application files", error)
     qualificationFilesLoadFailed.value = true
@@ -1199,43 +1205,18 @@ function isQualificationEditorExpanded(unitId: string) {
   return Boolean(expandedQualificationUnitIds.value[unitId])
 }
 
-function qualificationConstraintInputId(unitId: string, constraintName: string) {
-  return `qualification-file-${unitId}-${constraintName}`
-}
-
-function triggerQualificationFileInput(unitId: string, constraintName: string) {
-  document.getElementById(qualificationConstraintInputId(unitId, constraintName))?.click()
-}
-
-function qualificationFormatHint(constraint: any) {
-  const info = getFileConstraintInfo(constraint?.type)
-  const extText = info.extLabel === "Any" ? t.value.credentialsPage.anyFileType : info.extLabel
-  return t.value.credentialsPage.supportedFormats
-    .replace("{{exts}}", extText)
-    .replace("{{limit}}", info.maxLabel)
-}
-
-function qualificationConstraintDisplayName(constraint: any) {
-  return String(constraint?.display_name || constraint?.name || "")
-}
-
-function qualificationUploadSuccessText(fileName: string) {
-  return t.value.credentialsPage.uploadSuccess.replace("{{fileName}}", fileName)
-}
-
-async function onQualificationFileChange(event: Event, unit: any, constraint: any) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  if (file) await uploadQualificationFile(unit, constraint, file)
-  input.value = ""
-}
-
 async function uploadQualificationFile(unit: any, constraint: any, file: File) {
   const unitId = String(unit?.unit_id || "")
   const qualId = selectedQualificationIdForUnit(unit)
   const constraintName = String(constraint?.name || "").trim()
   const uploadingKey = `${unitId}:${constraintName}`
-  if (!unitId || !qualId || !constraintName || qualificationUploadingKey.value) return
+  if (!unitId || !qualId || !constraintName || qualificationUploadingKey.value || qualificationSubmittingUnitId.value || !canUploadQualificationForUnit(unit)) return
+  const allowed = materialConstraints(qualificationDefinitionForUnit(unit)?.file_constraints)?.find((item) => item.name === constraintName)
+  if (!allowed) {
+    toast.error(t.value.credentialsPage.materialRequirementsUnavailable)
+    return
+  }
+  constraint = allowed
 
   const info = getFileConstraintInfo(constraint?.type)
   const fileExt = file.name.includes(".") ? `.${file.name.split(".").pop()?.toLowerCase()}` : ""
@@ -1271,6 +1252,7 @@ async function uploadQualificationFile(unit: any, constraint: any, file: File) {
     if (!uploadResponse.ok) {
       throw new Error(`S3 upload failed: ${uploadResponse.status} ${uploadResponse.statusText}`)
     }
+    if (selectedQualificationIdForUnit(unit) !== qualId) return
     const previousFile = qualificationFilesForUnit(unitId)[constraintName]
     if (previousFile) URL.revokeObjectURL(previousFile.previewUrl)
     qualificationUploadedFiles.value = {
@@ -1296,16 +1278,18 @@ async function uploadQualificationFile(unit: any, constraint: any, file: File) {
 }
 
 function requestQualificationApplicationSubmit(unit: any) {
+  if (qualificationUploadingKey.value || qualificationSubmittingUnitId.value || !canUploadQualificationForUnit(unit)) return
   const unitId = String(unit?.unit_id || "")
   const qualId = selectedQualificationIdForUnit(unit)
-  const constraints = qualificationDefinitionForUnit(unit)?.file_constraints
+  const constraints = materialConstraints(qualificationDefinitionForUnit(unit)?.file_constraints)
   const uploadedFiles = qualificationFilesForUnit(unitId)
-  if (!unitId || !qualId || !Array.isArray(constraints)) {
+  if (!unitId || !qualId || !constraints || Object.keys(uploadedFiles).some((usage) => !constraints.some(item => item.name === usage))) {
     toast.error(t.value.credentialsPage.materialRequirementsUnavailable)
     return
   }
   if (Object.keys(uploadedFiles).length === 0
-    || constraints.some((constraint: any) => constraint.is_required && !uploadedFiles[constraint.name])) {
+    || constraints.some((constraint) => constraint.is_required && !uploadedFiles[constraint.name]
+      && !(isApplicationResubmitStatus(qualificationApplications.value[qualId]?.status) && qualificationSavedMaterialUsages.value[qualId]?.includes(constraint.name)))) {
     toast.error(t.value.credentialsPage.requiredMaterialsMissing)
     return
   }
@@ -1324,17 +1308,19 @@ async function confirmQualificationApplicationSubmit() {
 }
 
 async function submitQualificationApplication(unit: any): Promise<boolean> {
+  if (qualificationUploadingKey.value || qualificationSubmittingUnitId.value || !canUploadQualificationForUnit(unit)) return false
   const unitId = String(unit?.unit_id || "")
   const qualId = selectedQualificationIdForUnit(unit)
   const definition = qualificationDefinitionForUnit(unit)
-  const constraints = definition?.file_constraints
+  const constraints = materialConstraints(definition?.file_constraints)
   const uploadedFiles = qualificationFilesForUnit(unitId)
-  if (!unitId || !qualId || !Array.isArray(constraints)) {
+  if (!unitId || !qualId || !constraints || Object.keys(uploadedFiles).some((usage) => !constraints.some(item => item.name === usage))) {
     toast.error(t.value.credentialsPage.materialRequirementsUnavailable)
     return false
   }
   if (Object.keys(uploadedFiles).length === 0
-    || constraints.some((constraint: any) => constraint.is_required && !uploadedFiles[constraint.name])) {
+    || constraints.some((constraint) => constraint.is_required && !uploadedFiles[constraint.name]
+      && !(isApplicationResubmitStatus(qualificationApplications.value[qualId]?.status) && qualificationSavedMaterialUsages.value[qualId]?.includes(constraint.name)))) {
     toast.error(t.value.credentialsPage.requiredMaterialsMissing)
     return false
   }
@@ -1346,27 +1332,32 @@ async function submitQualificationApplication(unit: any): Promise<boolean> {
     file_ext: uploadedFiles[constraintName].ext,
     file_size: uploadedFiles[constraintName].size,
     file_usage: constraintName,
-    file_type: constraints.find((constraint: any) => constraint.name === constraintName)?.type || 1,
+    file_type: constraints.find((constraint) => constraint.name === constraintName)!.type,
   }))
   const existingApplication = qualificationApplications.value[qualId]
   qualificationSubmittingUnitId.value = unitId
   try {
+    let submittedApplication: any
     if (isApplicationResubmitStatus(existingApplication?.status)) {
       const appId = qualificationApplicationId(existingApplication)
       if (!appId) throw new Error(t.value.credentialsPage.submitFailed)
-      await apiClient("/api/credentials/update", {
+      submittedApplication = await apiClient("/api/credentials/update", {
         method: "PUT",
         body: JSON.stringify({ app_id: appId, files: evidenceFiles }),
       })
     } else {
-      await apiClient("/api/credentials/submit", {
+      submittedApplication = await apiClient("/api/credentials/submit", {
         method: "POST",
         body: JSON.stringify({ cred_def_ulid: qualId, files: evidenceFiles }),
       })
     }
+    if (!qualificationApplicationId(submittedApplication) || typeof submittedApplication?.status !== "string" || !submittedApplication.status) {
+      throw new Error("Incomplete submitted application")
+    }
+    qualificationApplications.value = { ...qualificationApplications.value, [qualId]: submittedApplication }
     toast.success(t.value.credentialsPage.submitSuccess)
-    closeQualificationEditor(unitId)
     clearQualificationFilesForUnit(unitId)
+    qualificationFilesRefresh.value += 1
     await refreshQualificationApplications()
     try {
       await refreshActiveCredentialApplicationOrder()
@@ -2614,6 +2605,7 @@ function closePaymentEditDialog() {
                         <select
                           :id="`exemption-qualification-${unit.unit_id}`"
                           data-testid="checkout-exemption-qualification-select"
+                          :disabled="Boolean(qualificationUploadingKey) || Boolean(qualificationSubmittingUnitId)"
                           :data-unit-id="unit.unit_id"
                           class="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900"
                           :value="selectedQualificationIdForUnit(unit)"
@@ -2658,87 +2650,26 @@ function closePaymentEditDialog() {
                           class="mt-5 border-t border-blue-100 pt-5"
                         />
 
-                        <div v-if="Array.isArray(qualificationDefinitionForUnit(unit)?.file_constraints)" class="mt-5 grid gap-4 sm:grid-cols-2">
-                          <div
-                            v-for="constraint in qualificationDefinitionForUnit(unit)?.file_constraints || []"
-                            :key="constraint.name"
-                            class="rounded-xl border border-white bg-white p-4 shadow-sm"
-                          >
-                            <div class="flex items-center gap-1 text-sm font-semibold text-slate-800">
-                              <span v-if="constraint.is_required" class="text-rose-500">*</span>
-                              <span>{{ qualificationConstraintDisplayName(constraint) }}</span>
-                            </div>
-                            <p class="mt-1 text-xs text-slate-500">{{ qualificationFormatHint(constraint) }}</p>
-                            <div v-if="canUploadQualificationForUnit(unit) && !qualificationFilesForUnit(unit.unit_id)[constraint.name]" class="mt-3 flex flex-wrap items-center gap-3">
-                              <button
-                                type="button"
-                                class="btn btn-outline h-9 rounded-lg px-3 text-xs"
-                                :disabled="Boolean(qualificationUploadingKey) || qualificationSubmittingUnitId === unit.unit_id"
-                                @click="triggerQualificationFileInput(unit.unit_id, constraint.name)"
-                              >
-                                <Loader2
-                                  v-if="qualificationUploadingKey === `${unit.unit_id}:${constraint.name}`"
-                                  class="h-4 w-4 animate-spin"
-                                />
-                                <UploadCloud v-else class="h-4 w-4" />
-                                {{ t.credentialsPage.chooseFile }}
-                              </button>
-                              <span
-                                class="max-w-[260px] truncate text-sm text-slate-500"
-                                :title="qualificationFilesForUnit(unit.unit_id)[constraint.name]?.name || ''"
-                              >
-                                {{ qualificationFilesForUnit(unit.unit_id)[constraint.name]?.name || t.credentialsPage.noFileChosen }}
-                              </span>
-                            </div>
-                            <input
-                              :id="qualificationConstraintInputId(unit.unit_id, constraint.name)"
-                              type="file"
-                              class="hidden"
-                              :accept="getFileConstraintInfo(constraint.type).acceptStr"
-                              @change="onQualificationFileChange($event, unit, constraint)"
-                            />
-                            <div
-                              v-if="qualificationFilesForUnit(unit.unit_id)[constraint.name]"
-                              class="mt-3 flex flex-col gap-3 rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 sm:flex-row sm:items-center sm:justify-between"
-                            >
-                              <p class="flex min-w-0 items-center gap-1 text-xs font-medium text-emerald-700">
-                                <CheckCircle2 class="h-3.5 w-3.5 shrink-0" />
-                                <span class="truncate" :title="qualificationFilesForUnit(unit.unit_id)[constraint.name].name">
-                                  {{ qualificationUploadSuccessText(qualificationFilesForUnit(unit.unit_id)[constraint.name].name) }}
-                                </span>
-                              </p>
-                              <div class="flex shrink-0 flex-wrap gap-2">
-                                <a
-                                  :href="qualificationFilesForUnit(unit.unit_id)[constraint.name].previewUrl"
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  class="inline-flex h-8 items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100"
-                                >
-                                  <Eye class="h-3.5 w-3.5" />
-                                  {{ t.credentialsPage.previewFile }}
-                                </a>
-                                <button
-                                  type="button"
-                                  class="inline-flex h-8 items-center gap-1 rounded-lg border border-blue-200 bg-white px-2.5 text-xs font-bold text-blue-700 hover:bg-blue-50"
-                                  :disabled="Boolean(qualificationUploadingKey) || qualificationSubmittingUnitId === unit.unit_id"
-                                  @click="triggerQualificationFileInput(unit.unit_id, constraint.name)"
-                                >
-                                  <RefreshCw class="h-3.5 w-3.5" />
-                                  {{ t.credentialsPage.replaceFile }}
-                                </button>
-                                <button
-                                  type="button"
-                                  class="inline-flex h-8 items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 text-xs font-bold text-rose-700 hover:bg-rose-50"
-                                  :disabled="Boolean(qualificationUploadingKey) || qualificationSubmittingUnitId === unit.unit_id"
-                                  @click="removeQualificationFile(unit.unit_id, constraint.name)"
-                                >
-                                  <Trash2 class="h-3.5 w-3.5" />
-                                  {{ t.credentialsPage.removeFile }}
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
+                        <CredentialSavedMaterials
+                          v-if="canViewQualificationFiles(unit)"
+                          :application-id="qualificationApplicationId(qualificationApplicationForUnit(unit))"
+                          :constraints="qualificationDefinitionForUnit(unit)?.file_constraints"
+                          :refresh-key="`${qualificationFilesRefresh}:${qualificationApplicationForUnit(unit)?.status}`"
+                          @loaded="qualificationSavedMaterialUsages[selectedQualificationIdForUnit(unit)] = $event"
+                          class="mt-5"
+                        />
+                        <CredentialMaterialTable
+                          v-if="canUploadQualificationForUnit(unit) || !canViewQualificationFiles(unit)"
+                          :constraints="qualificationDefinitionForUnit(unit)?.file_constraints"
+                          :files="qualificationFilesForUnit(unit.unit_id)"
+                          :input-prefix="`qualification-file-${unit.unit_id}-`"
+                          :uploading="qualificationUploadingKey"
+                          :disabled="Boolean(qualificationSubmittingUnitId)"
+                          :editable="canUploadQualificationForUnit(unit)"
+                          @upload="(constraint, file) => uploadQualificationFile(unit, constraint, file)"
+                          @remove="removeQualificationFile(unit.unit_id, $event)"
+                          class="mt-5"
+                        />
 
                         <div v-if="canUploadQualificationForUnit(unit)" class="mt-5 flex justify-end">
                           <button
@@ -2753,7 +2684,7 @@ function closePaymentEditDialog() {
                               : t.credentialsPage.submitApplication }}
                           </button>
                         </div>
-                        <div v-if="!canUploadQualificationForUnit(unit)" class="mt-5 rounded-xl border border-blue-200 bg-white px-4 py-3 text-sm leading-6 text-blue-900">
+                        <div v-if="!canUploadQualificationForUnit(unit) && !canViewQualificationFiles(unit)" class="mt-5 rounded-xl border border-blue-200 bg-white px-4 py-3 text-sm leading-6 text-blue-900">
                           {{ t.checkoutWizard.uploadAfterPaymentHint }}
                         </div>
                         <div v-if="canRequestQualificationApplicationForUnit(unit)" class="mt-5 flex justify-end">
