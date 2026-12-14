@@ -1642,7 +1642,7 @@ export const zh = {
     courseCard: {
         readMore: "了解详情",
         enrolled: "已报名",
-        ready: "可报名专业认证考试",
+        ready: "可报名",
         readyMembership: "可成为会员",
         enrollmentBlocked: "暂不可报名",
         membershipBlocked: "暂不可成为会员",

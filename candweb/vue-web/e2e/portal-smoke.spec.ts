@@ -445,7 +445,7 @@ test("登录后认证目录和会员购买入口分开，购买状态保持可�
   const pendingMembershipCard = page.locator('[data-bundle-id="candidate-membership-pending"]');
   const loadingCertificationCard = page.locator('[data-bundle-id="candidate-certification-loading"]');
   const failedCertificationCard = page.locator('[data-bundle-id="candidate-certification-failed"]');
-  await expect(certificationCard).toContainText("可报名专业认证考试");
+  await expect(certificationCard.getByText("可报名", { exact: true })).toBeVisible();
   await expect(certificationCard).toContainText("去报名");
   await expect(certificationCard).toContainText("US$600 - US$3,300");
   await expect(pendingCertificationCard).toContainText("价格暂不可用");
@@ -473,7 +473,7 @@ test("登录后认证目录和会员购买入口分开，购买状态保持可�
     window.dispatchEvent(new Event("lang_change"));
   });
   await expect(page.getByRole("button", { name: "Course", exact: true })).toBeVisible();
-  await expect(certificationCard).toContainText("Ready to enroll in a certification exam");
+  await expect(certificationCard.getByText("Ready to enroll", { exact: true })).toBeVisible();
   await expect(certificationCard).toContainText("Enroll Now");
   await expect(pendingCertificationCard).toContainText("Enrollment eligibility pending");
   await expect(pendingCertificationCard).toContainText("Check Enrollment Eligibility");

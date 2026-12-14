@@ -1644,7 +1644,7 @@ export const en: AppTranslations = {
     courseCard: {
         readMore: "Read More",
         enrolled: "Enrolled",
-        ready: "Ready to enroll in a certification exam",
+        ready: "Ready to enroll",
         readyMembership: "Eligible for membership",
         enrollmentBlocked: "Enrollment Unavailable",
         membershipBlocked: "Membership unavailable",
