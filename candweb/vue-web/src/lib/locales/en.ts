@@ -987,6 +987,7 @@ export const en: AppTranslations = {
         reviewName: "Name:",
         reviewEmail: "Email:",
         reviewLocation: "Location:",
+        reviewLocationUnavailable: "Location names are unavailable. Please check your profile or try again later.",
         paymentModeTitle: "Payment Mode",
         modeFullPipeline: "Pay in Full",
         modeFullPipelineDesc: "Pay all course fees upfront for uninterrupted learning.",

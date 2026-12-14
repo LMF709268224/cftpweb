@@ -400,6 +400,23 @@ function localizedCityName(city: any) {
   return city.name
 }
 
+const reviewLocation = computed(() => {
+  const countryCode = selectedCountryCode.value
+  const country = countryOptions.value.find((item) => item.code === countryCode)
+  if (!country) return null
+  if (!countryUsesProvinceField(countryCode)) return country.name
+
+  const province = provinceOptions.value.find((item) => item.isoCode === selectedProvinceCode.value)
+  if (!province) return null
+  const options = countryCode === "CN"
+    ? getChinaCityOptions(province.isoCode, lang.value)
+    : getStateCityOptions(countryCode, province.isoCode)
+  const city = options && findCityOption(options, formData.city)
+  if (!city) return null
+
+  return [localizedCityName(city), localizedProvinceName(province), country.name].join(", ")
+})
+
 function normalizeLocationText(value: unknown) {
   return typeof value === "string" ? value.trim().toLowerCase() : ""
 }
@@ -2813,7 +2830,7 @@ function closePaymentEditDialog() {
                 <div class="col-span-2 font-medium">{{ formData.email }}</div>
                 
                 <div class="text-muted-foreground">{{ t.checkoutWizard.reviewLocation }}</div>
-                <div class="col-span-2 font-medium">{{ formData.city }}, {{ formData.province }}, {{ formData.country }}</div>
+                <div data-testid="checkout-review-location" class="col-span-2 font-medium">{{ reviewLocation ?? t.checkoutWizard.reviewLocationUnavailable }}</div>
               </div>
             </div>
 

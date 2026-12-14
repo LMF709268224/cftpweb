@@ -2961,6 +2961,45 @@ test("购买流程从只读个人资料继续且不回写资料", async ({ page 
     await page.getByTestId("checkout-next").click()
 
     await expect(page.getByTestId("checkout-step-review")).toBeVisible()
+    await expect(page.getByTestId("checkout-review-location")).toHaveText("新加坡")
+    expect(profileUpdates).toBe(0)
+})
+
+test("购买确认页的地区名称随语言切换且不回写资料", async ({ page }) => {
+    let profileUpdates = 0
+    let city = "宝山"
+    await installCandidateApiMocks(page, ({ pathname, method }) => {
+        if (pathname === `/api/mall/bundles/${bundleID}` && method === "GET") return { data: bundle }
+        if (pathname === `/api/mall/bundles/${bundleID}/pricing-detail`) return { data: {} }
+        if (pathname === "/api/user/me") return {
+            data: { ...candidateUser, language: "en", country: "中国", province: "上海", city },
+        }
+        if (pathname === "/api/user/profile" && method === "PUT") {
+            profileUpdates += 1
+            return { data: { success: true } }
+        }
+        return undefined
+    })
+
+    await page.goto(`/checkout/${bundleID}`, { waitUntil: "domcontentloaded" })
+    await expect(page.getByTestId("checkout-step-registration")).toBeVisible()
+    await waitForCheckoutProfile(page)
+    await expect(page.getByTestId("checkout-step-registration").locator('option[value="宝山"]')).toHaveText("Baoshan")
+    await page.getByTestId("checkout-agreement").check()
+    await page.getByTestId("checkout-next").click()
+    const location = page.getByTestId("checkout-review-location")
+    await expect(location).toHaveText("Baoshan, Shanghai, China")
+    await page.getByRole("button", { name: "EN / 中文" }).click()
+    await expect(location).toHaveText("宝山, 上海, 中国")
+    await page.getByRole("button", { name: "中文 / EN" }).click()
+    await expect(location).toHaveText("Baoshan, Shanghai, China")
+
+    city = "Songjiang"
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")))
+    await expect(location).toHaveText("Songjiang, Shanghai, China")
+    city = "unknown-district"
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")))
+    await expect(location).toHaveText("Location names are unavailable. Please check your profile or try again later.")
     expect(profileUpdates).toBe(0)
 })
 

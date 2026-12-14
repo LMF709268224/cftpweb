@@ -60,7 +60,11 @@ test("Shanghai district options stay aligned across languages and save one stabl
   await expect(englishCity).toHaveValue("黄浦")
   await expect(englishCity.locator('option[value="黄浦"]')).toHaveText("Huangpu")
   await page.locator("form.settings-form").first().getByRole("button", { name: "Save Changes" }).click()
-  await expect.poll(() => profileRequests.at(-1)?.city).toBe("黄浦")
+  await expect.poll(() => profileRequests.at(-1)).toMatchObject({ country: "China", province: "Shanghai", city: "黄浦" })
+  await expect(page.locator("form.settings-form").first().getByRole("button", { name: "Save Changes" })).toBeEnabled()
+  await page.getByLabel("Language preference").selectOption("zh")
+  await page.locator("form.settings-form").first().getByRole("button", { name: "保存更改" }).click()
+  await expect.poll(() => profileRequests.at(-1)).toMatchObject({ country: "中国", province: "上海", city: "黄浦" })
 })
 
 test("an old Shanghai city value requires selecting a district", async ({ page }) => {

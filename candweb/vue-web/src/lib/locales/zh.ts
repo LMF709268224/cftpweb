@@ -985,6 +985,7 @@ export const zh = {
         reviewName: "姓名：",
         reviewEmail: "邮箱：",
         reviewLocation: "所在地：",
+        reviewLocationUnavailable: "所在地名称暂不可用，请检查个人资料或稍后重试。",
         paymentModeTitle: "支付模式",
         modeFullPipeline: "一次性全额支付",
         modeFullPipelineDesc: "预先付清全部课程费用，学习全程不受中断。",
