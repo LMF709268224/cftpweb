@@ -19,6 +19,7 @@
 | Audit Logs | [审计日志](audit-logs.md) | 本次 Web 改动 | 常用筛选与来源名称已调整，待发布；完整操作选项需审计服务接口 |
 | Credential Definitions | [资格定义](credential-definitions.md) | 本次 Web 改动 | 复制创建已完成，待发布；生效状态及任意文件类型需接口或业务口径支持 |
 | Membership Translations | [会员方案权益翻译](membership-translation-benefits.md) | `1854975b` | 编辑列表与排版已修复并部署 dev / prod；历史翻译键仅在编辑列表隐藏 |
+| Exemption Materials | [模板预览与多文件材料管理评估](2026-12-14-exemption-materials-assessment.md) | 仅评估 | 第 2 项预览方案可选；第 3 项多文件、逐文件备注、草稿和删除契约待微服务确认，尚未实施 |
 
 ## 维护方式
 
