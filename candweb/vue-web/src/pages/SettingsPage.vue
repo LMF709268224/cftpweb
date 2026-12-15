@@ -5,6 +5,7 @@ import { toast } from "vue-sonner"
 import { Loader2, Settings } from "lucide-vue-next"
 import AppShell from "@/components/AppShell.vue"
 import IdentityNameNotice from "@/components/IdentityNameNotice.vue"
+import { IDENTITY_TYPES, isIdentityType, isIDCardLast4, readIdentityDocument } from "@/lib/identityDocument"
 import LocalizedDatePicker from "@/components/LocalizedDatePicker.vue"
 import { ApiClientError, apiClient } from "@/lib/apiClient"
 import { clearAuthSession } from "@/lib/authStorage"
@@ -46,6 +47,8 @@ const profile = reactive({
   phone: "",
   gender: "",
   birthday: "",
+  idCardType: undefined as string | undefined,
+  idCardLast4: undefined as string | undefined,
   country: "",
   province: "",
   city: "",
@@ -60,6 +63,14 @@ const profile = reactive({
   twitter: "",
 })
 const password = reactive({ oldPassword: "", newPassword: "", confirmPassword: "" })
+const savedIdentityDocument = ref(readIdentityDocument(null))
+
+function applyIdentityDocument(value: unknown) {
+  const identity = readIdentityDocument(value)
+  savedIdentityDocument.value = identity
+  profile.idCardType = identity.id_card_type
+  profile.idCardLast4 = identity.id_card_last4
+}
 const emailChange = reactive({ newEmail: "", oldCode: "", newCode: "", oldCodeSent: false, newCodeSent: false, proof: "", emailError: "", oldError: "", newError: "" })
 const isEmailCodeLoading = ref(false)
 const isOldEmailVerifyLoading = ref(false)
@@ -404,6 +415,7 @@ onMounted(async () => {
   try {
     const payload = await apiClient("/api/user/me")
     if (payload) {
+      applyIdentityDocument(payload)
       profile.email = payload.email || ""
       profile.avatar = payload.avatar || ""
       profile.firstName = payload.first_name || ""
@@ -455,6 +467,21 @@ watch(lang, () => {
 })
 
 async function handleUpdateProfile() {
+  const identityChanges: Record<string, string> = {}
+  if (profile.idCardType !== undefined && profile.idCardType !== savedIdentityDocument.value.id_card_type) {
+    if (profile.idCardType !== "" && !isIdentityType(profile.idCardType)) {
+      toast.error(t.value.identityDocument.invalidType)
+      return
+    }
+    identityChanges.id_card_type = profile.idCardType
+  }
+  if (profile.idCardLast4 !== undefined && profile.idCardLast4 !== savedIdentityDocument.value.id_card_last4) {
+    if (profile.idCardLast4 !== "" && !isIDCardLast4(profile.idCardLast4)) {
+      toast.error(t.value.identityDocument.invalidLast4)
+      return
+    }
+    identityChanges.id_card_last4 = profile.idCardLast4
+  }
   sanitizeProfileForm()
   Object.assign(profile, normalizeLocationForSubmission(
     selectedCountryCode.value,
@@ -512,6 +539,7 @@ async function handleUpdateProfile() {
     await apiClient("/api/user/profile", {
       method: "PUT",
       body: JSON.stringify({
+        ...identityChanges,
         first_name: profile.firstName,
         last_name: profile.lastName,
         home_phone: profile.homePhone,
@@ -533,7 +561,16 @@ async function handleUpdateProfile() {
         twitter: profile.twitter,
       }),
     })
-    await fetchUser(true)
+    const savedProfile = await fetchUser(true)
+    if (!savedProfile) {
+      toast.error(t.value.identityDocument.saveUnconfirmed)
+      return
+    }
+    applyIdentityDocument(savedProfile)
+    if (Object.entries(identityChanges).some(([key, value]) => savedProfile[key] !== value)) {
+      toast.error(t.value.identityDocument.saveUnconfirmed)
+      return
+    }
     toast.success(getMessage("PROFILE_UPDATE_SUCCESS", lang.value))
   } catch (e) {
     // Error is handled by apiClient toast
@@ -781,6 +818,26 @@ async function confirmEmailChange() {
           <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
             <label class="space-y-2"><span class="text-sm font-medium"><span class="text-red-500">*</span> {{ t.settings.firstName }}</span><input v-model="profile.firstName" class="input" :maxlength="PROFILE_TEXT_LIMITS.name" :placeholder="t.settings.firstNamePlaceholder" required /></label>
             <label class="space-y-2"><span class="text-sm font-medium"><span class="text-red-500">*</span> {{ t.settings.lastName }}</span><input v-model="profile.lastName" class="input" :maxlength="PROFILE_TEXT_LIMITS.name" :placeholder="t.settings.lastNamePlaceholder" required /></label>
+            <div class="space-y-2">
+              <label for="settings-identity-type" class="text-sm font-medium">{{ t.identityDocument.type }}</label>
+              <select id="settings-identity-type" v-model="profile.idCardType" data-testid="settings-identity-type" class="input cursor-pointer"
+                :disabled="profile.idCardType === undefined || isProfileLoading">
+                <option value="">{{ t.identityDocument.selectType }}</option>
+                <option v-if="profile.idCardType && !isIdentityType(profile.idCardType)" :value="profile.idCardType" disabled>
+                  {{ t.identityDocument.unknownType.replace('{value}', profile.idCardType) }}
+                </option>
+                <option v-for="type in IDENTITY_TYPES" :key="type" :value="type">{{ t.identityDocument.types[type] }}</option>
+              </select>
+              <p v-if="profile.idCardType === undefined" role="status" class="text-xs text-amber-800">{{ t.identityDocument.unavailable }}</p>
+            </div>
+            <div class="space-y-2">
+              <label for="settings-id-card-last4" class="text-sm font-medium">{{ t.identityDocument.last4 }}</label>
+              <input id="settings-id-card-last4" v-model="profile.idCardLast4" data-testid="settings-id-card-last4" class="input"
+                type="text" inputmode="numeric" maxlength="4" autocomplete="off" aria-describedby="settings-id-card-last4-hint"
+                :disabled="profile.idCardLast4 === undefined || isProfileLoading" />
+              <p id="settings-id-card-last4-hint" class="text-xs text-muted-foreground">{{ t.identityDocument.last4Hint }}</p>
+              <p v-if="profile.idCardLast4 === undefined" role="status" class="text-xs text-amber-800">{{ t.identityDocument.unavailable }}</p>
+            </div>
             <label class="space-y-2"><span class="text-sm font-medium">{{ t.settings.languagePreference }}</span>
               <select class="input cursor-pointer" :value="lang" @change="updatePreferredLanguage">
                 <option value="zh">中文</option><option value="en">English</option>

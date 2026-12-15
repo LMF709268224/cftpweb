@@ -116,6 +116,7 @@ test("profile saves Casdoor links without changing social login identities", asy
 
   await page.goto("/settings")
   await expect(page.getByLabel("Website")).toHaveValue("https://old.example.com")
+  await expect(page.getByRole("combobox", { name: "* Country", exact: true })).toHaveValue("SG")
   await expect(page.getByLabel("LinkedIn")).toHaveValue("https://www.linkedin.com/in/old")
   await expect(page.getByLabel("X", { exact: true })).toHaveValue("https://x.com/old")
   await page.getByLabel("Website").fill("https://example.com")

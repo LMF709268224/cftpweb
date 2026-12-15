@@ -18,6 +18,8 @@ export interface UserProfile {
   linkedin?: string
   twitter?: string
   language?: string
+  id_card_type?: string
+  id_card_last4?: string
   account_status?: UserAccountStatus
   [key: string]: any
 }

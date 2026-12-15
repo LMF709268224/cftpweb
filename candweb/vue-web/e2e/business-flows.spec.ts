@@ -536,6 +536,7 @@ test("考试报名首次提交会等待地区数据并补全国家级地区参�
   let signupBody: unknown
   let profileWrites = 0
   let profileFirstName = candidateUser.first_name
+  let idCardLast4 = "0123"
 
   await page.route(/country-state-city.*\.js/, async (route) => {
     await locationDataReady
@@ -547,6 +548,8 @@ test("考试报名首次提交会等待地区数据并补全国家级地区参�
         data: {
           ...candidateUser,
           first_name: profileFirstName,
+          id_card_type: "id_card",
+          id_card_last4: idCardLast4,
           country: "Singapore",
           region: "Singapore",
           province: "",
@@ -574,8 +577,13 @@ test("考试报名首次提交会等待地区数据并补全国家级地区参�
   await expect(page.getByRole("link", { name: /编辑个人资料|Edit in Profile/ })).toHaveAttribute("target", "_blank")
   await expect(page.getByText("个人信息仅可在个人资料页面修改。如需补充或更新信息，请点击“编辑个人资料”。")).toBeVisible()
   profileFirstName = "Updated"
+  await expect(page.getByTestId("identity-document-type")).toHaveText("身份证")
+  await expect(page.getByTestId("identity-document-last4")).toHaveText("0123")
+  await expect(page.getByTestId("identity-document-summary").locator("input, select")).toHaveCount(0)
+  idCardLast4 = "0042"
   await page.evaluate(() => window.dispatchEvent(new Event("focus")))
   await expect(page.getByTestId("exam-signup-first-name")).toHaveValue("Updated")
+  await expect(page.getByTestId("identity-document-last4")).toHaveText("0042")
 
   await page.getByTestId("exam-signup-submit").click()
   await page.waitForTimeout(100)
@@ -589,6 +597,8 @@ test("考试报名首次提交会等待地区数据并补全国家级地区参�
     city: "Singapore",
   })
   expect(signupBody).not.toHaveProperty("middle_name")
+  expect(signupBody).not.toHaveProperty("id_card_type")
+  expect(signupBody).not.toHaveProperty("id_card_last4")
   expect(profileWrites).toBe(0)
 })
 

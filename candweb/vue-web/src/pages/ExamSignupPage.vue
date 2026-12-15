@@ -4,6 +4,7 @@ import { RouterLink, useRoute, useRouter } from "vue-router"
 import { toast } from "vue-sonner"
 import { ArrowLeft, ClipboardList, ExternalLink, Loader2, Send } from "lucide-vue-next"
 import AppShell from "@/components/AppShell.vue"
+import IdentityDocumentSummary from "@/components/IdentityDocumentSummary.vue"
 import LocalizedDatePicker from "@/components/LocalizedDatePicker.vue"
 import { apiClient } from "@/lib/apiClient"
 import { useTranslation } from "@/lib/language"
@@ -431,6 +432,7 @@ async function handleSubmit() {
           <label class="space-y-2"><span class="text-sm font-medium"><span class="text-red-500">*</span> {{ t.examSignup.formFirstName }}</span><input v-model="formData.first_name" data-testid="exam-signup-first-name" class="input" :maxlength="PROFILE_TEXT_LIMITS.name" required /></label>
           <label class="space-y-2"><span class="text-sm font-medium"><span class="text-red-500">*</span> {{ t.examSignup.formLastName }}</span><input v-model="formData.last_name" data-testid="exam-signup-last-name" class="input" :maxlength="PROFILE_TEXT_LIMITS.name" required /></label>
         </div>
+        <IdentityDocumentSummary :identity-type="currentUser?.id_card_type" :last4="currentUser?.id_card_last4" />
         <div class="grid gap-4 sm:grid-cols-2">
           <label class="space-y-2"><span class="text-sm font-medium"><span class="text-red-500">*</span> {{ t.examSignup.formEmail }}</span><input v-model="formData.email" data-testid="exam-signup-email" class="input" type="email" :maxlength="PROFILE_TEXT_LIMITS.short" required /></label>
           <label class="space-y-2">

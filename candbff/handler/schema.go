@@ -49,6 +49,8 @@ type UserMeRsp struct {
 	Bio              string               `json:"bio"`
 	Gender           string               `json:"gender"`
 	Birthday         string               `json:"birthday"`
+	IDCardType       string               `json:"id_card_type"`
+	IDCardLast4      string               `json:"id_card_last4"`
 	Education        string               `json:"education"`
 	Homepage         string               `json:"homepage"`
 	LinkedIn         string               `json:"linkedin"`
@@ -114,6 +116,8 @@ type UserProfileInput struct {
 	Bio              string  `json:"bio"`
 	Gender           string  `json:"gender"`
 	Birthday         string  `json:"birthday"`
+	IDCardType       *string `json:"id_card_type"`
+	IDCardLast4      *string `json:"id_card_last4"`
 	Education        string  `json:"education"`
 	Homepage         *string `json:"homepage"`
 	LinkedIn         *string `json:"linkedin"`

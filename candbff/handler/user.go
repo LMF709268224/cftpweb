@@ -115,6 +115,8 @@ func (h *Handler) GetUserMe(w http.ResponseWriter, r *http.Request) {
 		Bio:              fullUser.Bio,
 		Gender:           fullUser.Gender,
 		Birthday:         fullUser.Birthday,
+		IDCardType:       fullUser.IdCardType,
+		IDCardLast4:      fullUser.Properties[userPropIDCardLast4],
 		Education:        fullUser.Education,
 		Homepage:         fullUser.Homepage,
 		LinkedIn:         getUserProperty(fullUser, userPropProfileLinkedIn),
@@ -261,6 +263,11 @@ func (h *Handler) UpdateUserProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if code := validateIdentityDocumentUpdate(input, fullUser); code != "" {
+		WriteError(w, http.StatusBadRequest, code, "invalid identity document fields")
+		return
+	}
+
 	if input.Phone != "" && input.Phone != normalizeProfilePhone(fullUser.Phone) {
 		phoneUser, lookupErr := users.GetUserByPhone(input.Phone)
 		if lookupErr != nil {
@@ -289,6 +296,12 @@ func (h *Handler) UpdateUserProfile(w http.ResponseWriter, r *http.Request) {
 	fullUser.Bio = input.Bio
 	fullUser.Gender = input.Gender
 	fullUser.Birthday = input.Birthday
+	if input.IDCardType != nil {
+		fullUser.IdCardType = *input.IDCardType
+	}
+	if input.IDCardLast4 != nil && *input.IDCardLast4 != fullUser.Properties[userPropIDCardLast4] {
+		setUserProperty(fullUser, userPropIDCardLast4, *input.IDCardLast4)
+	}
 	fullUser.Education = input.Education
 	if input.Homepage != nil {
 		fullUser.Homepage = *input.Homepage
@@ -303,6 +316,10 @@ func (h *Handler) UpdateUserProfile(w http.ResponseWriter, r *http.Request) {
 	setUserProperty(fullUser, userPropProvince, input.Province)
 	setUserProperty(fullUser, userPropPostalCode, input.PostalCode)
 	if updated, err := users.UpdateUser(fullUser); err != nil || !updated {
+		if code := casdoorIdentityError(err); code != "" {
+			WriteError(w, http.StatusBadRequest, code, "identity document update rejected")
+			return
+		}
 		slog.Error("Failed to update user", "error", err)
 		WriteError(w, http.StatusInternalServerError, ErrProfileUpdateFailed, "failed to update user profile")
 		return

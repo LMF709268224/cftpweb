@@ -20,13 +20,17 @@ const (
 	ErrRateLimited        ErrorCode = "RATE_LIMITED"
 
 	// 认证模块
-	ErrAuthFailed          ErrorCode = "AUTH_FAILED"
-	ErrNotStudent          ErrorCode = "NON_STUDENT_LOGIN_DENIED"
-	ErrTokenExpired        ErrorCode = "TOKEN_EXPIRED"
-	ErrInvalidToken        ErrorCode = "INVALID_TOKEN"
-	ErrPasswordIncorrect   ErrorCode = "PASSWORD_INCORRECT"
-	ErrProfileUpdateFailed ErrorCode = "PROFILE_UPDATE_FAILED"
-	ErrPhoneAlreadyInUse   ErrorCode = "PHONE_ALREADY_IN_USE"
+	ErrAuthFailed           ErrorCode = "AUTH_FAILED"
+	ErrNotStudent           ErrorCode = "NON_STUDENT_LOGIN_DENIED"
+	ErrTokenExpired         ErrorCode = "TOKEN_EXPIRED"
+	ErrInvalidToken         ErrorCode = "INVALID_TOKEN"
+	ErrPasswordIncorrect    ErrorCode = "PASSWORD_INCORRECT"
+	ErrProfileUpdateFailed  ErrorCode = "PROFILE_UPDATE_FAILED"
+	ErrPhoneAlreadyInUse    ErrorCode = "PHONE_ALREADY_IN_USE"
+	ErrIdentityTypeInvalid  ErrorCode = "IDENTITY_TYPE_INVALID"
+	ErrIdentityTypeRequired ErrorCode = "IDENTITY_TYPE_REQUIRED"
+	ErrIDCardLast4Invalid   ErrorCode = "ID_CARD_LAST4_INVALID"
+	ErrIDCardLast4Required  ErrorCode = "ID_CARD_LAST4_REQUIRED"
 
 	// 课程/管线模块
 	ErrPipelineNotFound ErrorCode = "PIPELINE_NOT_FOUND"

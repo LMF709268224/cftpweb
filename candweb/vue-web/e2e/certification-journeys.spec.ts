@@ -2930,11 +2930,12 @@ test("认证从商城下单、Stripe 支付到已购认证完整闭环", async (
 
 test("购买流程从只读个人资料继续且不回写资料", async ({ page }) => {
     let profileUpdates = 0
+    let idCardLast4 = "0123"
 
     await installCandidateApiMocks(page, ({ pathname, method }) => {
         if (pathname === `/api/mall/bundles/${bundleID}` && method === "GET") return { data: bundle }
         if (pathname === `/api/mall/bundles/${bundleID}/pricing-detail`) return { data: {} }
-        if (pathname === "/api/user/me") return { data: candidateUser }
+        if (pathname === "/api/user/me") return { data: { ...candidateUser, id_card_type: "passport", id_card_last4: idCardLast4 } }
         if (pathname === "/api/user/profile" && method === "PUT") {
             profileUpdates += 1
             return {
@@ -2957,11 +2958,22 @@ test("购买流程从只读个人资料继续且不回写资料", async ({ page 
     await expect(page.getByText("个人信息仅可在个人资料页面修改。如需补充或更新信息，请点击“编辑个人资料”。")).toBeVisible()
     await expect(page.getByTestId("checkout-step-registration").getByText("重要提醒", { exact: true })).toBeVisible()
     await expect(page.getByTestId("checkout-step-registration").getByText("请确认您填写的姓名与身份证件上的姓名完全一致。考场将核验证件与本人信息，信息不一致将无法参加考试。")).toBeVisible()
+    await expect(page.getByTestId("identity-document-type")).toHaveText("护照")
+    await expect(page.getByTestId("identity-document-last4")).toHaveText("0123")
+    await expect(page.getByTestId("identity-document-summary").locator("input, select")).toHaveCount(0)
+    idCardLast4 = "0042"
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")))
+    await expect(page.getByTestId("identity-document-last4")).toHaveText("0042")
     await page.getByTestId("checkout-agreement").check()
     await page.getByTestId("checkout-next").click()
 
     await expect(page.getByTestId("checkout-step-review")).toBeVisible()
     await expect(page.getByTestId("checkout-review-location")).toHaveText("新加坡")
+    await expect(page.getByTestId("identity-document-type")).toHaveText("护照")
+    await expect(page.getByTestId("identity-document-last4")).toHaveText("0042")
+    await page.getByRole("button", { name: "中文 / EN" }).click()
+    await expect(page.getByTestId("identity-document-type")).toHaveText("Passport")
+    await expect(page.getByTestId("identity-document-last4")).toHaveText("0042")
     expect(profileUpdates).toBe(0)
 })
 

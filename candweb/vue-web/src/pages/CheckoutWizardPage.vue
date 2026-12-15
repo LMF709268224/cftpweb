@@ -9,6 +9,7 @@ import CredentialMaterialTable from "@/components/CredentialMaterialTable.vue"
 import CredentialSavedMaterials from "@/components/CredentialSavedMaterials.vue"
 import { materialConstraints } from "@/lib/credentialMaterials"
 import IdentityNameNotice from "@/components/IdentityNameNotice.vue"
+import IdentityDocumentSummary from "@/components/IdentityDocumentSummary.vue"
 import LocalizedDatePicker from "@/components/LocalizedDatePicker.vue"
 import LoadingState from "@/components/LoadingState.vue"
 import CheckoutPaymentPanel from "@/components/CheckoutPaymentPanel.vue"
@@ -2739,6 +2740,7 @@ function closePaymentEditDialog() {
               <label class="space-y-2"><span class="text-sm font-medium"><span class="text-red-500">*</span> {{ t.examSignup.formFirstName }}</span><input v-model="formData.first_name" class="input" :maxlength="PROFILE_TEXT_LIMITS.name" required /></label>
               <label class="space-y-2"><span class="text-sm font-medium"><span class="text-red-500">*</span> {{ t.examSignup.formLastName }}</span><input v-model="formData.last_name" class="input" :maxlength="PROFILE_TEXT_LIMITS.name" required /></label>
             </div>
+            <IdentityDocumentSummary :identity-type="currentUser?.id_card_type" :last4="currentUser?.id_card_last4" />
             <div class="grid gap-4 sm:grid-cols-2">
               <label class="space-y-2"><span class="text-sm font-medium"><span class="text-red-500">*</span> {{ t.examSignup.formEmail }}</span><input v-model="formData.email" class="input" type="email" :maxlength="PROFILE_TEXT_LIMITS.short" required /></label>
               <label class="space-y-2">
@@ -2831,6 +2833,7 @@ function closePaymentEditDialog() {
                 
                 <div class="text-muted-foreground">{{ t.checkoutWizard.reviewLocation }}</div>
                 <div data-testid="checkout-review-location" class="col-span-2 font-medium">{{ reviewLocation ?? t.checkoutWizard.reviewLocationUnavailable }}</div>
+                <IdentityDocumentSummary :identity-type="currentUser?.id_card_type" :last4="currentUser?.id_card_last4" class="col-span-3 mt-2" />
               </div>
             </div>
 
