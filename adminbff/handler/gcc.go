@@ -140,6 +140,20 @@ func (h *Handler) UpdatePipelineStructure(w http.ResponseWriter, r *http.Request
 	}
 
 	normalizePipelineStructureAliases(raw)
+	stages, _ := raw["stages"].([]any)
+	for i, stageValue := range stages {
+		stage, _ := stageValue.(map[string]any)
+		units, _ := stage["units"].([]any)
+		for j, unitValue := range units {
+			unit, _ := unitValue.(map[string]any)
+			for _, field := range []string{"sort_order", "sortOrder"} {
+				if _, exists := unit[field]; exists {
+					WriteError(w, http.StatusBadRequest, ErrInvalidRequest, "stages["+strconv.Itoa(i)+"].units["+strconv.Itoa(j)+"]."+field+" is not supported; course unit ordering cannot be configured")
+					return
+				}
+			}
+		}
+	}
 	var req gccpb.UpdatePipelineStructureRequest
 	normalizedBody, err := json.Marshal(raw)
 	if err != nil {

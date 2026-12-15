@@ -91,7 +91,7 @@ func TestCatalogHandlersReportUnavailableContract(t *testing.T) {
 
 func TestUpdatePipelineStructureUsesSemanticQualificationAndCertificateFields(t *testing.T) {
 	const body = `{
-		"stages":[{"name":"Stage","units":[{"glms_course_gpath":"/glms/course/cfta"}]}],
+		"stages":[{"name":"Stage","sort_order":7,"units":[{"glms_course_gpath":"/glms/course/cfta"}]}],
 		"prerequisite_quals":[{"qual_ulid":"01KYN000000000000000000002","name_hint":"CFTA"}],
 		"final_audit_quals":[{"qual_ulid":"01KYN000000000000000000003","name_hint":"Work Experience"}],
 		"award_certs":[{"qual_ulid":"01KYN000000000000000000004","pdf_template_ulid":"01KYN000000000000000000005","name_hint":"CFTP"}],
@@ -112,6 +112,9 @@ func TestUpdatePipelineStructureUsesSemanticQualificationAndCertificateFields(t 
 	}
 	if client.request == nil {
 		t.Fatal("UpdatePipelineStructure was not called")
+	}
+	if got := client.request.GetStages()[0].GetSortOrder(); got != 7 {
+		t.Fatalf("stage sort order = %d, want 7", got)
 	}
 	if got := client.request.GetStages()[0].GetUnits()[0].GetGlmsCourseGpath(); got != "/glms/course/cfta" {
 		t.Fatalf("course gpath = %q, want /glms/course/cfta", got)
@@ -153,6 +156,26 @@ func TestUpdatePipelineStructureRejectsObsoleteTopLevelFields(t *testing.T) {
 	}
 	if client.request != nil {
 		t.Fatal("obsolete structure request reached GCC")
+	}
+}
+
+func TestUpdatePipelineStructureRejectsUnsupportedUnitOrdering(t *testing.T) {
+	for _, field := range []string{`"sort_order":1`, `"sort_order":0`, `"sort_order":null`, `"sortOrder":2`} {
+		t.Run(field, func(t *testing.T) {
+			client := &pipelineStructureClientStub{}
+			recorder := httptest.NewRecorder()
+			request := requestWithURLParam(http.MethodPut, "/api/pipelines/pipeline-1/structure", "pipeline_id", "pipeline-1")
+			request.Body = io.NopCloser(strings.NewReader(`{"stages":[{"name":"Stage","sort_order":7,"units":[{"program":"CFTP",` + field + `}]}]}`))
+
+			(&Handler{Gcc: client}).UpdatePipelineStructure(recorder, request)
+
+			if recorder.Code != http.StatusBadRequest || !strings.Contains(recorder.Body.String(), "stages[0].units[0].sort") {
+				t.Fatalf("status = %d; body=%s", recorder.Code, recorder.Body.String())
+			}
+			if client.request != nil {
+				t.Fatal("unsupported unit ordering reached GCC")
+			}
+		})
 	}
 }
 

@@ -608,8 +608,7 @@ function addUnit(stageIndex = selectedStageIndex.value) {
   if (!stages.value.length) addStage()
   const stage = stages.value[stageIndex] || stages.value[0]
   const list = asMutableArray(stage, "units")
-  const maxSort = list.reduce((max, u) => Math.max(max, Number(u.sort_order) || 0), 0)
-  list.push({ unit_ulid: "", name: copy.value.defaults.unitName, sort_order: maxSort + 1, glms_course_gpath: "", exemption_quals: [], allow_exemption: false })
+  list.push({ unit_ulid: "", name: copy.value.defaults.unitName, glms_course_gpath: "", exemption_quals: [], allow_exemption: false })
   selectedUnitPath.value = `${Math.max(0, stageIndex)}:${list.length - 1}`
   activeLayer.value = "units"
   syncStructureJson()
@@ -631,8 +630,6 @@ function moveSelectedUnit(targetStageIndex: number) {
   if (!targetStage) return
   asMutableArray(item.stage, "units").splice(item.unitIndex, 1)
   const targetUnits = asMutableArray(targetStage, "units")
-  const maxSort = targetUnits.reduce((max, u) => Math.max(max, Number(u.sort_order) || 0), 0)
-  item.unit.sort_order = maxSort + 1
   targetUnits.push(item.unit)
   selectedUnitPath.value = `${targetStageIndex}:${targetUnits.length - 1}`
   syncStructureJson()
@@ -1396,7 +1393,6 @@ onMounted(() => {
                           <div class="truncate font-black text-slate-950">{{ itemTitle(unit, copy.unitFallback(unitIndex + 1)) }}</div>
                           <div class="mt-1 break-all text-xs font-semibold text-slate-500">{{ copy.stageUnitSummaryId(itemId(unit, ['unit_ulid'])) }}</div>
                         </div>
-                        <span class="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-600">{{ copy.stageUnitSummarySort(numberValue(unit, 'sort_order') || unitIndex + 1) }}</span>
                       </div>
                       <dl class="mt-4 grid gap-2 text-xs sm:grid-cols-2">
                         <div class="rounded-xl bg-slate-50 p-3">
@@ -1482,10 +1478,10 @@ onMounted(() => {
                     </div>
                     <input :value="fieldValue(selectedUnitItem.unit, 'name')" :disabled="isStructureLocked()" class="rounded-xl border border-slate-200 px-4 py-3 disabled:bg-slate-100 disabled:text-slate-500" @input="setField(selectedUnitItem?.unit, 'name', eventValue($event))" />
                   </div>
-                  <label class="grid gap-2 text-sm font-bold">
-                    {{ copy.fields.sortOrder }}
-                    <input :value="numberValue(selectedUnitItem.unit, 'sort_order')" :disabled="isStructureLocked()" type="number" class="rounded-xl border border-slate-200 px-4 py-3 disabled:bg-slate-100 disabled:text-slate-500" @input="setField(selectedUnitItem?.unit, 'sort_order', eventNumber($event))" />
-                  </label>
+                  <div class="grid content-start gap-2 text-sm font-bold">
+                    <span>{{ copy.fields.sortOrder }}</span>
+                    <p class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-500">{{ copy.unitOrderUnavailable }}</p>
+                  </div>
                   <label class="grid gap-2 text-sm font-bold md:col-span-2">
                     {{ copy.fields.glmsCourse }}
                     <select :value="unitCourseGpath(selectedUnitItem.unit)" :disabled="isStructureLocked() || courseOptionsLoading" class="rounded-xl border border-slate-200 px-4 py-3 disabled:bg-slate-100 disabled:text-slate-500" @change="applyUnitCourse(selectedUnitItem?.unit, eventValue($event))">

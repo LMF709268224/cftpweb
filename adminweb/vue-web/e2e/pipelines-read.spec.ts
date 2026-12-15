@@ -100,3 +100,51 @@ test("draft pipeline accepts a conflicting pipeline GPath outside the current pa
   await expect(dialog.getByText("/pipelines/not-in-current-page", { exact: true }).first()).toBeVisible()
   expect(requests.every((request) => request.startsWith("GET "))).toBe(true)
 })
+
+test("draft unit creation and moves save without unsupported ordering fields", async ({ page }) => {
+  await seedAuthenticatedAdmin(page)
+  await installPipelineReadMocks(page, [], "Draft")
+  const detail = {
+    ...pipelineSummary,
+    status: "Draft",
+    stages: [
+      { stage_ulid: "stage-1", name: "First Stage", sort_order: 7, units: [{ unit_ulid: "unit-1", name: "First Unit", program: "CFTP" }] },
+      { stage_ulid: "stage-2", name: "Second Stage", sort_order: 9, units: [{ unit_ulid: "unit-2", name: "Second Unit", program: "CFTP" }] },
+    ],
+    prerequisite_quals: [], final_audit_quals: [], award_certs: [], forbidden_quals: [], conflict_pipeline_gpaths: [],
+  }
+  await page.route("**/api/pipelines/pipeline-1", (route) => route.fulfill({
+    json: { code: 200, error_code: "OK", data: detail },
+  }))
+  await page.route("**/api/pipelines/pipeline-1/structure", (route) => {
+    const submitted = route.request().postDataJSON()
+    detail.stages = submitted.stages
+    return route.fulfill({ json: { code: 200, error_code: "OK", data: detail } })
+  })
+  await page.goto("/pipelines")
+  await page.getByRole("button", { name: "查看详情" }).first().click()
+  const dialog = page.getByRole("dialog", { name: "Regression Pipeline" })
+
+  await dialog.getByRole("button", { name: /^阶段/ }).click()
+  await expect(dialog.getByLabel("排序", { exact: true })).toHaveValue("7")
+  await expect(dialog.getByText(/^排序 \d+$/, { exact: true })).toHaveCount(0)
+  await dialog.getByRole("button", { name: /^课程单元/ }).click()
+  await expect(dialog.getByText("课程单元暂不支持自定义排序。", { exact: true })).toBeVisible()
+  await expect(dialog.getByLabel("排序", { exact: true })).toHaveCount(0)
+
+  await dialog.getByRole("button", { name: "新单元", exact: true }).click()
+  await dialog.getByLabel("考试科目 (Program)", { exact: true }).fill("CFTP")
+  await dialog.getByRole("combobox", { name: "所属阶段", exact: true }).selectOption("1")
+  const saved = page.waitForRequest((request) => request.method() === "PUT" && request.url().endsWith("/api/pipelines/pipeline-1/structure"))
+  await dialog.getByRole("button", { name: "保存结构", exact: true }).click()
+  const payload = (await saved).postDataJSON()
+  expect(payload.stages.map((stage: { sort_order: number }) => stage.sort_order)).toEqual([7, 9])
+  expect(payload.stages[1].units).toHaveLength(2)
+  for (const stage of payload.stages) {
+    for (const unit of stage.units) {
+      expect(unit).not.toHaveProperty("sort_order")
+      expect(unit).not.toHaveProperty("sortOrder")
+    }
+  }
+  await expect(page.getByText("认证结构已保存", { exact: true })).toBeVisible()
+})
