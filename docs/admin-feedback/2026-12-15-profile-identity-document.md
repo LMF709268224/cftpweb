@@ -26,7 +26,7 @@ BFF 沿用 `GET /api/get-user?id=组织/用户名` 获取完整用户，修改�
 - 当前 `/api/user/me` 没有返回应用级 `signupItems.options`、`required`、`visible`。下拉框采用文档规定的两个类型；若原注册应用仅允许其中一个，Casdoor 拒绝不允许的选择并在页面显示错误。页面不推断必填状态。若后续要求在页面动态隐藏应用未允许的选项，需要另行确认并接入这些配置字段。
 - Casdoor 文档明确允许旧用户缺少证件属性，BFF 将其返回为空字符串。若 Candweb 收到的 BFF 响应缺少字段或类型错误，编辑控件禁用并明确显示「证件信息暂不可用」，不当作旧用户空值。
 - Casdoor 需要发布对应功能；组织「账户项」的 `ID card type`、`Properties` 查看和修改规则须按 Casdoor 文档配置为允许本人操作。本次未修改线上 Casdoor 配置。
-- 尚未部署。本次同时修改 `candbff` 与 `candweb`，发布时需更新两者。
+- 2026-12-15 已将 `6b6ffc50` 的 `candbff` 与 `candweb` 同时部署至 dev / prod，详见下方部署记录。
 
 ## 验证范围
 
@@ -35,3 +35,13 @@ BFF 沿用 `GET /api/get-user?id=组织/用户名` 获取完整用户，修改�
 - 购买与报名：只读显示、返回页面刷新、确认页中英文显示，保持业务请求契约不变。
 
 本地检查：`go test ./handler ./server`、`npm run build`（含前端类型检查、打包与压缩）、E2E TypeScript 检查通过。Chromium 的 7 个新增证件用例、2 个购买/报名用例和 7 个现有设置用例通过；设置用例补充等待地区选项加载，避免在数据尚未加载时误触发已有必填校验。接口交互通过 mock 验证，尚未针对线上 Casdoor 写入真实用户资料。
+
+## 2026-12-15 部署记录
+
+- 用户推送后，确认远端 `main` 为 `6b6ffc50dc86034ab3121e0c50a11088ed8572b3`，服务器工作区干净。
+- 在 `13.212.15.51` 的 `/home/ubuntu/cftpweb` 使用 `docker_abc.sh --env test candbff candweb` 部署 dev，检查通过后使用 `--env prod candbff candweb` 部署 prod。
+- 四个容器 `cftp-{dev,prod}-{candbff,candweb}` 均为 `healthy`。两环境 BFF 容器内 `/health` 返回 `OK`。
+- 两环境运行中的 BFF、Web 二进制分别与构建产物 SHA-256 一致。构建信息确认提交 `6b6ffc50`，`vcs.modified=false`。
+- 两站首页正常返回，新主资源为 `index-nqbe8HQ_.js`；线上 `SettingsPage-DjXGiz13.js` 包含证件类型下拉框、后四位输入框及对应字段。未登录访问 `/api/user/me` 均返回预期的 HTTP 401。
+- 发布验证覆盖服务健康、运行版本和线上资源；未进行真实账号证件资料写入测试，也未更改 Casdoor 配置。
+- 上一版镜像保留为 `localhost/{candbff,candweb}:{dev,prod}-before-identity-6b6ffc50`，便于需要时回滚。
