@@ -45,6 +45,18 @@ function orderListResponse(orders: OrderFixture[]): ApiMockResponse {
   }
 }
 
+function paymentPreview(overrides: Record<string, unknown> = {}) {
+  return {
+    subtotal: 63000,
+    discount_total: 0,
+    tax_total: 0,
+    total: 63000,
+    currency: "USD",
+    can_checkout: true,
+    ...overrides,
+  }
+}
+
 function completedOrderDetail(order: OrderFixture) {
   return {
     found: true,
@@ -261,7 +273,7 @@ test("从托管支付返回后清理查询参数并同步为已完成", async ({
   await expect(row.getByRole("button", { name: "继续支付" })).toHaveCount(0)
 })
 
-test("订单页嵌入式支付成功后留在订单页并刷新订单状态", async ({ page }) => {
+test("无效折扣码不阻止完成支付，成功后留在订单页并刷新状态", async ({ page }) => {
   const order = orderFixture({
     order_id: "order-embedded-payment",
     product_name: "CFtP Embedded Payment Bundle",
@@ -269,6 +281,7 @@ test("订单页嵌入式支付成功后留在订单页并刷新订单状态", as
   let paymentCompleted = false
   let orderListRequests = 0
   let successURL = ""
+  const paymentCodes: string[][] = []
 
   await installStripeCheckoutMock(page)
   await installCandidateApiMocks(page, ({ pathname, body }) => {
@@ -281,17 +294,13 @@ test("订单页嵌入式支付成功后留在订单页并刷新订单状态", as
       ])
     }
     if (pathname === "/api/mall/payments/preview") {
+      const codes = (body as { promo_codes?: string[] } | null)?.promo_codes || []
       return {
-        data: {
-          subtotal: 63000,
-          total: 63000,
-          currency: "USD",
-          invalid: [],
-          discounts: [],
-        },
+        data: paymentPreview({ invalid: codes.map((code) => ({ code, reason: "Promotion code not found" })) }),
       }
     }
     if (pathname === "/api/mall/payments/initiate") {
+      paymentCodes.push((body as { promo_codes?: string[] } | null)?.promo_codes || [])
       successURL = String((body as { success_url?: string } | null)?.success_url || "")
       return { data: { payment_key: "cs_test_playwright_secret" } }
     }
@@ -311,6 +320,13 @@ test("订单页嵌入式支付成功后留在订单页并刷新订单状态", as
   await expect(completePaymentButton).toBeVisible()
   await expect.poll(() => successURL).toContain("/orders?payment_status=success")
 
+  await page.getByRole("button", { name: "有折扣码？" }).click()
+  await page.locator("#purchase-coupon-input").fill("missing-code")
+  await page.getByRole("button", { name: "应用折扣码" }).click()
+  await expect(page.getByRole("alert").filter({ hasText: "未知折扣码" })).toBeVisible()
+  await expect(page.locator("[data-sonner-toast]")).toContainText("您可以按当前显示金额继续支付")
+  expect(paymentCodes).toEqual([[]])
+
   paymentCompleted = true
   await completePaymentButton.click()
 
@@ -323,7 +339,7 @@ test("订单页嵌入式支付成功后留在订单页并刷新订单状态", as
   await expect(completedRow.getByRole("button", { name: "继续支付" })).toHaveCount(0)
 })
 
-test("折扣码默认收起且无效原因根据界面语言本地化", async ({ page }) => {
+test("折扣码提示本地化、保留有效折扣并支持移除和删空恢复", async ({ page }) => {
   const order = orderFixture({
     order_id: "order-invalid-promotion-code",
     product_name: "CFtP Invalid Promotion Code Bundle",
@@ -336,15 +352,14 @@ test("折扣码默认收起且无效原因根据界面语言本地化", async ({
     if (pathname === "/api/mall/payments/preview") {
       const promotionCodes = (body as { promo_codes?: string[] } | null)?.promo_codes || []
       return {
-        data: {
-          subtotal: 63000,
+        data: paymentPreview({
           total: promotionCodes.includes("SAVE10") ? 53000 : 63000,
-          currency: "USD",
-          invalid: promotionCodes.length > 0 && !promotionCodes.includes("SAVE10")
+          invalid: promotionCodes.some((code) => code !== "SAVE10")
             ? [{ code: "", reason: "Promotion code not found" }]
             : [],
-          discounts: promotionCodes.includes("SAVE10") ? [{ code: "SAVE10", amount: 10000 }] : [],
-        },
+          discount_total: promotionCodes.includes("SAVE10") ? 10000 : 0,
+          breakdown: promotionCodes.includes("SAVE10") ? [{ code: "SAVE10", discount: 10000 }] : [],
+        }),
       }
     }
     if (pathname === "/api/mall/payments/initiate") {
@@ -367,6 +382,8 @@ test("折扣码默认收起且无效原因根据界面语言本地化", async ({
   await expect(page.getByText("未知折扣码", { exact: true })).toBeVisible()
   await expect(page.getByText("Promotion code not found", { exact: true })).toHaveCount(0)
   await expect(page.getByTestId("fake-stripe-complete")).toBeVisible()
+  await page.getByTestId("fake-stripe-complete").click({ trial: true, timeout: 3000 })
+  expect(paymentCodes).toEqual([[]])
 
   await page.evaluate(() => {
     localStorage.setItem("app_lang", "en")
@@ -381,10 +398,115 @@ test("折扣码默认收起且无效原因根据界面语言本地化", async ({
   await page.getByRole("button", { name: "Apply discount code" }).click()
   await expect.poll(() => paymentCodes).toContainEqual(["SAVE10"])
   await expect(page.getByTestId("fake-stripe-complete")).toBeVisible()
+  await expect(page.locator(".app-dialog-viewport").getByText("$530", { exact: true })).toBeVisible()
 
-  await page.getByRole("button", { name: "Clear", exact: true }).click()
+  await couponInput.fill("SAVE10, missing-code")
+  await page.getByRole("button", { name: "Apply discount code" }).click()
+  await expect(page.getByRole("alert")).toHaveText("Unknown discount code")
+  await page.getByTestId("fake-stripe-complete").click({ trial: true, timeout: 3000 })
+  expect(paymentCodes).toEqual([[], ["SAVE10"]])
+  await expect(page.locator(".app-dialog-viewport").getByText("$530", { exact: true })).toBeVisible()
+
+  await page.getByRole("button", { name: "Remove discount code", exact: true }).click()
   await expect.poll(() => paymentCodes[paymentCodes.length - 1]).toEqual([])
+  await expect(couponInput).toHaveValue("")
+  await expect(page.locator(".app-dialog-viewport").getByRole("alert")).toHaveCount(0)
+  await expect(page.locator("[data-sonner-toast]")).toHaveCount(0)
+  await expect(page.locator(".app-dialog-viewport").getByText("$530", { exact: true })).toHaveCount(0)
+  await page.getByTestId("fake-stripe-complete").click({ trial: true, timeout: 3000 })
+
+  await couponInput.fill("SAVE10")
+  await page.getByRole("button", { name: "Apply discount code" }).click()
+  await expect.poll(() => paymentCodes[paymentCodes.length - 1]).toEqual(["SAVE10"])
+  await couponInput.fill("")
+  await expect.poll(() => paymentCodes[paymentCodes.length - 1]).toEqual([])
+  await page.getByTestId("fake-stripe-complete").click({ trial: true, timeout: 3000 })
+
+  await couponInput.fill("missing-code")
+  await page.getByRole("button", { name: "Apply discount code" }).click()
+  await expect(page.getByRole("alert")).toHaveText("Unknown discount code")
+  await couponInput.fill("")
+  await expect(page.locator(".app-dialog-viewport").getByRole("alert")).toHaveCount(0)
+  await page.getByTestId("fake-stripe-complete").click({ trial: true, timeout: 3000 })
+  expect(paymentCodes).toEqual([[], ["SAVE10"], [], ["SAVE10"], []])
+})
+
+test("移除折扣接口失败时保留已确认金额并可重试移除", async ({ page }) => {
+  const order = orderFixture()
+  const paymentCodes: string[][] = []
+  let previewFails = false
+  await installStripeCheckoutMock(page)
+  await installCandidateApiMocks(page, ({ pathname, body }) => {
+    if (pathname === "/api/orders") return orderListResponse([order])
+    if (pathname === "/api/mall/payments/preview") {
+      if (previewFails) return { status: 503, code: 503, message: "Preview unavailable" }
+      const codes = (body as { promo_codes?: string[] } | null)?.promo_codes || []
+      return { data: paymentPreview({ total: codes.length ? 53000 : 63000, discount_total: codes.length ? 10000 : 0 }) }
+    }
+    if (pathname === "/api/mall/payments/initiate") {
+      paymentCodes.push((body as { promo_codes?: string[] } | null)?.promo_codes || [])
+      return { data: { payment_key: "cs_test_playwright_secret" } }
+    }
+    return undefined
+  })
+  await page.goto("/orders", { waitUntil: "domcontentloaded" })
+  await page.locator(".order-row").getByRole("button", { name: "继续支付" }).click()
   await expect(page.getByTestId("fake-stripe-complete")).toBeVisible()
+  await page.getByRole("button", { name: "有折扣码？" }).click()
+  await page.locator("#purchase-coupon-input").fill("SAVE10")
+  await page.getByRole("button", { name: "应用折扣码" }).click()
+  await expect.poll(() => paymentCodes).toEqual([[], ["SAVE10"]])
+
+  previewFails = true
+  await page.getByRole("button", { name: "移除折扣码", exact: true }).click()
+  const dialog = page.locator(".app-dialog-viewport")
+  await expect(dialog.getByRole("alert")).toHaveText("折扣码预览失败，请稍后重试。")
+  await expect(dialog.getByRole("status")).toContainText("本次修改未应用")
+  await expect(dialog.getByText("$530", { exact: true })).toBeVisible()
+  await page.getByTestId("fake-stripe-complete").click({ trial: true, timeout: 3000 })
+  expect(paymentCodes).toEqual([[], ["SAVE10"]])
+
+  previewFails = false
+  await page.getByRole("button", { name: "移除折扣码", exact: true }).click()
+  await expect.poll(() => paymentCodes).toEqual([[], ["SAVE10"], []])
+  await expect(dialog.getByRole("alert")).toHaveCount(0)
+  await expect(dialog.getByText("$530", { exact: true })).toHaveCount(0)
+  await page.getByTestId("fake-stripe-complete").click({ trial: true, timeout: 3000 })
+})
+
+test("支付预览不完整或明确禁止付款时不创建支付会话", async ({ page }) => {
+  const order = orderFixture()
+  let mode: "incomplete" | "blocked" | "allowed" = "incomplete"
+  let initiateCalls = 0
+  await installStripeCheckoutMock(page)
+  await installCandidateApiMocks(page, ({ pathname }) => {
+    if (pathname === "/api/orders") return orderListResponse([order])
+    if (pathname === "/api/mall/payments/preview") {
+      if (mode === "incomplete") return { data: paymentPreview({ can_checkout: undefined }) }
+      return { data: paymentPreview({ can_checkout: mode === "allowed", checkout_blocker_reason: "Exemption documents require review" }) }
+    }
+    if (pathname === "/api/mall/payments/initiate") {
+      initiateCalls += 1
+      return { data: { payment_key: "cs_test_playwright_secret" } }
+    }
+    return undefined
+  })
+  await page.goto("/orders", { waitUntil: "domcontentloaded" })
+  await page.locator(".order-row").getByRole("button", { name: "继续支付" }).click()
+  await expect(page.locator(".app-dialog-viewport").getByRole("alert")).toHaveText("折扣码预览失败，请稍后重试。")
+  expect(initiateCalls).toBe(0)
+  await expect(page.getByTestId("fake-stripe-complete")).toHaveCount(0)
+
+  mode = "blocked"
+  await page.getByRole("button", { name: "应用折扣码" }).click()
+  await expect(page.getByText("Exemption documents require review", { exact: true })).toBeVisible()
+  expect(initiateCalls).toBe(0)
+  await expect(page.getByTestId("fake-stripe-complete")).toHaveCount(0)
+
+  mode = "allowed"
+  await page.getByRole("button", { name: "应用折扣码" }).click()
+  await page.getByTestId("fake-stripe-complete").click({ trial: true, timeout: 3000 })
+  expect(initiateCalls).toBe(1)
 })
 
 test("取消未支付订单后刷新列表并隐藏该订单", async ({ page }) => {

@@ -48,6 +48,7 @@ const bundle = {
         eligibility: { can_purchase: true, can_unlock: false, blockers: [] },
         exemption_options: { stages: [] },
         payment_preview: {
+            can_checkout: true,
             subtotal: 10000,
             discount_total: 0,
             tax_total: 0,
