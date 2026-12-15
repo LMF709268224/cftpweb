@@ -133,6 +133,7 @@ export const router = createRouter({
         { path: "/courses/supplementary", redirect: redirectCertificationSupplementary },
         { path: "/courses/timeline", redirect: redirectCertificationTimeline },
         { path: "/membership", component: MembershipPage, meta: { titleKey: "membership" } },
+        { path: "/membership/offers", component: CoursesPage, props: { membershipOnly: true }, meta: { titleKey: "membership", requiresAuth: true } },
         { path: "/exams", component: ExamsPage, meta: { titleKey: "exams", requiresAuth: true } },
         { path: "/checkout/success/:orderId", component: CheckoutSuccessPage, meta: { titleKey: "checkoutSuccess", requiresAuth: true } },
         { path: "/checkout/:bundleId", component: CheckoutWizardPage, meta: { titleKey: "checkout", requiresAuth: true } },
@@ -174,6 +175,10 @@ async function redirectToGfiLogin(postLoginRedirect?: string) {
 }
 
 router.beforeEach(async (to) => {
+    if (to.path === "/certifications" && to.query.category === "membership") {
+        const { category: _category, ...query } = to.query
+        return { path: "/membership/offers", query, hash: to.hash, replace: true }
+    }
     const authenticated = isAuthenticated()
 
     if (to.path === "/login") {

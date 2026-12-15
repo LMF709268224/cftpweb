@@ -124,8 +124,8 @@ onMounted(async () => {
           <RouterLink v-else :to="primaryAction.to" class="btn btn-primary w-full text-base h-12">
             {{ primaryAction.label }} <ChevronRight class="ml-2 h-5 w-5" />
           </RouterLink>
-          <RouterLink to="/courses" class="btn btn-outline w-full text-base h-12">
-            <Home class="mr-2 h-4 w-4" /> {{ t.checkoutSuccess.goToMall }}
+          <RouterLink :to="purchaseType === 'membership' ? '/membership/offers' : '/courses'" class="btn btn-outline w-full text-base h-12">
+            <Home class="mr-2 h-4 w-4" /> {{ purchaseType === 'membership' ? t.membership.backToOffers : t.checkoutSuccess.goToMall }}
           </RouterLink>
         </div>
       </div>

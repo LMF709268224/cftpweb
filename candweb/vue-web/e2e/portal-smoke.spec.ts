@@ -393,6 +393,7 @@ test("登录后认证目录和会员购买入口分开，购买状态保持可�
             bundle_id: "candidate-certification",
             pipeline_id: "candidate-pipeline",
             is_pipeline_bundle: true,
+            is_membership_bundle: false,
             name: "登录后认证项目",
             display_amount_min: 60000,
             display_amount_max: 330000,
@@ -403,6 +404,7 @@ test("登录后认证目录和会员购买入口分开，购买状态保持可�
             bundle_id: "candidate-membership",
             membership_id: "candidate-membership",
             is_membership_bundle: true,
+            is_pipeline_bundle: false,
             name: "登录后会员服务",
             eligibility: { can_purchase: true, blockers: [] },
           },
@@ -410,27 +412,32 @@ test("登录后认证目录和会员购买入口分开，购买状态保持可�
             bundle_id: "candidate-certification-pending",
             pipeline_id: "candidate-pipeline-pending",
             is_pipeline_bundle: true,
+            is_membership_bundle: false,
             name: "待确认认证项目",
           },
           {
             bundle_id: "candidate-membership-pending",
             membership_id: "candidate-membership-pending",
             is_membership_bundle: true,
+            is_pipeline_bundle: false,
             name: "待确认会员服务",
           },
           {
             bundle_id: "candidate-certification-loading",
             pipeline_id: "candidate-pipeline-loading",
             is_pipeline_bundle: true,
+            is_membership_bundle: false,
             name: "资格确认中认证项目",
           },
           {
             bundle_id: "candidate-certification-failed",
             pipeline_id: "candidate-pipeline-failed",
             is_pipeline_bundle: true,
+            is_membership_bundle: false,
             name: "资格确认失败认证项目",
           },
         ],
+        total: 6, page: 1, page_size: 100, total_pages: 1,
       },
     };
   });
@@ -482,6 +489,7 @@ test("登录后认证目录和会员购买入口分开，购买状态保持可�
   await expect(failedCertificationCard).toContainText("Retry Enrollment Check");
 
   await page.goto("/certifications?category=membership", { waitUntil: "domcontentloaded" });
+  await expect(page).toHaveURL(/\/membership\/offers$/);
   await expect(page.getByRole("heading", { name: "会员方案商品" })).toBeVisible();
   await expect(certificationCard).toHaveCount(0);
   await page.evaluate(() => {
@@ -507,9 +515,10 @@ test("非会员可加入会员并比较方案，会员卡隐藏等级", async ({
         bundle_id: "membership-offer",
         membership_id: "plan-1",
         is_membership_bundle: true,
+        is_pipeline_bundle: false,
         name: "CFtP Member 方案",
         eligibility: { can_purchase: true, blockers: [] },
-      }] } };
+      }], total: 1, page: 1, page_size: 100, total_pages: 1 } };
     }
     return emptyPortalResponse({ pathname } as ApiMockContext);
   });
@@ -519,14 +528,14 @@ test("非会员可加入会员并比较方案，会员卡隐藏等级", async ({
   await expect(page.getByText("您还不是会员", { exact: true })).toBeVisible();
   await expect(page.getByText("暂无权益", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "账单与付款" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "加入 Affiliate 会员" })).toHaveAttribute("href", "/certifications?category=membership");
+  await expect(page.getByRole("link", { name: "加入 Affiliate 会员" })).toHaveAttribute("href", "/membership/offers");
   await page.getByRole("button", { name: "比较会员方案" }).click();
   const plan = page.locator(".membership-level-card");
   await expect(plan).toContainText("CFtP Member");
   await expect(plan).not.toContainText("等级");
   await expect(plan.getByRole("link", { name: "了解更多" })).toHaveAttribute("href", "https://globalfintechinstitute.org/membership/benefits/");
   await plan.getByRole("link", { name: "立即加入" }).click();
-  await expect(page).toHaveURL(/\/certifications\?category=membership$/);
+  await expect(page).toHaveURL(/\/membership\/offers$/);
   await expect(page.locator('[data-bundle-id="membership-offer"]')).toContainText("成为会员");
 });
 
@@ -627,6 +636,8 @@ test("会员购买成功页进入会员中心而不是我的认证", async ({ pa
   await expect(page.getByRole("heading", { name: "会员资格购买成功" })).toBeVisible();
   await expect(page.getByText("您的会员资格订单已成功提交。", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "查看我的会员资格" })).toHaveAttribute("href", "/membership");
+  await expect(page.getByRole("link", { name: "返回会员商品" })).toHaveAttribute("href", "/membership/offers");
+  await expect(page.getByRole("link", { name: "返回认证与课程" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "查看我的专业认证" })).toHaveCount(0);
 });
 

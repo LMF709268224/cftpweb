@@ -372,7 +372,7 @@ async function joinAsGuest() {
   if (guestJoining.value) return
   guestJoining.value = true
   try {
-    await startGfiLogin("/certifications?category=membership")
+    await startGfiLogin("/membership/offers")
   } catch (error) {
     console.error("Unable to start GFI login:", error)
     toast.error(t.value.loginPage.errorTitle)
@@ -657,9 +657,14 @@ watch(lang, () => {
             <h1 class="text-3xl font-bold tracking-tight text-foreground">{{ authenticated ? t.membership.title : t.membership.tabs.levels }}</h1>
             <p class="mt-2 text-muted-foreground">{{ authenticated ? t.membership.subtitle : t.membership.publicSubtitle }}</p>
           </div>
-          <span v-if="hasActiveMembership" class="membership-status-badge rounded-full border px-4 py-2 text-sm font-black" :class="badgeClass(currentRecord.status)">
-            {{ statusLabel(currentRecord.status) }}
-          </span>
+          <div v-if="authenticated" class="flex flex-wrap items-center gap-3">
+            <span v-if="hasActiveMembership" class="membership-status-badge rounded-full border px-4 py-2 text-sm font-black" :class="badgeClass(currentRecord.status)">
+              {{ statusLabel(currentRecord.status) }}
+            </span>
+            <RouterLink to="/membership/offers" class="btn btn-outline rounded-lg" data-testid="membership-offers-link">
+              <ShoppingBag class="h-4 w-4" /> {{ t.membership.browseOffers }}
+            </RouterLink>
+          </div>
         </div>
 
         <PageFeedback v-if="loading" kind="loading" :loading-label="t.membership.loading" />
@@ -740,7 +745,7 @@ watch(lang, () => {
               <h2 class="membership-section-heading mb-2 text-lg font-semibold text-card-foreground">{{ t.membership.notYetMember }}</h2>
               <p class="text-sm leading-6 text-slate-600">{{ t.membership.affiliateInvitation }}</p>
               <div class="mt-5 flex flex-wrap gap-3">
-                <RouterLink to="/certifications?category=membership" class="btn btn-primary rounded-lg">
+                <RouterLink to="/membership/offers" class="btn btn-primary rounded-lg">
                   <ShoppingBag class="h-4 w-4" />
                   {{ t.membership.joinAffiliate }}
                 </RouterLink>
@@ -837,7 +842,7 @@ watch(lang, () => {
                   <ShoppingBag v-else class="h-4 w-4" />
                   {{ t.membership.joinNow }}
                 </button>
-                <RouterLink v-else to="/certifications?category=membership" class="btn btn-primary w-full rounded-lg">
+                <RouterLink v-else to="/membership/offers" class="btn btn-primary w-full rounded-lg">
                   <ShoppingBag class="h-4 w-4" />
                   {{ t.membership.joinNow }}
                 </RouterLink>

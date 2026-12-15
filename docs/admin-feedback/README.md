@@ -22,6 +22,7 @@
 | Exemption Materials | [模板下载与材料管理](2026-12-14-exemption-materials-assessment.md) | 本轮 Web 改动 | 模板仅保留下载，两个上传入口统一材料表，支持分类、更换、提交前删除及已提交材料回显；同类多文件和备注排除，草稿及已保存材料删除待接口，尚未部署 |
 | Checkout Location | [确认页地区显示与 Casdoor 存储](2026-12-14-checkout-location-display.md) | 本轮 Web 改动 | 确认页按界面语言显示地区名称；已核对存储规则，未变更 Casdoor 写入方式，尚未部署 |
 | Profile Identity | [证件类型与后四位](2026-12-15-profile-identity-document.md) | `6b6ffc50` | 2026-12-15 已部署 dev / prod 的 candbff、candweb；服务健康、版本及线上资源检查通过；应用限制由 Casdoor 校验 |
+| Membership Offers | [会员商品入口与导航](2026-12-15-membership-offers-navigation.md) | 本轮 Web 改动 | 新增会员专属商品页与固定入口，只显示会员商品并保持会员导航；尚未部署 |
 
 ## 维护方式
 
