@@ -6,6 +6,8 @@ import { apiErrorMessage } from "@/lib/apiErrorMessage"
 import { apiClient } from "@/lib/apiClient"
 import { formatDate, formatMinorAmount, type JsonRecord } from "@/lib/display"
 import { useAdminLanguage } from "@/lib/language"
+import CandidateSearch from "@/components/CandidateSearch.vue"
+import type { CandidateSelection } from "@/lib/candidateSearch"
 import {
   badgeClass,
   bizTypeOptions,
@@ -43,7 +45,9 @@ const prevCursor = ref("")
 const lastPage = ref(1)
 const activeTab = ref<DetailTab>("summary")
 
-const candidateUlid = ref("")
+const candidateFilter = ref<CandidateSelection | null>(null)
+const candidateSearch = ref<InstanceType<typeof CandidateSearch> | null>(null)
+const appliedCandidateUlid = ref("")
 const bizType = ref("")
 const orderStatus = ref("")
 
@@ -228,23 +232,9 @@ async function load(targetPage = page.value) {
     if (cursor) params.set("cursor", cursor)
 
 
-    if (candidateUlid.value.trim()) params.set("candidate_ulid", candidateUlid.value.trim())
+    if (appliedCandidateUlid.value) params.set("candidate_ulid", appliedCandidateUlid.value)
     if (bizType.value) params.set("biz_type", bizType.value)
     if (orderStatus.value) params.set("order_status", orderStatus.value)
-
-    const isValidUlid = (id: string) => /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/i.test(id)
-    if (candidateUlid.value.trim() && !isValidUlid(candidateUlid.value.trim())) {
-      toast.error(copy.value.invalidCandidateUlid)
-      orders.value = []
-      selected.value = null
-      orderItems.value = []
-      detailOpen.value = false
-      total.value = 0
-      hasMore.value = false
-      nextCursor.value = ""
-      prevCursor.value = ""
-      return
-    }
 
     const data = await apiClient<JsonRecord>(`/api/mall/orders?${params}`)
     if (requestId !== listRequestId) return
@@ -312,7 +302,9 @@ async function purgeSelected() {
   }
 }
 
-function search() {
+async function search() {
+  if (candidateSearch.value && !await candidateSearch.value.resolve()) return
+  appliedCandidateUlid.value = candidateFilter.value?.candidate_ulid || ""
   page.value = 1
   lastPage.value = 1
 
@@ -320,12 +312,6 @@ function search() {
   nextCursor.value = ""
   hasMore.value = false
   void load(1)
-}
-
-function clearCandidateSearch() {
-  if (!candidateUlid.value) return
-  candidateUlid.value = ""
-  search()
 }
 
 onMounted(() => load(1))
@@ -349,22 +335,7 @@ onMounted(() => load(1))
         class="grid gap-4"
         :class="isZh ? 'xl:grid-cols-[minmax(0,1fr)_180px_180px_auto]' : 'xl:grid-cols-[minmax(0,1fr)_220px_220px_auto]'"
       >
-        <label class="grid gap-2 text-sm font-bold">
-          {{ copy.candidatePlaceholder }}
-          <div class="relative">
-            <input v-model="candidateUlid" class="h-11 w-full rounded-xl border border-slate-200 px-3 pr-10" :placeholder="copy.candidatePlaceholder" />
-            <button
-              v-if="candidateUlid"
-              class="absolute right-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-              type="button"
-              :aria-label="copy.close"
-              :title="copy.close"
-              @click="clearCandidateSearch"
-            >
-              <X class="h-4 w-4" />
-            </button>
-          </div>
-        </label>
+        <CandidateSearch ref="candidateSearch" v-model="candidateFilter" @change="search" @submit="search" />
         <label class="grid gap-2 text-sm font-bold">
           {{ copy.fields.bizType }}
           <select v-model="bizType" class="h-11 rounded-xl border border-slate-200 px-3" :class="isZh ? '' : 'min-w-0 bg-white xl:pr-10'">

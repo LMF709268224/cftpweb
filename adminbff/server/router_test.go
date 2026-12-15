@@ -18,8 +18,8 @@ import (
 )
 
 const (
-	adminRouteCount       = 294
-	adminRouteFingerprint = "81bbc90bd215ed436587ca9b70242278905e5d559680011e0148e2e652f10998"
+	adminRouteCount       = 295
+	adminRouteFingerprint = "22accd9ec87842ebda130ab096604cfd47c66b8bd26862d2a55c221dc9f290ea"
 )
 
 var adminPublicRoutes = map[string]struct{}{

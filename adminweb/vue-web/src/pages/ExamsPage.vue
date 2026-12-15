@@ -6,6 +6,8 @@ import { apiErrorMessage } from "@/lib/apiErrorMessage"
 import { apiClient, ApiError } from "@/lib/apiClient"
 import { formatDate, type JsonRecord } from "@/lib/display"
 import { useAdminLanguage } from "@/lib/language"
+import CandidateSearch from "@/components/CandidateSearch.vue"
+import type { CandidateSelection } from "@/lib/candidateSearch"
 import { badgeClass, pickFirst } from "@/lib/status"
 
 const pageSize = 10
@@ -28,7 +30,8 @@ const lastPage = ref(1)
 
 const statusFilter = ref("")
 const resultStatusFilter = ref("")
-const candidateFilter = ref("")
+const candidateFilter = ref<CandidateSelection | null>(null)
+const candidateSearch = ref<InstanceType<typeof CandidateSearch> | null>(null)
 const confirmationFilter = ref("")
 const courseUnitFilter = ref("")
 const appliedCandidateFilter = ref("")
@@ -232,9 +235,7 @@ async function loadExams(targetPage = page.value) {
 
     const isValidUlid = (id: string) => /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/i.test(id)
     let invalidUlidMessage = ""
-    if (candidateFilter.value.trim() && !isValidUlid(candidateFilter.value.trim())) {
-      invalidUlidMessage = copy.value.filters.invalidCandidateUlid
-    } else if (courseUnitFilter.value.trim() && !isValidUlid(courseUnitFilter.value.trim())) {
+    if (courseUnitFilter.value.trim() && !isValidUlid(courseUnitFilter.value.trim())) {
       invalidUlidMessage = copy.value.filters.invalidCourseUnitUlid
     }
     if (invalidUlidMessage) {
@@ -357,17 +358,10 @@ async function executeSearch() {
 }
 
 async function search() {
-  appliedCandidateFilter.value = candidateFilter.value.trim()
+  if (candidateSearch.value && !await candidateSearch.value.resolve()) return
+  appliedCandidateFilter.value = candidateFilter.value?.candidate_ulid || ""
   appliedConfirmationFilter.value = confirmationFilter.value.trim()
   appliedCourseUnitFilter.value = courseUnitFilter.value.trim()
-  await executeSearch()
-}
-
-async function clearCandidateSearch() {
-  const shouldSearch = Boolean(appliedCandidateFilter.value)
-  candidateFilter.value = ""
-  if (!shouldSearch) return
-  appliedCandidateFilter.value = ""
   await executeSearch()
 }
 
@@ -462,22 +456,7 @@ onMounted(() => loadExams(1))
             <option v-for="option in resultOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
           </select>
         </label>
-        <label class="grid gap-2 text-sm font-bold">
-          {{ copy.filters.candidateUlid }}
-          <div class="relative">
-            <input v-model="candidateFilter" class="h-11 w-full rounded-xl border border-slate-200 px-3 pr-10" :placeholder="copy.filters.candidatePlaceholder" @keyup.enter="search" />
-            <button
-              v-if="candidateFilter"
-              class="absolute right-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-              type="button"
-              :aria-label="copy.filters.clearInput"
-              :title="copy.filters.clearInput"
-              @click="clearCandidateSearch"
-            >
-              <X class="h-4 w-4" />
-            </button>
-          </div>
-        </label>
+        <CandidateSearch ref="candidateSearch" v-model="candidateFilter" @change="search" @submit="search" />
         <label class="grid gap-2 text-sm font-bold">
           {{ copy.filters.confirmationNumber }}
           <div class="relative">

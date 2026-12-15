@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from "vue"
+import { computed, nextTick, reactive, ref, watch } from "vue"
 import { Ban, RotateCcw, Search, TriangleAlert, X } from "lucide-vue-next"
 import { toast } from "vue-sonner"
 import { apiErrorMessage } from "@/lib/apiErrorMessage"
 import { apiClient } from "@/lib/apiClient"
 import { formatDate, formatMinorAmount } from "@/lib/display"
 import { useAdminLanguage } from "@/lib/language"
+import CandidateSearch from "@/components/CandidateSearch.vue"
+import type { CandidateSelection } from "@/lib/candidateSearch"
 
 type JsonRecord = Record<string, unknown>
 type PaginationMode = "cursor" | "none"
@@ -73,6 +75,7 @@ const { t } = useAdminLanguage()
 const copy = computed(() => t.value.adminOps)
 
 function fieldLabel(key: string) {
+  if (key === "candidate_ulid") return t.value.candidateSearch.label
   const labels = copy.value.filterLabels as Record<string, string>
   return labels[key] || key
 }
@@ -504,6 +507,13 @@ const modules = computed<OpsModule[]>(() => [
 
 const activeKey = ref(modules.value[0]?.key || "")
 const filters = reactive<Record<string, Record<string, string>>>({})
+const candidateSelections = reactive<Record<string, CandidateSelection | null>>({})
+const candidateSearch = ref<InstanceType<typeof CandidateSearch>[]>([])
+
+function selectCandidate(value: CandidateSelection | null) {
+  candidateSelections[activeKey.value] = value
+  activeFilters.value.candidate_ulid = value?.candidate_ulid || ""
+}
 const items = ref<JsonRecord[]>([])
 const selected = ref<JsonRecord | null>(null)
 const detail = ref<unknown>(null)
@@ -1600,6 +1610,13 @@ async function loadList(reset = false) {
   invalidateDetailRequest()
   const module = activeModule.value
   const moduleKey = module.key
+  await nextTick()
+  if (!isCurrentListRequest(requestId, moduleKey)) return
+  if (reset && candidateSearch.value[0] && !await candidateSearch.value[0].resolve()) {
+    if (isCurrentListRequest(requestId, moduleKey)) loading.value = false
+    return
+  }
+  if (!isCurrentListRequest(requestId, moduleKey)) return
   ensureOptionFilterDefaults(module)
   if (reset) {
     page.value = 1
@@ -1775,8 +1792,9 @@ void loadList()
       </div>
 
       <div v-if="activeModule.filters?.length" class="mt-4 flex flex-wrap items-end gap-3">
-        <div v-for="filter in activeModule.filters" :key="filter.key" class="w-full space-y-1 sm:w-[200px] 2xl:w-[220px]">
-          <label class="text-xs font-black text-slate-500">{{ filter.label }}</label>
+        <div v-for="filter in activeModule.filters" :key="filter.key" class="w-full space-y-1" :class="filter.key === 'candidate_ulid' ? 'sm:w-[320px]' : 'sm:w-[200px] 2xl:w-[220px]'">
+          <CandidateSearch v-if="filter.key === 'candidate_ulid'" :key="activeModule.key" ref="candidateSearch" :model-value="candidateSelections[activeModule.key] ?? null" @update:model-value="selectCandidate" @change="loadList(true)" @submit="loadList(true)" />
+          <label v-else class="text-xs font-black text-slate-500">{{ filter.label }}</label>
           <select
             v-if="filter.options?.length"
             v-model="activeFilters[filter.key]"
@@ -1785,7 +1803,7 @@ void loadList()
           >
             <option v-for="option in filter.options" :key="option.value || 'all'" :value="option.value">{{ option.label }}</option>
           </select>
-          <div v-else class="relative">
+          <div v-else-if="filter.key !== 'candidate_ulid'" class="relative">
             <input
               v-model="activeFilters[filter.key]"
               class="h-11 w-full rounded-xl border border-slate-200 px-3 pr-10 text-sm font-bold outline-none focus:border-sky-400"

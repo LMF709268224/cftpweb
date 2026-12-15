@@ -37,6 +37,7 @@ type CandidateProfileCache struct {
 	inFlight      map[string]struct{}
 	backfillSlots chan struct{}
 	ready         bool
+	searchIndex   candidateSearchIndex
 }
 
 func NewCandidateProfileCache(gmid gmidpb.MidServiceClient) *CandidateProfileCache {
@@ -175,6 +176,7 @@ func (c *CandidateProfileCache) refresh(ctx context.Context) error {
 	c.users = append([]*casdoorsdk.User(nil), users...)
 	c.names = names
 	c.ulidsByUUID = ulidsByUUID
+	c.rebuildSearchIndexLocked()
 	c.inFlight = map[string]struct{}{}
 	c.ready = true
 	c.mu.Unlock()
@@ -243,6 +245,18 @@ func (c *CandidateProfileCache) fetchOne(candidateULID string) {
 	if name := candidateDisplayName(user); name != "" {
 		c.names[candidateULID] = name
 	}
+	found := false
+	for i, cachedUser := range c.users {
+		if cachedUser != nil && cachedUser.Id == userUUID {
+			c.users[i] = user
+			found = true
+			break
+		}
+	}
+	if !found {
+		c.users = append(c.users, user)
+	}
+	c.rebuildSearchIndexLocked()
 	c.mu.Unlock()
 }
 

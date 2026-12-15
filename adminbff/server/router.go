@@ -45,6 +45,7 @@ func (s *Server) buildRouter(h *handler.Handler) http.Handler {
 		r.Route("/user", func(r chi.Router) {
 			r.Get("/me", h.GetAdminMe)
 			r.Get("/list", h.ListUsers)
+			r.Get("/search", h.SearchUsers)
 			r.Put("/profile", h.UpdateUserProfile)
 			r.Put("/password", h.UpdateUserPassword)
 		})

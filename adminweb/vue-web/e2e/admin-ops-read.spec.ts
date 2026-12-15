@@ -17,7 +17,7 @@ const opsModuleFixtures: OpsModuleFixture[] = [
   { label: "Mall Mail Tasks", path: "/api/mall/mail-tasks", itemKey: "items", idKey: "mail_task_ulid", id: "mail-task-mall-regression", detail: true },
   { label: "Membership Mail Tasks", path: "/api/memberships/mails", itemKey: "mails", idKey: "mail_ulid", id: "mail-membership-regression", detail: true },
   { label: "Mall NATS", path: "/api/mall/nats-messages", itemKey: "items", idKey: "message_ulid", id: "nats-mall-regression", detail: true },
-  { label: "Certification Mail Tasks", path: "/api/prog/mail-tasks", itemKey: "tasks", idKey: "mail_task_ulid", id: "mail-task-prog-regression", detail: true, requiredFilter: { label: "Candidate ID", key: "candidate_ulid", value: "candidate-regression" } },
+  { label: "Certification Mail Tasks", path: "/api/prog/mail-tasks", itemKey: "tasks", idKey: "mail_task_ulid", id: "mail-task-prog-regression", detail: true, requiredFilter: { label: "Candidate", key: "candidate_ulid", value: "01J00000000000000000000001" } },
   { label: "Certification Stages", path: "/api/prog/stages", itemKey: "stages", idKey: "stage_ulid", id: "stage-regression", detail: true, requiredFilter: { label: "Certification ID", key: "pipeline_ulid", value: "pipeline-regression" } },
   { label: "Certification Course Units", path: "/api/prog/course-units", itemKey: "course_units", idKey: "course_unit_ulid", id: "course-unit-regression", detail: true, requiredFilter: { label: "Certification ID", key: "pipeline_ulid", value: "pipeline-regression" } },
   { label: "Certification Driver Events", path: "/api/prog/driver-events", itemKey: "items", idKey: "event_ulid", id: "driver-event-regression", detail: true },

@@ -3,6 +3,8 @@ import { ArrowLeft, Eye, Loader2, RefreshCw, RotateCcw, Search, ShieldX, StepFor
 import { computed, onMounted, ref, watch } from "vue"
 import { toast } from "vue-sonner"
 import JsonPreview from "@/components/JsonPreview.vue"
+import CandidateSearch from "@/components/CandidateSearch.vue"
+import type { CandidateSelection } from "@/lib/candidateSearch"
 import { apiErrorMessage } from "@/lib/apiErrorMessage"
 import { apiClient } from "@/lib/apiClient"
 import { fetchAllCursorRecords } from "@/lib/cursorPagination"
@@ -56,7 +58,8 @@ const actionLoading = ref(false)
 const certificateLoading = ref(false)
 const retryingCertificateTask = ref("")
 
-const candidateFilter = ref("")
+const candidateFilter = ref<CandidateSelection | null>(null)
+const candidateSearch = ref<InstanceType<typeof CandidateSearch> | null>(null)
 const certificateFilter = ref("")
 const statusFilter = ref("all")
 const appliedCandidateFilter = ref("")
@@ -511,19 +514,9 @@ async function loadPipelines() {
     if (cursor) params.set("cursor", cursor)
 
 
-    if (candidateFilter.value.trim()) params.set("candidate_ulid", candidateFilter.value.trim())
+    if (appliedCandidateFilter.value) params.set("candidate_ulid", appliedCandidateFilter.value)
     if (certificateFilter.value) params.set("pipeline_cc_ulid", certificateFilter.value)
     if (statusFilter.value !== "all") params.set("status", statusFilter.value)
-
-    const isValidUlid = (id: string) => /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/i.test(id)
-    if (candidateFilter.value.trim() && !isValidUlid(candidateFilter.value.trim())) {
-      toast.error(copy.value.filters.invalidCandidateUlid)
-      pipelines.value = []
-      hasMore.value = false
-      nextCursor.value = ""
-      prevCursor.value = ""
-      return
-    }
 
     const data = await apiClient<JsonRecord>(`/api/prog/pipelines?${params}`)
     if (requestId !== listRequestId) return
@@ -845,8 +838,9 @@ function resetPipelineSearchState() {
   hasMore.value = false
 }
 
-function searchPipelines() {
-  appliedCandidateFilter.value = candidateFilter.value.trim()
+async function searchPipelines() {
+  if (candidateSearch.value && !await candidateSearch.value.resolve()) return
+  appliedCandidateFilter.value = candidateFilter.value?.candidate_ulid || ""
   appliedStatusFilter.value = statusFilter.value
   resetPipelineSearchState()
   if (offset.value !== 0) {
@@ -854,12 +848,6 @@ function searchPipelines() {
     return
   }
   void loadPipelines()
-}
-
-function clearCandidateFilter() {
-  const shouldSearch = Boolean(candidateFilter.value.trim() || appliedCandidateFilter.value)
-  candidateFilter.value = ""
-  if (shouldSearch) searchPipelines()
 }
 
 watch([certificateFilter, statusFilter], () => searchPipelines())
@@ -905,22 +893,7 @@ onMounted(async () => {
       <aside class="space-y-4">
         <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
           <div class="grid gap-4 lg:grid-cols-[1.5fr_1fr_1fr_auto]">
-            <label class="grid gap-2 text-sm font-bold">
-              {{ copy.filters.candidate }}
-              <div class="relative">
-                <input v-model="candidateFilter" class="h-11 w-full rounded-xl border border-slate-200 px-3 pr-10" :placeholder="copy.filters.candidatePlaceholder" />
-                <button
-                  v-if="candidateFilter"
-                  class="absolute right-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-                  type="button"
-                  :aria-label="copy.filters.clearInput"
-                  :title="copy.filters.clearInput"
-                  @click="clearCandidateFilter"
-                >
-                  <X class="h-4 w-4" />
-                </button>
-              </div>
-            </label>
+            <CandidateSearch ref="candidateSearch" v-model="candidateFilter" @change="searchPipelines" @submit="searchPipelines" />
             <label class="grid gap-2 text-sm font-bold">
               {{ copy.filters.certificate }}
               <select v-model="certificateFilter" class="h-11 rounded-xl border border-slate-200 bg-white px-3">
