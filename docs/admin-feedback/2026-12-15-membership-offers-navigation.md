@@ -25,4 +25,12 @@
 - 15 个定向 Chromium 用例通过，覆盖两个加入入口、固定入口、侧栏与页头、搜索、清空、刷新、分类参数隔离、浏览器返回、结算跳转、跨页商品、异常与真实空列表、游客登录返回、原有认证目录及购买成功页。
 - 已检查桌面与手机截图，手机布局无横向溢出。
 - 前端与 E2E TypeScript 检查、`npm run build`（含打包与压缩）通过。
-- 尚未部署，仅需发布 `candweb`。
+- 2026-12-15 已将 `515b5b91` 的 `candweb` 部署至 dev / prod。
+
+## 2026-12-15 部署记录
+
+- 用户推送后确认远端 `main` 为 `515b5b91bfb0f79b6ef5af67aa3d395379d6adf5`，服务器工作区干净。使用 `/home/ubuntu/cftpweb/docker_abc.sh --env test candweb` 部署 dev 并验证，再使用 `--env prod candweb` 部署 prod。
+- 两个 candweb 容器均为 `healthy`，对应 candbff 也保持健康。运行二进制 SHA-256 均为 `52f0f9eb82f6af050c98ae1fc493417695917f6acc46e1e24532b7cf56850558`，与构建产物一致；Go 构建信息为 `515b5b91`、`vcs.modified=false`。
+- 两环境 `/membership/offers` 均返回 HTTP 200，加载主资源 `index-C3H1ZmGO.js`。已核对线上 `CoursesPage-Czh8Z2dx.js`、`MembershipPage-_sx4jfEK.js`、`CheckoutSuccessPage-rzDcH1ci.js` 包含会员商品限定逻辑与新入口。
+- 两环境公开商品接口均返回两项会员商品，分页元数据、会员分类、商品 ID 和名称符合新页面读取契约。部署后验证范围为服务健康、运行版本、线上资源和公开接口；未发起真实购买。
+- 旧镜像保留为 `localhost/candweb:{dev,prod}-before-membership-offers-515b5b91`，可用于回滚。
