@@ -28,7 +28,15 @@
 
 - adminbff 定向测试通过：正常结构保存保留阶段排序，拒绝不支持的单元排序字段，未将错误请求传给 GCC。
 - adminweb 前端构建及 E2E TypeScript 检查通过。原有三个认证读取用例通过，新增浏览器用例覆盖单元排序不可编辑、无虚构排序摘要、新增单元、跨阶段移动，以及最终保存请求不含单元排序且保留阶段排序。
-- 本次修改仅在 cftpweb 本地提交，未修改微服务代码、真实配置或部署环境。
+- 修正代码时未修改微服务代码或真实业务配置；用户推送后的部署结果见下文。
+
+## 2026-12-15 部署记录
+
+- 用户推送后确认远端 `main` 为 `64ccd01ab9c679b566016801785d9f3d957a2471`，服务器工作区干净。在 `13.212.15.51` 的 `/home/ubuntu/cftpweb` 先执行 `bash -l docker_abc.sh --env test adminbff adminweb`，验证通过后执行 `--env prod adminbff adminweb`。
+- dev / prod 的四个 admin 容器均为 `healthy`，两个 adminbff 的内部 `/health` 均返回 `OK`。两个环境运行二进制分别与构建产物 SHA-256 一致：adminbff 为 `4b21800281f09444f81b929c8bf6d2617774d2aed81ab30319ccc367d525e0c3`，adminweb 为 `aa7dbefaafb15d06a7f0144b7be5ba11b761f64b7fc51bdc8f4bb0910c8dff86`。构建信息为提交 `64ccd01a`、`vcs.modified=false`。
+- 两环境公开 `/pipelines` 均返回 HTTP 200，主资源为 `index-B69S_Vh1.js`。已验证 `PipelinesPage-CWFimLWS.js` 使用排序不可用提示且不含原虚构排序摘要，`language-CPyJgnry.js` 包含正确的中英文提示。
+- 部署后验证范围为服务健康、运行版本及线上前端资源；未向线上认证配置发起保存请求。
+- 更新前镜像保留为 `localhost/{adminbff,adminweb}:{dev,prod}-before-unit-ordering-64ccd01a`，可用于回滚。
 
 ## 后续需补齐
 
