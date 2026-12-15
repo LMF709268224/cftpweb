@@ -1,6 +1,33 @@
 import type { AdminTranslations } from "./zh"
 
 export const en: AdminTranslations = {
+    recordSelect: {
+        allRecords: "All records / Not selected",
+        allStatuses: "All statuses",
+        status: "Status",
+        narrow: "Filter options by name or status",
+        searchName: "Filter options by name",
+        loading: "Loading options…",
+        failed: "Options could not be loaded or the response is incomplete. Please retry.",
+        retry: "Retry",
+        empty: "No records available",
+        selectCandidate: "Select a candidate first",
+        selectCertification: "Select a certification first",
+        nameUnavailable: "Name unavailable",
+        versionUnavailable: "Version unavailable",
+        statusUnavailable: "Status unavailable",
+        pipeline: "Certification",
+        stage: "Stage",
+        order: "Order",
+        exam: "Exam",
+        statuses: {
+            Draft: "Draft", Active: "Published", Deprecated: "Deprecated",
+            RUNNING: "Running", WAIT_FINAL_ELIG: "Awaiting final eligibility", COMPLETED: "Completed",
+            ISSUING_CERT: "Issuing certificate", CANCELLED: "Cancelled", WAIT_CANDIDATE: "Awaiting candidate",
+            OPEN: "Pending scheduling", SCHEDULED: "Scheduled", DONE: "Done",
+            WAIT_PAYMENT: "Awaiting payment", PENDING: "Pending", CLOSED: "Closed",
+        },
+    },
     candidateSearch: {
         label: "Candidate",
         placeholder: "Enter email, name or candidate ID",
@@ -1286,12 +1313,10 @@ export const en: AdminTranslations = {
         filters: {
             flowStatus: "Flow Status",
             resultStatus: "Result Status",
-            confirmationNumber: "Confirmation Number",
-            confirmationPlaceholder: "Confirmation Number",
-            courseUnitUlid: "Course Unit ULID",
-            courseUnitPlaceholder: "Course Unit ULID",
+            confirmationNumber: "Appointment Confirmation Number",
+            confirmationPlaceholder: "Prometric appointment confirmation number",
+            confirmationHint: "Issued after booking; different from the eligibility number used to schedule an exam.",
             clearInput: "Clear input",
-            invalidCourseUnitUlid: "Enter a valid 26-character course unit ULID.",
             search: "Search",
         },
         statusOptions: {

@@ -33,10 +33,8 @@ const resultStatusFilter = ref("")
 const candidateFilter = ref<CandidateSelection | null>(null)
 const candidateSearch = ref<InstanceType<typeof CandidateSearch> | null>(null)
 const confirmationFilter = ref("")
-const courseUnitFilter = ref("")
 const appliedCandidateFilter = ref("")
 const appliedConfirmationFilter = ref("")
-const appliedCourseUnitFilter = ref("")
 let detailRequestId = 0
 let actionRequestId = 0
 const { t } = useAdminLanguage()
@@ -231,22 +229,6 @@ async function loadExams(targetPage = page.value) {
     if (resultStatusFilter.value) params.set("result_status", resultStatusFilter.value)
     if (appliedCandidateFilter.value) params.set("candidate_ulid", appliedCandidateFilter.value)
     if (appliedConfirmationFilter.value) params.set("confirmation_number", appliedConfirmationFilter.value)
-    if (appliedCourseUnitFilter.value) params.set("course_unit_ulid", appliedCourseUnitFilter.value)
-
-    const isValidUlid = (id: string) => /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/i.test(id)
-    let invalidUlidMessage = ""
-    if (courseUnitFilter.value.trim() && !isValidUlid(courseUnitFilter.value.trim())) {
-      invalidUlidMessage = copy.value.filters.invalidCourseUnitUlid
-    }
-    if (invalidUlidMessage) {
-      toast.error(invalidUlidMessage)
-      exams.value = []
-      total.value = 0
-      hasMore.value = false
-      nextCursor.value = ""
-      prevCursor.value = ""
-      return
-    }
 
     const data = await apiClient<JsonRecord>(`/api/exams?${params}`)
     if (requestId !== listRequestId) return
@@ -361,7 +343,6 @@ async function search() {
   if (candidateSearch.value && !await candidateSearch.value.resolve()) return
   appliedCandidateFilter.value = candidateFilter.value?.candidate_ulid || ""
   appliedConfirmationFilter.value = confirmationFilter.value.trim()
-  appliedCourseUnitFilter.value = courseUnitFilter.value.trim()
   await executeSearch()
 }
 
@@ -370,14 +351,6 @@ async function clearConfirmationSearch() {
   confirmationFilter.value = ""
   if (!shouldSearch) return
   appliedConfirmationFilter.value = ""
-  await executeSearch()
-}
-
-async function clearCourseUnitSearch() {
-  const shouldSearch = Boolean(appliedCourseUnitFilter.value)
-  courseUnitFilter.value = ""
-  if (!shouldSearch) return
-  appliedCourseUnitFilter.value = ""
   await executeSearch()
 }
 
@@ -443,7 +416,7 @@ onMounted(() => loadExams(1))
     </header>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
-      <div class="grid gap-4 xl:grid-cols-[1fr_1fr_1.2fr_1.2fr_1.2fr_auto]">
+      <div class="grid items-start gap-4 xl:grid-cols-[1fr_1fr_1.2fr_1.2fr_auto]">
         <label class="grid gap-2 text-sm font-bold">
           {{ copy.filters.flowStatus }}
           <select v-model="statusFilter" class="h-11 rounded-xl border border-slate-200 px-3" @change="search">
@@ -460,7 +433,7 @@ onMounted(() => loadExams(1))
         <label class="grid gap-2 text-sm font-bold">
           {{ copy.filters.confirmationNumber }}
           <div class="relative">
-            <input v-model="confirmationFilter" class="h-11 w-full rounded-xl border border-slate-200 px-3 pr-10" :placeholder="copy.filters.confirmationPlaceholder" @keyup.enter="search" />
+            <input v-model="confirmationFilter" class="h-11 w-full rounded-xl border border-slate-200 px-3 pr-10" :placeholder="copy.filters.confirmationPlaceholder" :title="copy.filters.confirmationHint" @keyup.enter="search" />
             <button
               v-if="confirmationFilter"
               class="absolute right-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
@@ -468,22 +441,6 @@ onMounted(() => loadExams(1))
               :aria-label="copy.filters.clearInput"
               :title="copy.filters.clearInput"
               @click="clearConfirmationSearch"
-            >
-              <X class="h-4 w-4" />
-            </button>
-          </div>
-        </label>
-        <label class="grid gap-2 text-sm font-bold">
-          {{ copy.filters.courseUnitUlid }}
-          <div class="relative">
-            <input v-model="courseUnitFilter" class="h-11 w-full rounded-xl border border-slate-200 px-3 pr-10" :placeholder="copy.filters.courseUnitPlaceholder" @keyup.enter="search" />
-            <button
-              v-if="courseUnitFilter"
-              class="absolute right-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-              type="button"
-              :aria-label="copy.filters.clearInput"
-              :title="copy.filters.clearInput"
-              @click="clearCourseUnitSearch"
             >
               <X class="h-4 w-4" />
             </button>

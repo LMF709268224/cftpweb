@@ -41,7 +41,21 @@ func (h *Handler) ListPipelines(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	WriteJSON(w, http.StatusOK, resp)
+	if resp == nil {
+		WriteError(w, http.StatusBadGateway, ErrInternal, "pipeline list response is missing")
+		return
+	}
+	// Preserve protobuf's explicit empty collection/false values in the HTTP contract.
+	pipelines := resp.GetPipelines()
+	if pipelines == nil {
+		pipelines = []*gccpb.PipelineSummary{}
+	}
+	WriteJSON(w, http.StatusOK, map[string]interface{}{
+		"pipelines":   pipelines,
+		"has_more":    resp.GetHasMore(),
+		"next_cursor": resp.GetNextCursor(),
+		"prev_cursor": resp.GetPrevCursor(),
+	})
 }
 
 // CreatePipelineDraft POST /api/pipelines

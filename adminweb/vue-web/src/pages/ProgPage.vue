@@ -7,7 +7,8 @@ import CandidateSearch from "@/components/CandidateSearch.vue"
 import type { CandidateSelection } from "@/lib/candidateSearch"
 import { apiErrorMessage } from "@/lib/apiErrorMessage"
 import { apiClient } from "@/lib/apiClient"
-import { fetchAllCursorRecords } from "@/lib/cursorPagination"
+import RecordSelect from "@/components/RecordSelect.vue"
+import { certificationOption, loadCertificationCatalog } from "@/lib/recordOptions"
 import { formatDate, type JsonRecord } from "@/lib/display"
 import { useAdminLanguage } from "@/lib/language"
 import { badgeClass, pickFirst } from "@/lib/status"
@@ -37,6 +38,8 @@ const copy = computed(() => t.value.progAdmin)
 
 const pipelines = ref<JsonRecord[]>([])
 const pipelineCatalog = ref<JsonRecord[]>([])
+const catalogLoading = ref(false)
+const catalogError = ref(false)
 const pipelineNameByCc = ref<Record<string, string>>({})
 const selectedSummary = ref<JsonRecord | null>(null)
 const detail = ref<JsonRecord | null>(null)
@@ -199,24 +202,7 @@ const statusOptions = computed(() => [
   { value: "5", label: copy.value.status.pipeline.cancelled },
 ])
 
-const certificateOptions = computed(() => {
-  const latestByName = new Map<string, { id: string; label: string; version: number; isCurrent: boolean }>()
-  for (const item of pipelineCatalog.value) {
-    const status = String(item.status || "").trim().toUpperCase()
-    if (status && status !== "ACTIVE" && status !== "PUBLISHED") continue
-    const id = String(item.pipeline_ulid || item.pipeline_id || "").trim()
-    const label = String(item.name || item.category_tips || id).trim()
-    if (!id || !label) continue
-    const key = label.toLocaleLowerCase()
-    const version = Number(item.version) || 0
-    const isCurrent = Boolean(item.is_current)
-    const current = latestByName.get(key)
-    if (!current || (isCurrent && !current.isCurrent) || (isCurrent === current.isCurrent && version > current.version)) {
-      latestByName.set(key, { id, label, version, isCurrent })
-    }
-  }
-  return Array.from(latestByName.values()).sort((left, right) => left.label.localeCompare(right.label))
-})
+const certificateOptions = computed(() => pipelineCatalog.value.map(certificationOption))
 
 function pipelineUlid(pipeline: JsonRecord | null | undefined) {
   return String(pickFirst(pipeline || {}, ["pipeline_ulid", "pipeline_id"]) || "")
@@ -232,7 +218,7 @@ function certificateTaskUlid(task: JsonRecord | null | undefined) {
 
 function pipelineDisplayName(pipeline: JsonRecord | null | undefined) {
   const cc = pipelineCcUlid(pipeline)
-  return pipelineNameByCc.value[cc] || String(pickFirst(pipeline || {}, ["name", "pipeline_name"]) || pipelineUlid(pipeline) || "Pipeline")
+  return pipelineNameByCc.value[cc] ?? t.value.recordSelect.nameUnavailable
 }
 
 function normalizedPipelineStatus(value: unknown) {
@@ -471,19 +457,23 @@ function ensureSelections() {
 }
 
 async function loadPipelineCatalog() {
+  catalogLoading.value = true
+  catalogError.value = false
   try {
-    const list = await fetchAllCursorRecords("/api/pipelines", "pipelines")
+    const list = await loadCertificationCatalog()
     const next: Record<string, string> = {}
     for (const item of list) {
-      if (!item || typeof item !== "object" || Array.isArray(item)) continue
-      const id = String(item.pipeline_ulid || item.pipeline_id || "")
-      if (id) next[id] = String(item.name || item.category_tips || id)
+      const option = certificationOption(item)
+      if (option.name) next[option.id] = option.name
     }
     pipelineCatalog.value = list
     pipelineNameByCc.value = next
   } catch {
     pipelineCatalog.value = []
     pipelineNameByCc.value = {}
+    catalogError.value = true
+  } finally {
+    catalogLoading.value = false
   }
 }
 
@@ -894,13 +884,7 @@ onMounted(async () => {
         <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
           <div class="grid gap-4 lg:grid-cols-[1.5fr_1fr_1fr_auto]">
             <CandidateSearch ref="candidateSearch" v-model="candidateFilter" @change="searchPipelines" @submit="searchPipelines" />
-            <label class="grid gap-2 text-sm font-bold">
-              {{ copy.filters.certificate }}
-              <select v-model="certificateFilter" class="h-11 rounded-xl border border-slate-200 bg-white px-3">
-                <option value="">{{ copy.filters.allCertificates }}</option>
-                <option v-for="option in certificateOptions" :key="option.id" :value="option.id">{{ option.label }}</option>
-              </select>
-            </label>
+            <RecordSelect v-model="certificateFilter" :label="copy.filters.certificate" :options="certificateOptions" :loading="catalogLoading" :error="catalogError" @retry="loadPipelineCatalog" />
             <label class="grid gap-2 text-sm font-bold">
               {{ copy.filters.status }}
               <select v-model="statusFilter" class="h-11 rounded-xl border border-slate-200 px-3">

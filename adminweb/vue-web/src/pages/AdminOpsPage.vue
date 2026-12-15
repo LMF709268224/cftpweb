@@ -7,6 +7,8 @@ import { apiClient } from "@/lib/apiClient"
 import { formatDate, formatMinorAmount } from "@/lib/display"
 import { useAdminLanguage } from "@/lib/language"
 import CandidateSearch from "@/components/CandidateSearch.vue"
+import RelatedRecordSelect from "@/components/RelatedRecordSelect.vue"
+import type { RecordKind } from "@/lib/recordOptions"
 import type { CandidateSelection } from "@/lib/candidateSearch"
 
 type JsonRecord = Record<string, unknown>
@@ -19,6 +21,8 @@ type OpsFilter = {
   options?: { value: string; label: string }[]
   inputType?: "text" | "datetime-local"
   queryFormat?: "rfc3339" | "unixSeconds"
+  recordKind?: RecordKind
+  selectionOnly?: boolean
 }
 
 type OpsAction = {
@@ -308,8 +312,11 @@ const modules = computed<OpsModule[]>(() => [
     itemKeys: ["items"],
     idKeys: ["id", "item_id", "itemId"],
     pagination: "none",
-    requiredFilters: ["order_ulid"],
-    filters: [{ key: "order_ulid", label: fieldLabel("order_ulid"), placeholder: copy.value.placeholders.required }],
+    requiredFilters: ["candidate_ulid", "order_ulid"],
+    filters: [
+      { key: "candidate_ulid", label: fieldLabel("candidate_ulid"), selectionOnly: true },
+      { key: "order_ulid", label: t.value.recordSelect.order, recordKind: "order" },
+    ],
   },
   {
     key: "mallMailTasks",
@@ -323,7 +330,7 @@ const modules = computed<OpsModule[]>(() => [
     pagination: "cursor",
     filters: [
       { key: "candidate_ulid", label: fieldLabel("candidate_ulid") },
-      { key: "order_ulid", label: fieldLabel("order_ulid") },
+      { key: "order_ulid", label: t.value.recordSelect.order, recordKind: "order" },
       { key: "task_status", label: fieldLabel("task_status"), options: mailTaskStatusOptions() },
       { key: "mail_type", label: fieldLabel("mail_type"), options: mallMailTypeOptions() },
     ],
@@ -382,7 +389,7 @@ const modules = computed<OpsModule[]>(() => [
     requiredFilters: ["candidate_ulid"],
     filters: [
       { key: "candidate_ulid", label: fieldLabel("candidate_ulid"), placeholder: copy.value.placeholders.required },
-      { key: "pipeline_ulid", label: fieldLabel("pipeline_ulid") },
+      { key: "pipeline_ulid", label: t.value.recordSelect.pipeline, recordKind: "pipeline" },
     ],
     actions: [
       { key: "retry", label: copy.value.actions.retry, path: (id) => `/api/prog/mail-tasks/${encodeURIComponent(id)}/retry`, showIf: (item) => item.task_status === "FAILED" || item.taskStatus === "FAILED" },
@@ -399,8 +406,11 @@ const modules = computed<OpsModule[]>(() => [
     itemKeys: ["stages", "items"],
     idKeys: ["stage_ulid", "stageUlid"],
     pagination: "cursor",
-    requiredFilters: ["pipeline_ulid"],
-    filters: [{ key: "pipeline_ulid", label: fieldLabel("pipeline_ulid"), placeholder: copy.value.placeholders.required }],
+    requiredFilters: ["candidate_ulid", "pipeline_ulid"],
+    filters: [
+      { key: "candidate_ulid", label: fieldLabel("candidate_ulid"), selectionOnly: true },
+      { key: "pipeline_ulid", label: t.value.recordSelect.pipeline, recordKind: "pipeline" },
+    ],
   },
   {
     key: "progCourseUnits",
@@ -412,10 +422,11 @@ const modules = computed<OpsModule[]>(() => [
     itemKeys: ["course_units", "courseUnits", "items"],
     idKeys: ["course_unit_ulid", "courseUnitUlid"],
     pagination: "cursor",
-    requiredFilters: ["pipeline_ulid"],
+    requiredFilters: ["candidate_ulid", "pipeline_ulid"],
     filters: [
-      { key: "pipeline_ulid", label: fieldLabel("pipeline_ulid"), placeholder: copy.value.placeholders.required },
-      { key: "stage_ulid", label: fieldLabel("stage_ulid") },
+      { key: "candidate_ulid", label: fieldLabel("candidate_ulid"), selectionOnly: true },
+      { key: "pipeline_ulid", label: t.value.recordSelect.pipeline, recordKind: "pipeline" },
+      { key: "stage_ulid", label: t.value.recordSelect.stage, recordKind: "stage" },
       { key: "status", label: fieldLabel("status") },
     ],
   },
@@ -476,8 +487,10 @@ const modules = computed<OpsModule[]>(() => [
     itemKeys: ["transitions", "items"],
     idKeys: ["msg_fp", "msgFp"],
     pagination: "cursor",
+    requiredFilters: ["candidate_ulid", "exam_ulid"],
     filters: [
-      { key: "exam_ulid", label: fieldLabel("exam_ulid") },
+      { key: "candidate_ulid", label: fieldLabel("candidate_ulid"), selectionOnly: true },
+      { key: "exam_ulid", label: t.value.recordSelect.exam, recordKind: "exam" },
       { key: "status_type", label: fieldLabel("status_type"), options: examTransitionStatusTypeOptions() },
     ],
   },
@@ -491,8 +504,10 @@ const modules = computed<OpsModule[]>(() => [
     itemKeys: ["mails", "items"],
     idKeys: ["mail_ulid", "mailUlid"],
     pagination: "cursor",
+    requiredFilters: ["candidate_ulid", "exam_ulid"],
     filters: [
-      { key: "exam_ulid", label: fieldLabel("exam_ulid") },
+      { key: "candidate_ulid", label: fieldLabel("candidate_ulid"), selectionOnly: true },
+      { key: "exam_ulid", label: t.value.recordSelect.exam, recordKind: "exam" },
       { key: "task_status", label: fieldLabel("task_status"), options: mailTaskStatusOptions() },
       { key: "delivery_status", label: fieldLabel("delivery_status"), options: deliveryStatusOptions() },
       { key: "candidate_email", label: fieldLabel("candidate_email") },
@@ -511,8 +526,18 @@ const candidateSelections = reactive<Record<string, CandidateSelection | null>>(
 const candidateSearch = ref<InstanceType<typeof CandidateSearch>[]>([])
 
 function selectCandidate(value: CandidateSelection | null) {
+  if (activeFilters.value.candidate_ulid !== (value?.candidate_ulid || "")) {
+    for (const filter of activeModule.value.filters || []) {
+      if (filter.recordKind) activeFilters.value[filter.key] = ""
+    }
+  }
   candidateSelections[activeKey.value] = value
   activeFilters.value.candidate_ulid = value?.candidate_ulid || ""
+}
+
+function selectRelated(key: string, value: string) {
+  activeFilters.value[key] = value
+  if (key === "pipeline_ulid") activeFilters.value.stage_ulid = ""
 }
 const items = ref<JsonRecord[]>([])
 const selected = ref<JsonRecord | null>(null)
@@ -537,7 +562,7 @@ const activeFilters = computed(() => filters[activeModule.value.key] || (filters
 const missingRequiredFilters = computed(() =>
   (activeModule.value.requiredFilters || []).filter((key) => !String(activeFilters.value[key] || "").trim()),
 )
-const missingRequiredFilterLabels = computed(() => missingRequiredFilters.value.map(fieldLabel))
+const missingRequiredFilterLabels = computed(() => missingRequiredFilters.value.map(key => activeModule.value.filters?.find(filter => filter.key === key)?.label ?? fieldLabel(key)))
 const canLoad = computed(() => missingRequiredFilters.value.length === 0)
 const structuredDetailSections = computed(() => buildStructuredDetailSections(detail.value || selected.value))
 
@@ -1593,6 +1618,7 @@ function filterQueryValue(filter: OpsFilter, value: string) {
 function buildListURL(module: OpsModule) {
   const params = new URLSearchParams()
   for (const filter of module.filters || []) {
+    if (filter.selectionOnly) continue
     const value = String(activeFilters.value[filter.key] || "").trim()
     const queryValue = value ? filterQueryValue(filter, value) : ""
     if (queryValue) params.set(filter.key, queryValue)
@@ -1792,8 +1818,9 @@ void loadList()
       </div>
 
       <div v-if="activeModule.filters?.length" class="mt-4 flex flex-wrap items-end gap-3">
-        <div v-for="filter in activeModule.filters" :key="filter.key" class="w-full space-y-1" :class="filter.key === 'candidate_ulid' ? 'sm:w-[320px]' : 'sm:w-[200px] 2xl:w-[220px]'">
+        <div v-for="filter in activeModule.filters" :key="filter.key" class="w-full space-y-1" :class="filter.key === 'candidate_ulid' || filter.recordKind ? 'sm:w-[320px]' : 'sm:w-[200px] 2xl:w-[220px]'">
           <CandidateSearch v-if="filter.key === 'candidate_ulid'" :key="activeModule.key" ref="candidateSearch" :model-value="candidateSelections[activeModule.key] ?? null" @update:model-value="selectCandidate" @change="loadList(true)" @submit="loadList(true)" />
+          <RelatedRecordSelect v-else-if="filter.recordKind" :key="`${activeModule.key}-${filter.key}`" :kind="filter.recordKind" :label="filter.label" :model-value="activeFilters[filter.key] || ''" :candidate-id="activeFilters.candidate_ulid || ''" :pipeline-id="filter.recordKind === 'stage' ? activeFilters.pipeline_ulid || '' : ''" @update:model-value="selectRelated(filter.key, $event)" @change="loadList(true)" />
           <label v-else class="text-xs font-black text-slate-500">{{ filter.label }}</label>
           <select
             v-if="filter.options?.length"
@@ -1803,7 +1830,7 @@ void loadList()
           >
             <option v-for="option in filter.options" :key="option.value || 'all'" :value="option.value">{{ option.label }}</option>
           </select>
-          <div v-else-if="filter.key !== 'candidate_ulid'" class="relative">
+          <div v-else-if="filter.key !== 'candidate_ulid' && !filter.recordKind" class="relative">
             <input
               v-model="activeFilters[filter.key]"
               class="h-11 w-full rounded-xl border border-slate-200 px-3 pr-10 text-sm font-bold outline-none focus:border-sky-400"
@@ -1823,7 +1850,7 @@ void loadList()
             </button>
           </div>
         </div>
-        <button class="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 text-sm font-black text-white hover:bg-blue-800 sm:w-auto" type="button" @click="loadList(true)">
+        <button class="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 text-sm font-black text-white hover:bg-blue-800 sm:ml-auto sm:w-auto" type="button" @click="loadList(true)">
           <Search class="h-4 w-4" />
           {{ copy.search }}
         </button>

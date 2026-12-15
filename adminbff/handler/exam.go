@@ -50,13 +50,21 @@ func (h *Handler) ListAdminExams(w http.ResponseWriter, r *http.Request) {
 		HandleGrpcError(w, err)
 		return
 	}
+	if resp == nil {
+		WriteError(w, http.StatusBadGateway, ErrInternal, "exam list response is missing")
+		return
+	}
+	exams := resp.GetExams()
+	if exams == nil {
+		exams = []*gexampb.ExamInfo{}
+	}
 	WriteJSON(w, http.StatusOK, map[string]interface{}{
 		"total":       total.Total,
 		"exact":       total.Exact,
 		"has_more":    resp.GetHasMore(),
 		"next_cursor": resp.GetNextCursor(),
 		"prev_cursor": resp.GetPrevCursor(),
-		"exams":       resp.GetExams(),
+		"exams":       exams,
 	})
 }
 
