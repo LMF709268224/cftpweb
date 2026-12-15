@@ -24,4 +24,11 @@
 ## 验证
 
 - Vue TypeScript 检查通过；现有订单状态浏览器回归通过，覆盖中英文状态及支付操作，并更新了对应的英文文案预期。
-- 本次未部署线上环境。
+
+## 2026-12-15 部署记录
+
+- 用户推送后确认远端 `main` 为 `510460f8f50776aaaf50904a8e069c64b456a278`。在 `13.212.15.51` 的 `/home/ubuntu/cftpweb` 使用原 `docker_abc.sh`，先执行 `--env test candweb`，验证通过后执行 `--env prod candweb`。
+- dev / prod 的 candweb 均为 `healthy`，对应 candbff 保持健康，内部 `/health` 返回 `OK`。运行 candweb 二进制 SHA-256 均为 `779b27d834f7f688247f3fc3ae5b190275ce471d5423f722096641a3a4f80fb1`，与构建产物一致；构建版本为 `510460f8`、`vcs.modified=false`。
+- 两环境 `/orders` 页面及相关资源均返回 HTTP 200。主资源 `index-BbI64x8O.js` 包含 `All Records`、两处 `Awaiting Payment` 文案；`OrdersPage-CmFsmgey.js` 使用对应翻译字段。
+- 部署后检查覆盖服务健康、运行版本与线上前端资源，未发起真实订单或支付操作。
+- 更新前镜像保留为 `localhost/candweb:{dev,prod}-before-order-labels-510460f8`，可用于回滚。
