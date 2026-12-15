@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiErrorMessage } from "@/lib/apiErrorMessage"
 import { Loader2, ShieldCheck } from "lucide-vue-next"
 import { computed, onMounted, ref } from "vue"
 import { useRoute } from "vue-router"
@@ -27,7 +28,7 @@ onMounted(async () => {
     error.value = copy.value.missingUrl
   } catch (err) {
     console.error(err)
-    error.value = copy.value.initFailed
+    error.value = apiErrorMessage(err, copy.value.initFailed)
   }
 })
 </script>

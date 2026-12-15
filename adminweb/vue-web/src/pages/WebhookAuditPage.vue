@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight, Loader2, RefreshCw, RotateCcw, Search, Webhook, X } from "lucide-vue-next"
 import { computed, onMounted, ref } from "vue"
-import { toast } from "vue-sonner"
+import { toast } from "@/lib/toast"
 import JsonPreview from "@/components/JsonPreview.vue"
 import { apiErrorMessage } from "@/lib/apiErrorMessage"
 import { apiClient } from "@/lib/apiClient"
@@ -206,7 +206,7 @@ nextCursor.value = String(data.next_cursor || "")
     detailOpen.value = false
     hasMore.value = false
     nextCursor.value = ""
-    toast.error(copy.value.toasts.loadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.loadFailed))
   } finally {
     if (requestId === listRequestId) loading.value = false
   }
@@ -231,7 +231,7 @@ async function loadDetail(message: JsonRecord, showLoading = true, open = true) 
   } catch (err) {
     if (requestId !== detailRequestId || !selected.value || msgKey(selected.value) !== fp) return
     console.error(err)
-    toast.error(copy.value.toasts.detailLoadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.detailLoadFailed))
   } finally {
     if (requestId === detailRequestId && selected.value && msgKey(selected.value) === fp) detailLoading.value = false
   }

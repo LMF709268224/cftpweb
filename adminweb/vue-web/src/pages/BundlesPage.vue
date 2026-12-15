@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Copy, Loader2, Plus, RefreshCw, Save, Send, Trash2, UploadCloud, X } from "lucide-vue-next"
 import { computed, onMounted, ref, watch } from "vue"
-import { toast } from "vue-sonner"
+import { toast } from "@/lib/toast"
 
 import PricingEditor from "@/components/PricingEditor.vue"
 import TranslationsEditor from "@/components/TranslationsEditor.vue"
@@ -737,7 +737,7 @@ async function load() {
     total.value = 0
     hasMore.value = false
     nextCursor.value = ""
-    toast.error(copy.value.toasts.loadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.loadFailed))
   } finally {
     if (isCurrentListRequest(requestId, requestedPage, requestedStatus)) loading.value = false
   }
@@ -755,13 +755,13 @@ function nextPage() {
 
 async function loadCreateTargetOptions() {
   targetOptionsLoading.value = true
-  const failures: string[] = []
+  const failures: { label: string; error: unknown }[] = []
   const loadRecords = async (label: string, endpoint: string, itemKey: string) => {
     try {
       return await fetchAllCursorRecords(endpoint, itemKey)
     } catch (err) {
       console.error(err)
-      failures.push(label)
+      failures.push({ label, error: err })
       return []
     }
   }
@@ -775,7 +775,7 @@ async function loadCreateTargetOptions() {
   } finally {
     if (failures.length) {
       console.warn("Some product target options failed to load", failures)
-      toast.error(copy.value.toasts.targetOptionsLoadFailed)
+      toast.error(failures.map(({ error }) => apiErrorMessage(error, copy.value.toasts.targetOptionsLoadFailed)).join("\n\n"))
     }
     targetOptionsLoading.value = false
   }
@@ -795,6 +795,7 @@ async function loadPricingTargets() {
     results.forEach((result, index) => {
       if (result.status !== "fulfilled") {
         console.error("Failed to load linked pipeline pricing targets", result.reason)
+        toast.error(apiErrorMessage(result.reason, copy.value.toasts.targetOptionsLoadFailed))
         return
       }
       const pipelineId = pipelineRefs[index]
@@ -834,9 +835,9 @@ async function selectBundle(bundle: JsonRecord, open = true) {
     const actualBundle = (detail.bundle && typeof detail.bundle === "object" ? detail.bundle : detail) as JsonRecord
     selected.value = actualBundle
     form.value = formFromBundle(actualBundle)
-  } catch {
+  } catch (err) {
     if (requestId !== detailRequestId) return
-    form.value = formFromBundle(bundle)
+    toast.error(apiErrorMessage(err, copy.value.toasts.loadFailed))
   }
 }
 
@@ -1147,7 +1148,7 @@ async function replacePipelineBindingInForm() {
         }
       } catch (err) {
         console.error("Failed to verify target pipeline units:", err)
-        toast.error(copy.value.toasts.relinkUnitMapFailed)
+        toast.error(apiErrorMessage(err, copy.value.toasts.relinkUnitMapFailed))
         return false
       }
     }
@@ -1297,6 +1298,7 @@ async function refreshSelectedBundleDetail(bundleId = selectedId.value) {
     form.value = formFromBundle(actualBundle)
   } catch (err) {
     console.error(err)
+    toast.error(apiErrorMessage(err, copy.value.toasts.loadFailed))
   }
 }
 

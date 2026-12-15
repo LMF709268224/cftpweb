@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { apiErrorMessage } from "@/lib/apiErrorMessage"
+import { toast } from "@/lib/toast"
 import { computed, onBeforeUnmount, ref, useId, watch } from "vue"
 import { Loader2, X } from "lucide-vue-next"
 import { apiClient } from "@/lib/apiClient"
@@ -81,9 +83,10 @@ async function lookup(): Promise<boolean> {
       searched.value = true
       completedQuery = keyword
       return true
-    } catch {
+    } catch (err) {
       if (token === requestID) {
         error.value = true
+        toast.error(apiErrorMessage(err, copy.value.failed))
         items.value = []
         searched.value = false
       }

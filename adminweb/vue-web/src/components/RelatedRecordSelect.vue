@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { apiErrorMessage } from "@/lib/apiErrorMessage"
+import { toast } from "@/lib/toast"
 import { computed, onBeforeUnmount, ref, watch } from "vue"
 import RecordSelect from "./RecordSelect.vue"
 import { loadRelatedOptions, type RecordKind, type RecordOption } from "@/lib/recordOptions"
@@ -21,8 +23,11 @@ async function load() {
   try {
     const rows = await loadRelatedOptions(props.kind, props.candidateId, props.pipelineId)
     if (request === token) options.value = rows
-  } catch {
-    if (request === token) error.value = true
+  } catch (err) {
+    if (request === token) {
+      error.value = true
+      toast.error(apiErrorMessage(err, t.value.recordSelect.failed))
+    }
   } finally {
     if (request === token) loading.value = false
   }

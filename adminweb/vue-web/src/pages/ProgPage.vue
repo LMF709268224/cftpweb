@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowLeft, Eye, Loader2, RefreshCw, RotateCcw, Search, ShieldX, StepForward, X } from "lucide-vue-next"
 import { computed, onMounted, ref, watch } from "vue"
-import { toast } from "vue-sonner"
+import { toast } from "@/lib/toast"
 import JsonPreview from "@/components/JsonPreview.vue"
 import CandidateSearch from "@/components/CandidateSearch.vue"
 import type { CandidateSelection } from "@/lib/candidateSearch"
@@ -468,10 +468,11 @@ async function loadPipelineCatalog() {
     }
     pipelineCatalog.value = list
     pipelineNameByCc.value = next
-  } catch {
+  } catch (err) {
     pipelineCatalog.value = []
     pipelineNameByCc.value = {}
     catalogError.value = true
+    toast.error(apiErrorMessage(err, t.value.recordSelect.failed))
   } finally {
     catalogLoading.value = false
   }
@@ -526,7 +527,7 @@ nextCursor.value = String(data.next_cursor || "")
     pipelines.value = []
     hasMore.value = false
     nextCursor.value = ""
-    toast.error(copy.value.toasts.listLoadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.listLoadFailed))
   } finally {
     if (requestId === listRequestId) loading.value = false
   }
@@ -557,7 +558,7 @@ async function loadDetail(pipelineId: string) {
     if (requestId !== detailRequestId || !isSelectedPipeline(pipelineId)) return
     console.error(err)
     detail.value = null
-    toast.error(copy.value.toasts.detailLoadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.detailLoadFailed))
   } finally {
     if (requestId === detailRequestId && isSelectedPipeline(pipelineId)) detailLoading.value = false
   }
@@ -595,7 +596,7 @@ async function loadLogs(pipelineId = selectedPipelineUlid.value, targetOffset = 
     logDetail.value = null
     logsHasMore.value = false
     logsNextCursor.value = ""
-    toast.error(copy.value.toasts.logsLoadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.logsLoadFailed))
   } finally {
     if (requestId === logsRequestId && isSelectedPipeline(pipelineId)) logsLoading.value = false
   }
@@ -619,6 +620,7 @@ async function loadLogDetail(transitionUlid: string) {
     if (requestId !== logDetailRequestId || !isSelectedPipeline(pipelineId) || String(selectedLog.value?.transition_ulid || "") !== transitionUlid) return
     console.error(err)
     logDetail.value = null
+    toast.error(apiErrorMessage(err, copy.value.toasts.logsLoadFailed))
   } finally {
     if (requestId === logDetailRequestId && isSelectedPipeline(pipelineId)) logDetailLoading.value = false
   }
@@ -670,7 +672,7 @@ async function loadCertificateTasks() {
     certificateTasks.value = []
     selectedCertificateTask.value = null
     certificateTaskDetail.value = null
-    toast.error(copy.value.toasts.certificateTasksLoadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.certificateTasksLoadFailed))
   } finally {
     if (requestId === certificateTasksRequestId && isSelectedPipeline(pipelineId)) certificateTasksLoading.value = false
   }
@@ -694,7 +696,7 @@ async function loadCertificateTaskDetail(taskUlid: string) {
     if (requestId !== certificateTaskDetailRequestId || !isSelectedPipeline(pipelineId) || certificateTaskUlid(selectedCertificateTask.value) !== taskUlid) return
     console.error(err)
     certificateTaskDetail.value = null
-    toast.error(copy.value.toasts.certificateTaskDetailLoadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.certificateTaskDetailLoadFailed))
   } finally {
     if (requestId === certificateTaskDetailRequestId && isSelectedPipeline(pipelineId)) certificateTaskDetailLoading.value = false
   }

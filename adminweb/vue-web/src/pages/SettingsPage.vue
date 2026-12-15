@@ -2,7 +2,7 @@
 import { Loader2, RefreshCw, Save, Shield, UserRound } from "lucide-vue-next"
 import { computed, onMounted, onUnmounted, ref } from "vue"
 import { useRouter } from "vue-router"
-import { toast } from "vue-sonner"
+import { toast } from "@/lib/toast"
 import { apiErrorMessage } from "@/lib/apiErrorMessage"
 import { apiClient } from "@/lib/apiClient"
 import { clearAuthSession, setAuthSession } from "@/lib/authStorage"
@@ -132,7 +132,7 @@ async function loadProfile() {
     if (requestId !== profileRequestId) return
 
     console.error(err)
-    toast.error(copy.value.toasts.profileLoadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.profileLoadFailed))
   } finally {
     if (requestId === profileRequestId) {
       profileLoading.value = false

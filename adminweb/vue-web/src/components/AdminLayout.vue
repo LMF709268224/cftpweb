@@ -25,7 +25,7 @@ import {
 } from "lucide-vue-next"
 import { computed, onMounted, onUnmounted, ref } from "vue"
 import { RouterLink, RouterView, useRoute, useRouter } from "vue-router"
-import { toast } from "vue-sonner"
+import { toast } from "@/lib/toast"
 import { apiClient } from "@/lib/apiClient"
 import { clearAuthSession, getUserName } from "@/lib/authStorage"
 import { useAdminLanguage } from "@/lib/language"

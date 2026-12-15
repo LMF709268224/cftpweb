@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Eye, FileText, List, Loader2, Plus, RefreshCw, Send, X } from "lucide-vue-next"
 import { computed, nextTick, onMounted, ref, watch } from "vue"
-import { toast } from "vue-sonner"
+import { toast } from "@/lib/toast"
 import ReadonlyField from "@/components/ReadonlyField.vue"
 import NotificationParameters from "@/components/NotificationParameters.vue"
 import TemplateVariableInsert from "@/components/TemplateVariableInsert.vue"

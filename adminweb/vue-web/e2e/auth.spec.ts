@@ -101,7 +101,8 @@ test("expired OAuth state restarts authentication once and then offers a manual 
 
   await page.goto("/callback?code=expired-again&state=expired-again")
 
-  await expect(page.getByText(/This login attempt expired|登录页面停留时间过长/)).toBeVisible()
+  await expect(page.getByText(/The login verification state is no longer valid|登录验证状态已失效/)).toBeVisible()
+  await expect(page.getByText(/Reason: “Unauthorized”|具体原因：“Unauthorized”/)).toBeVisible()
   await expect(page.getByRole("button", { name: /Sign in again|重新登录/ })).toBeVisible()
   expect(loginRequests).toBe(2)
   expect(loginURLRequests).toBe(1)

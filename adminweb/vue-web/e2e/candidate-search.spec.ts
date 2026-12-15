@@ -86,7 +86,8 @@ test("failed, incomplete and empty lookups never submit an unfiltered business s
     response = mode
     await input.fill(mode)
     await input.press("Enter")
-    await expect(page.getByText(mode === "empty" ? "No matching candidates. Check the email or name." : "Candidate search failed or returned incomplete information. Please retry.", { exact: false })).toBeVisible()
+    await expect(page.getByTestId("candidate-search").getByText(mode === "empty" ? "No matching candidates. Check the email or name." : "Candidate search failed or returned incomplete information. Please retry.", { exact: false })).toBeVisible()
+    if (mode === "failed") await expect(page.locator('[data-sonner-toast][data-type="error"]').last()).toContainText('Reason: “Search unavailable”')
     expect(requests).toHaveLength(count)
   }
   response = "failed"

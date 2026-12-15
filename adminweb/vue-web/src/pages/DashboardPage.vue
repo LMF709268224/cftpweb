@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { apiErrorMessage } from "@/lib/apiErrorMessage"
 import { Activity, AlertCircle, ArrowUpRight, BarChart3, Check, ClipboardList, CreditCard, Loader2, Mail, RefreshCw, Search, X } from "lucide-vue-next"
 import { computed, onMounted, onUnmounted, ref, watch } from "vue"
 import { RouterLink } from "vue-router"
-import { toast } from "vue-sonner"
+import { toast } from "@/lib/toast"
 import CandidateEnrollmentsDialog from "@/components/CandidateEnrollmentsDialog.vue"
 import CandidateRegistrations from "@/components/CandidateRegistrations.vue"
 import DashboardUserActions from "@/components/DashboardUserActions.vue"
@@ -348,7 +349,7 @@ async function loadDashboard(page = userPage.value) {
     if (requestId !== dashboardRequestId) return
     data.value = null
     console.error(err)
-    toast.error(copy.value.loadFailed)
+    toast.error(apiErrorMessage(err, copy.value.loadFailed))
   } finally {
     if (requestId === dashboardRequestId) loading.value = false
   }

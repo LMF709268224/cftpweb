@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Loader2, RefreshCw, Search, Trash2, X } from "lucide-vue-next"
 import { computed, onMounted, ref } from "vue"
-import { toast } from "vue-sonner"
+import { toast } from "@/lib/toast"
 import { apiErrorMessage } from "@/lib/apiErrorMessage"
 import { apiClient } from "@/lib/apiClient"
 import { formatDate, formatMinorAmount, type JsonRecord } from "@/lib/display"
@@ -175,7 +175,7 @@ async function loadOrderItems(order: JsonRecord | null) {
   } catch (err) {
     if (requestId !== detailRequestId || orderUlid(selected.value) !== id) return
     console.error(err)
-    toast.error(copy.value.toasts.itemsLoadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.itemsLoadFailed))
   } finally {
     if (requestId === detailRequestId && orderUlid(selected.value) === id) detailLoading.value = false
   }
@@ -267,7 +267,7 @@ nextCursor.value = String(data.next_cursor || "")
     total.value = 0
     hasMore.value = false
     nextCursor.value = ""
-    toast.error(copy.value.toasts.ordersLoadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.ordersLoadFailed))
   } finally {
     if (requestId === listRequestId) loading.value = false
   }

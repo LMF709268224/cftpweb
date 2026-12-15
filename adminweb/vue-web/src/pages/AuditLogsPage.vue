@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { apiErrorMessage } from "@/lib/apiErrorMessage"
 import { ChevronDown, FileText, Loader2, RefreshCw, Search, SlidersHorizontal, X } from "lucide-vue-next"
 import { computed, onMounted, ref } from "vue"
-import { toast } from "vue-sonner"
+import { toast } from "@/lib/toast"
 import { apiClient } from "@/lib/apiClient"
 import {
   AUDIT_ACTION_SUGGESTIONS,
@@ -205,7 +206,7 @@ nextCursor.value = String(data.next_cursor || "")
     invalidateDetailRequest()
     detail.value = null
     detailOpen.value = false
-    toast.error(copy.value.toasts.loadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.loadFailed))
   } finally {
     if (requestId === listRequestId) loading.value = false
   }
@@ -255,7 +256,7 @@ async function openDetail(record: JsonRecord) {
   } catch (err) {
     if (!isCurrentDetailRequest(requestId, id)) return
     console.error(err)
-    toast.error(copy.value.toasts.detailLoadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.detailLoadFailed))
   } finally {
     if (isCurrentDetailRequest(requestId, id)) detailLoading.value = false
   }

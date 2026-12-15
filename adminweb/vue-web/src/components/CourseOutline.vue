@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { ArrowDown, ArrowUp, GripVertical } from "lucide-vue-next"
-import { toast } from "vue-sonner"
+import { toast } from "@/lib/toast"
 import { apiClient } from "@/lib/apiClient"
 import { apiErrorMessage } from "@/lib/apiErrorMessage"
 import { useCourseAuthoringCopy } from "@/lib/courseAuthoringCopy"

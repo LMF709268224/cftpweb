@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Languages, Loader2, Plus, Save, Trash2, X } from "lucide-vue-next"
 import { computed, ref, watch } from "vue"
-import { toast } from "vue-sonner"
+import { toast } from "@/lib/toast"
 import { apiErrorMessage } from "@/lib/apiErrorMessage"
 import { apiClient } from "@/lib/apiClient"
 import { useAdminLanguage } from "@/lib/language"

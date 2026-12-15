@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref, watch } from "vue"
 import { Ban, RotateCcw, Search, TriangleAlert, X } from "lucide-vue-next"
-import { toast } from "vue-sonner"
+import { toast } from "@/lib/toast"
 import { apiErrorMessage } from "@/lib/apiErrorMessage"
 import { apiClient } from "@/lib/apiClient"
 import { formatDate, formatMinorAmount } from "@/lib/display"

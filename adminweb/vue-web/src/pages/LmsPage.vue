@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ChevronDown, Copy, FileJson, Info, Loader2, Plus, RefreshCw, Save, Trash2, UploadCloud, X } from "lucide-vue-next"
 import { computed, defineAsyncComponent, onMounted, ref, watch } from "vue"
-import { toast } from "vue-sonner"
+import { toast } from "@/lib/toast"
 import ReadonlyField from "@/components/ReadonlyField.vue"
 import CourseOutline from "@/components/CourseOutline.vue"
 import CoursePdfPreview from "@/components/CoursePdfPreview.vue"
@@ -10,7 +10,7 @@ import { hasCourseBodyContent } from "@/lib/courseContentHtml"
 import LmsPrerequisitesTab from "@/components/LmsPrerequisitesTab.vue"
 import TranslationsEditor from "@/components/TranslationsEditor.vue"
 import { apiErrorMessage } from "@/lib/apiErrorMessage"
-import { ApiError, apiClient } from "@/lib/apiClient"
+import { apiClient } from "@/lib/apiClient"
 import { copyTextToClipboard } from "@/lib/clipboard"
 import { isVideoFile, MAX_BASIC_VIDEO_UPLOAD_BYTES, sha256Hex, uploadToDirectURL } from "@/lib/directUpload"
 import { formatDate, type JsonRecord } from "@/lib/display"
@@ -847,71 +847,6 @@ function coursePublishIssues() {
   return issues
 }
 
-function coursePublishApiError(err: unknown) {
-  if (!(err instanceof ApiError)) return apiErrorMessage(err, copy.value.toasts.coursePublishFailed)
-  const detail = err.message.trim()
-  if (!detail || detail.toLowerCase() === "conflict") return apiErrorMessage(err, copy.value.toasts.coursePublishFailed)
-
-  if (/must contain at least one chapter/i.test(detail)) {
-    return copy.value.toasts.coursePublishValidationFailed([copy.value.publishIssueNoChapters])
-  }
-  const chapterMatch = detail.match(/chapter\s+["']([^"']+)["']/i)
-  if (chapterMatch?.[1] && /at least one lesson or quiz/i.test(detail)) {
-    return copy.value.toasts.coursePublishValidationFailed([
-      copy.value.publishIssueChapter(chapterTitle(chapterById(chapterMatch[1]) || { chapter_ulid: chapterMatch[1] })),
-    ])
-  }
-
-  const lessonMatch = detail.match(/lesson\s+["']([^"']+)["']/i)
-  if (lessonMatch?.[1]) {
-    const lesson = allLessonItems.value.find((item) => lessonId(item.lesson) === lessonMatch[1])?.lesson
-    const title = lessonTitle(lesson || { lesson_ulid: lessonMatch[1] })
-    if (/missing video_stream_uid/i.test(detail)) return copy.value.toasts.coursePublishValidationFailed([copy.value.publishIssueLesson(title, [copy.value.lessonFieldLabels.video_stream_uid])])
-    if (/missing external_courseware_id/i.test(detail)) return copy.value.toasts.coursePublishValidationFailed([copy.value.publishIssueLesson(title, [copy.value.externalCourseware])])
-    if (/missing external_url/i.test(detail)) return copy.value.toasts.coursePublishValidationFailed([copy.value.publishIssueLesson(title, [copy.value.externalUrl])])
-    if (/missing media_object_key/i.test(detail)) return copy.value.toasts.coursePublishValidationFailed([copy.value.publishIssueLesson(title, [copy.value.lessonFieldLabels.media_object_key])])
-    if (/invalid or missing media_file_hash/i.test(detail)) return copy.value.toasts.coursePublishValidationFailed([copy.value.publishIssueLesson(title, [copy.value.lessonFieldLabels.media_file_hash])])
-    if (/non-existent external courseware/i.test(detail)) return copy.value.toasts.coursePublishExternalCoursewareMissing(title)
-    if (/video stream/i.test(detail)) return copy.value.toasts.coursePublishRemoteLessonInvalid(title, copy.value.lessonTypes.video)
-    if (/media asset/i.test(detail)) return copy.value.toasts.coursePublishRemoteLessonInvalid(title, copy.value.lessonFieldLabels.media_object_key)
-  }
-
-  const materialMatch = detail.match(/material\s+["']([^"']+)["']/i)
-  if (materialMatch?.[1]) {
-    const material = allMaterialRecords.value.find((item) => materialId(item) === materialMatch[1])
-    const title = materialTitle(material || { material_ulid: materialMatch[1] })
-    if (/missing file_object_key/i.test(detail)) return copy.value.toasts.coursePublishValidationFailed([copy.value.publishIssueMaterial(title, [copy.value.fileObjectKey])])
-    if (/invalid or missing file_hash/i.test(detail)) return copy.value.toasts.coursePublishValidationFailed([copy.value.publishIssueMaterial(title, [copy.value.fileHash])])
-    if (/file asset/i.test(detail)) return copy.value.toasts.coursePublishRemoteMaterialInvalid(title)
-  }
-
-  const questionMatch = detail.match(/question\s+["']([^"']+)["']\s+under quiz\s+["']([^"']+)["']/i)
-  if (questionMatch?.[1] && questionMatch[2]) {
-    const quizItem = allQuizItems.value.find((item) => quizId(item.quiz) === questionMatch[2])
-    const knownQuestion = quizItem?.questionIssues.find((item) => item.questionId === questionMatch[1])
-    let reason = ""
-    if (/at least two options/i.test(detail)) reason = questionConfigReason("atLeastTwoOptions")
-    else if (/exactly two options/i.test(detail)) reason = questionConfigReason("exactlyTwoOptions")
-    else if (/exactly one correct option/i.test(detail)) reason = questionConfigReason("exactlyOneCorrect")
-    else if (/at least one correct option/i.test(detail)) reason = questionConfigReason("atLeastOneCorrect")
-    if (reason) {
-      return copy.value.toasts.coursePublishValidationFailed([copy.value.publishIssueQuestion(
-        quizTitle(quizItem?.quiz || { quiz_ulid: questionMatch[2] }),
-        knownQuestion?.questionTitle || questionMatch[1],
-        reason,
-      )])
-    }
-  }
-
-  const quizMatch = detail.match(/quiz\s+["']([^"']+)["']/i)
-  if (quizMatch?.[1] && /at least one question/i.test(detail)) {
-    const quiz = allQuizItems.value.find((item) => quizId(item.quiz) === quizMatch[1])?.quiz
-    return copy.value.toasts.coursePublishValidationFailed([copy.value.publishIssueQuiz(quizTitle(quiz || { quiz_ulid: quizMatch[1] }))])
-  }
-  if (/course thumbnail/i.test(detail)) return copy.value.toasts.coursePublishThumbnailInvalid
-  if (/version conflict|version mismatch|stale/i.test(detail)) return copy.value.toasts.coursePublishVersionConflict
-  return copy.value.toasts.coursePublishBackendFailed(detail)
-}
 
 function chapterById(id: string) {
   return chapters.value.find((item) => chapterId(item) === id) || null
@@ -1688,7 +1623,7 @@ async function copyCourseImportJson() {
     toast.success(copy.value.toasts.courseJsonCopied)
   } catch (err) {
     console.error(err)
-    toast.error(copy.value.toasts.courseJsonCopyFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.courseJsonCopyFailed))
   }
 }
 
@@ -1864,7 +1799,7 @@ async function publishCourse() {
     if (refreshed) selectedCourse.value = refreshed
   } catch (err) {
     console.error(err)
-    toast.error(coursePublishApiError(err))
+    toast.error(apiErrorMessage(err, copy.value.toasts.coursePublishFailed))
   } finally {
     publishing.value = false
   }
@@ -2706,7 +2641,7 @@ async function handleSupplementaryFileUpload(event: Event) {
     toast.success(copy.value.toasts.uploadSuccess)
   } catch (err) {
     console.error(err)
-    toast.error(copy.value.toasts.uploadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.uploadFailed))
   } finally {
     uploadingSupplementary.value = false
     if (supplementaryFileInput.value) supplementaryFileInput.value.value = ""

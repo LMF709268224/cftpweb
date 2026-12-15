@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Loader2, Plus, Trash2 } from "lucide-vue-next"
 import { computed, onMounted, ref, watch } from "vue"
-import { toast } from "vue-sonner"
+import { toast } from "@/lib/toast"
 import { apiClient } from "@/lib/apiClient"
 import { apiErrorMessage } from "@/lib/apiErrorMessage"
 import type { JsonRecord } from "@/lib/display"

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { apiErrorMessage } from "@/lib/apiErrorMessage"
+import { ERROR_TOAST_DURATION } from "@/lib/toast"
 import { CheckCircle2, Loader2, ShieldAlert } from "lucide-vue-next"
 import { computed, onMounted, onUnmounted, ref } from "vue"
 import { useRoute, useRouter } from "vue-router"
@@ -27,25 +29,6 @@ function scheduleRedirect(action: () => void, delay: number) {
   }, delay)
 }
 
-function friendlyAuthError(err: unknown) {
-  if (err instanceof ApiError) {
-    const payload = err.payload as { error_code?: string; message?: string } | null
-    const code = String(payload?.error_code || "").toUpperCase()
-    const message = String(payload?.message || err.message || "")
-    if (code === "OAUTH_STATE_INVALID") {
-      return copy.value.stateExpired
-    }
-    if (err.status === 403 || message.toLowerCase().includes("admin")) {
-      return copy.value.notAdmin
-    }
-    if (code === "INVALID_TOKEN" || message.toLowerCase().includes("application")) {
-      return copy.value.wrongApplication
-    }
-    return message || copy.value.authFailed
-  }
-  return err instanceof Error && err.message ? err.message : copy.value.authFailed
-}
-
 function isInvalidOAuthState(err: unknown) {
   if (!(err instanceof ApiError)) return false
   const payload = err.payload as { error_code?: string } | null
@@ -70,7 +53,7 @@ onMounted(async () => {
   if (!code || !state) {
     status.value = "error"
     error.value = copy.value.missingParams
-    scheduleRedirect(() => { void router.replace({ name: "login", query: { redirect } }) }, 2500)
+    scheduleRedirect(() => { void router.replace({ name: "login", query: { redirect } }) }, ERROR_TOAST_DURATION)
     return
   }
 
@@ -89,10 +72,10 @@ onMounted(async () => {
     console.error(err)
     if (isInvalidOAuthState(err) && recoverInvalidOAuthState()) return
     status.value = "error"
-    error.value = friendlyAuthError(err)
+    error.value = apiErrorMessage(err, copy.value.authFailed)
     if (isInvalidOAuthState(err)) return
     sessionStorage.removeItem(oauthStateRecoveryKey)
-    scheduleRedirect(() => { void router.replace({ name: "login", query: { redirect } }) }, 2500)
+    scheduleRedirect(() => { void router.replace({ name: "login", query: { redirect } }) }, ERROR_TOAST_DURATION)
   }
 })
 

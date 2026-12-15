@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Archive, ArchiveRestore, Copy, Loader2, Pencil, Plus, RefreshCw, Save, TriangleAlert, X } from "lucide-vue-next"
 import { computed, onMounted, ref } from "vue"
-import { toast } from "vue-sonner"
+import { toast } from "@/lib/toast"
 
 import TranslationsEditor from "@/components/TranslationsEditor.vue"
 import { apiErrorMessage } from "@/lib/apiErrorMessage"
@@ -277,7 +277,7 @@ async function load() {
     if (requestId !== listRequestId) return
     console.error(err)
     memberships.value = []
-    toast.error(copy.value.toasts.loadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.loadFailed))
   } finally {
     if (requestId === listRequestId) loading.value = false
   }
@@ -306,7 +306,7 @@ async function openMembership(membership: JsonRecord) {
     selected.value = { ...membership, ...detail }
   } catch (err) {
     console.error(err)
-    toast.error(copy.value.toasts.detailLoadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.detailLoadFailed))
   } finally {
     detailLoading.value = false
   }

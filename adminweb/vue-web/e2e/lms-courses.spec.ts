@@ -370,7 +370,7 @@ test("publishing preserves a precise server-side conflict reason", async ({ page
   await page.getByRole("button", { name: "编辑", exact: true }).first().click()
   await page.getByRole("button", { name: "发布课程" }).click()
 
-  await expect(page.getByText("发布前课程数据已变化，请刷新页面后重试", { exact: true })).toBeVisible()
+  await expect(page.locator('[data-sonner-toast][data-type="error"]')).toContainText('具体原因：“course "course-1" version conflict”')
   expect(requests).toContain("POST /api/lms/courses/course-1/publish")
 })
 

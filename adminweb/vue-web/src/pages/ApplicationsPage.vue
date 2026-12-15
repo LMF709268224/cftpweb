@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { CheckCircle2, Clock3, Download, Eye, FileText, ListFilter, Loader2, RefreshCw, RotateCcw, Upload, X, XCircle } from "lucide-vue-next"
 import { computed, onMounted, ref, watch } from "vue"
-import { toast } from "vue-sonner"
+import { toast } from "@/lib/toast"
 import { apiErrorMessage } from "@/lib/apiErrorMessage"
 import { apiClient } from "@/lib/apiClient"
 import { formatDate, type JsonRecord } from "@/lib/display"
@@ -293,7 +293,7 @@ async function loadApplicationDetail(app: JsonRecord | null) {
   } catch (err) {
     console.error(err)
     if (requestId === detailRequestId) {
-      toast.error(copy.value.toasts.detailLoadFailed)
+      toast.error(apiErrorMessage(err, copy.value.toasts.detailLoadFailed))
     }
   } finally {
     if (requestId === detailRequestId) {
@@ -394,7 +394,7 @@ async function load(targetPage = page.value) {
     total.value = 0
     hasMore.value = false
     nextCursor.value = ""
-    toast.error(copy.value.toasts.listLoadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.listLoadFailed))
   } finally {
     if (requestId === listRequestId) loading.value = false
   }

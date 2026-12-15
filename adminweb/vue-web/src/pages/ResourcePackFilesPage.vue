@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Loader2, Plus, RefreshCw, Save, X, UploadCloud } from "lucide-vue-next"
 import { computed, onMounted, onUnmounted, ref } from "vue"
-import { toast } from "vue-sonner"
+import { toast } from "@/lib/toast"
 import TranslationsEditor from "@/components/TranslationsEditor.vue"
 import { apiErrorMessage } from "@/lib/apiErrorMessage"
 import { apiClient } from "@/lib/apiClient"
@@ -191,7 +191,7 @@ async function loadFileDetail(file: JsonRecord | null) {
   } catch (err) {
     console.error(err)
     if (requestId === detailRequestId) {
-      toast.error(copy.value.toasts.detailLoadFailed)
+      toast.error(apiErrorMessage(err, copy.value.toasts.detailLoadFailed))
     }
   } finally {
     if (requestId === detailRequestId) {
@@ -275,7 +275,7 @@ async function load() {
       selected.value = null
       fillForm(null)
     }
-    toast.error(copy.value.toasts.loadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.loadFailed))
     return
   } finally {
     packsLoading.value = false
@@ -489,8 +489,8 @@ async function handleFileUpload(event: Event) {
       form.value.video_stream_uid = ""
     }
     toast.success(copy.value.toasts.fileUploadSuccess)
-  } catch (err: any) {
-    toast.error(copy.value.toasts.fileUploadFailed(err.message || String(err)))
+  } catch (err) {
+    toast.error(apiErrorMessage(err, copy.value.toasts.fileUploadFailed))
   } finally {
     uploadingFile.value = false
     if (input) input.value = ""
@@ -537,8 +537,8 @@ async function handleThumbnailFileUpload(event: Event) {
     form.value.thumbnail_file_hash = hashHex
     // Note: We use the thumbnail success message from resourcePacksAdmin, but fallback to file upload success if not found in this context, or just reuse the file upload one since we're in files page.
     toast.success(copy.value.toasts.fileUploadSuccess)
-  } catch (err: any) {
-    toast.error(copy.value.toasts.fileUploadFailed(err.message || String(err)))
+  } catch (err) {
+    toast.error(apiErrorMessage(err, copy.value.toasts.fileUploadFailed))
   } finally {
     uploadingThumbnail.value = false
     if (input) input.value = ""

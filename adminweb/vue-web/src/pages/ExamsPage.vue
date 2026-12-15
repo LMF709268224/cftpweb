@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { CheckCircle2, Loader2, PlayCircle, RefreshCw, Search, X } from "lucide-vue-next"
 import { computed, onMounted, ref } from "vue"
-import { toast } from "vue-sonner"
+import { toast } from "@/lib/toast"
 import { apiErrorMessage } from "@/lib/apiErrorMessage"
 import { apiClient, ApiError } from "@/lib/apiClient"
 import { formatDate, type JsonRecord } from "@/lib/display"
@@ -253,7 +253,7 @@ nextCursor.value = String(data.next_cursor || "")
     total.value = 0
     hasMore.value = false
     nextCursor.value = ""
-    toast.error(copy.value.toasts.listLoadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.listLoadFailed))
   } finally {
     if (requestId === listRequestId) loading.value = false
   }
@@ -294,7 +294,7 @@ async function loadExamDetail(id: string) {
   } catch (err) {
     if (!isCurrentDetailRequest(requestId, id)) return
     console.error(err)
-    toast.error(copy.value.toasts.detailLoadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.detailLoadFailed))
   } finally {
     if (isCurrentDetailRequest(requestId, id)) detailLoading.value = false
   }

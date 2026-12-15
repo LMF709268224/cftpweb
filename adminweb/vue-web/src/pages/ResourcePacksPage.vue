@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { apiErrorMessage } from "@/lib/apiErrorMessage"
 import { Info, Loader2, Plus, RefreshCw, Save, X, UploadCloud } from "lucide-vue-next"
 import { computed, onMounted, ref, watch } from "vue"
-import { toast } from "vue-sonner"
-import { ApiError, apiClient } from "@/lib/apiClient"
+import { toast } from "@/lib/toast"
+import { apiClient } from "@/lib/apiClient"
 import TranslationsEditor from "@/components/TranslationsEditor.vue"
 import { formatDate, type JsonRecord } from "@/lib/display"
 import { useAdminLanguage } from "@/lib/language"
@@ -149,7 +150,7 @@ async function loadPackDetail(pack: JsonRecord | null) {
   } catch (err) {
     console.error(err)
     if (requestId === detailRequestId) {
-      toast.error(copy.value.toasts.detailLoadFailed)
+      toast.error(apiErrorMessage(err, copy.value.toasts.detailLoadFailed))
     }
   } finally {
     if (requestId === detailRequestId) {
@@ -184,7 +185,7 @@ async function load() {
       selected.value = null
       fillForm(null)
     }
-    toast.error(copy.value.toasts.listLoadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.listLoadFailed))
   } finally {
     if (requestId === listRequestId) loading.value = false
   }
@@ -304,48 +305,6 @@ function validatePackForm() {
   return true
 }
 
-function packSaveErrorMessage(err: unknown) {
-  if (!(err instanceof ApiError)) return copy.value.toasts.saveFailed
-
-  const message = String(err.message || "").toLowerCase()
-  if (err.status === 409 || (message.includes("resource pack") && message.includes("already exists"))) {
-    return copy.value.toasts.duplicatePack
-  }
-  if (err.status === 400 || message.includes("invalid_request")) {
-    return copy.value.toasts.invalidRequest
-  }
-  return copy.value.toasts.saveFailed
-}
-
-function packActionErrorMessage(err: unknown, action: "publish" | "revert-to-draft") {
-  if (!(err instanceof ApiError)) return copy.value.toasts.actionFailed
-
-  const message = String(err.message || "").toLowerCase()
-  if (action === "publish" && message.includes("thumbnail")) {
-    return copy.value.toasts.publishThumbnailRequired
-  }
-  if (message.includes("precondition") || err.status === 409 || err.status === 412) {
-    return copy.value.toasts.preconditionFailed
-  }
-  if (err.status === 400 || message.includes("invalid_request")) {
-    return copy.value.toasts.invalidRequest
-  }
-  return copy.value.toasts.actionFailed
-}
-
-function packDuplicateErrorMessage(err: unknown) {
-  if (!(err instanceof ApiError)) return copy.value.toasts.duplicateFailed
-
-  const message = String(err.message || "").toLowerCase()
-  if (err.status === 409 || message.includes("already exists")) {
-    return copy.value.toasts.duplicatePack
-  }
-  if (err.status === 400 || message.includes("invalid_request")) {
-    return copy.value.toasts.invalidRequest
-  }
-  return copy.value.toasts.duplicateFailed
-}
-
 async function savePack() {
   if (!validatePackForm()) return
 
@@ -381,7 +340,7 @@ async function savePack() {
     mode.value = "detail"
   } catch (err) {
     console.error(err)
-    toast.error(packSaveErrorMessage(err))
+    toast.error(apiErrorMessage(err, copy.value.toasts.saveFailed))
   } finally {
     saving.value = false
   }
@@ -407,7 +366,7 @@ async function runPackAction(pack: JsonRecord | null, action: "publish" | "rever
     return true
   } catch (err) {
     console.error(err)
-    toast.error(packActionErrorMessage(err, action))
+    toast.error(apiErrorMessage(err, copy.value.toasts.actionFailed))
     return false
   } finally {
     saving.value = false
@@ -437,7 +396,7 @@ async function duplicatePack(pack: JsonRecord | null) {
     await load()
   } catch (err) {
     console.error(err)
-    toast.error(packDuplicateErrorMessage(err))
+    toast.error(apiErrorMessage(err, copy.value.toasts.duplicateFailed))
   } finally {
     saving.value = false
   }
@@ -463,7 +422,7 @@ async function deletePack() {
     await load()
   } catch (err) {
     console.error(err)
-    toast.error(copy.value.toasts.deleteFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.deleteFailed))
   } finally {
     saving.value = false
   }
@@ -504,8 +463,8 @@ async function handleThumbnailFileUpload(event: Event) {
     form.value.thumbnail_object_key = String(uploadRes.object_key)
     form.value.thumbnail_file_hash = hashHex
     toast.success(copy.value.toasts.thumbnailUploadSuccess)
-  } catch (err: any) {
-    toast.error(copy.value.toasts.thumbnailUploadFailed(err.message || String(err)))
+  } catch (err) {
+    toast.error(apiErrorMessage(err, copy.value.toasts.thumbnailUploadFailed))
   } finally {
     uploadingThumbnail.value = false
     if (input) input.value = ""

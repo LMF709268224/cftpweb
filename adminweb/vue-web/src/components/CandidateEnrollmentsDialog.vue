@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { apiErrorMessage } from "@/lib/apiErrorMessage"
 import { Loader2, X } from "lucide-vue-next"
 import { computed, onMounted, onUnmounted, ref } from "vue"
 import { apiClient } from "@/lib/apiClient"
@@ -65,7 +66,7 @@ async function loadPage() {
   } catch (err) {
     if (currentRequest !== requestId) return
     console.error(err)
-    error.value = copy.value.loadFailed
+    error.value = apiErrorMessage(err, copy.value.loadFailed)
   } finally {
     if (currentRequest === requestId) loading.value = false
   }

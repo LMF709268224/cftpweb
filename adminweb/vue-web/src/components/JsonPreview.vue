@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { apiErrorMessage } from "@/lib/apiErrorMessage"
 import { Check, Copy } from "lucide-vue-next"
 import { computed, onUnmounted, ref } from "vue"
-import { toast } from "vue-sonner"
+import { toast } from "@/lib/toast"
 import { copyTextToClipboard } from "@/lib/clipboard"
 
 const props = withDefaults(defineProps<{
@@ -34,7 +35,7 @@ async function copyJson() {
     }, 1600)
   } catch (err) {
     console.error(err)
-    if (props.copyErrorMessage) toast.error(props.copyErrorMessage)
+    if (props.copyErrorMessage) toast.error(apiErrorMessage(err, props.copyErrorMessage))
   }
 }
 

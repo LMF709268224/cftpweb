@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ClipboardCheck, Download, FileSpreadsheet, Loader2, RefreshCw, Search, Upload, X } from "lucide-vue-next"
 import { computed, onMounted, ref } from "vue"
-import { toast } from "vue-sonner"
+import { toast } from "@/lib/toast"
 import { apiErrorMessage } from "@/lib/apiErrorMessage"
 import { apiClient } from "@/lib/apiClient"
 import { formatDate, type JsonRecord } from "@/lib/display"

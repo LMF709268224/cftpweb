@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Copy, Download, Loader2, Plus, RefreshCw, Trash2, Upload, X } from "lucide-vue-next"
 import { computed, onMounted, ref, watch } from "vue"
-import { toast } from "vue-sonner"
+import { toast } from "@/lib/toast"
 import TranslationsEditor from "@/components/TranslationsEditor.vue"
 import { apiErrorMessage } from "@/lib/apiErrorMessage"
 import { apiClient } from "@/lib/apiClient"
@@ -357,7 +357,7 @@ async function loadDefinitionDetail(definition: JsonRecord) {
   } catch (err) {
     if (!isCurrentDetailRequest(requestId, id)) return
     console.error(err)
-    toast.error(copy.value.toasts.detailLoadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.detailLoadFailed))
     selected.value = definition
   } finally {
     if (isCurrentDetailRequest(requestId, id)) detailLoading.value = false
@@ -390,7 +390,7 @@ async function load() {
   } catch (err) {
     if (requestId !== listRequestId) return
     console.error(err)
-    toast.error(copy.value.toasts.listLoadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.listLoadFailed))
   } finally {
     if (requestId === listRequestId) loading.value = false
   }

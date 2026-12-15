@@ -88,7 +88,7 @@ func HandleGrpcError(w http.ResponseWriter, err error) {
 	case codes.AlreadyExists:
 		httpStatus = http.StatusConflict
 		errorCode = ErrInvalidRequest
-	case codes.FailedPrecondition:
+	case codes.FailedPrecondition, codes.Aborted:
 		httpStatus = http.StatusConflict
 		errorCode = ErrPrecondition
 	case codes.PermissionDenied:

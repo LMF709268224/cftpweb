@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ChevronDown, Copy, Info, Loader2, Plus, RefreshCw, Save, Send, Trash2, X } from "lucide-vue-next"
 import { computed, onMounted, ref, watch } from "vue"
-import { toast } from "vue-sonner"
+import { toast } from "@/lib/toast"
 import JsonPreview from "@/components/JsonPreview.vue"
 import TranslationsEditor from "@/components/TranslationsEditor.vue"
 import { apiErrorMessage } from "@/lib/apiErrorMessage"
@@ -759,7 +759,7 @@ async function load() {
     if (requestId !== listRequestId) return
     console.error(err)
     pipelines.value = []
-    toast.error(copy.value.toasts.loadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.loadFailed))
   } finally {
     if (requestId === listRequestId) loading.value = false
   }
@@ -773,7 +773,7 @@ async function loadCourseOptions() {
   } catch (err) {
     console.error(err)
     courseOptions.value = []
-    toast.error(copy.value.toasts.courseOptionsLoadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.courseOptionsLoadFailed))
   } finally {
     courseOptionsLoading.value = false
   }
@@ -788,7 +788,7 @@ async function loadCredentialOptions() {
   } catch (err) {
     console.error(err)
     credentialOptions.value = []
-    toast.error(copy.value.toasts.credentialOptionsLoadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.credentialOptionsLoadFailed))
   } finally {
     credentialOptionsLoading.value = false
   }
@@ -803,7 +803,7 @@ async function loadPdfTemplateOptions() {
   } catch (err) {
     console.error(err)
     pdfTemplateOptions.value = []
-    toast.error(copy.value.toasts.pdfTemplateOptionsLoadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.pdfTemplateOptionsLoadFailed))
   } finally {
     pdfTemplateOptionsLoading.value = false
   }

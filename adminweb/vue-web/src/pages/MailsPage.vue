@@ -2,7 +2,7 @@
 import { Eye, FileText, List, Loader2, Mail, Plus, RefreshCw, Send, X, XCircle } from "lucide-vue-next"
 import { computed, onMounted, ref, watch } from "vue"
 import { useRoute } from "vue-router"
-import { toast } from "vue-sonner"
+import { toast } from "@/lib/toast"
 import JsonPreview from "@/components/JsonPreview.vue"
 import TemplateVariableInsert from "@/components/TemplateVariableInsert.vue"
 import ReadonlyField from "@/components/ReadonlyField.vue"

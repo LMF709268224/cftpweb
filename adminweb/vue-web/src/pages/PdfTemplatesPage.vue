@@ -1,7 +1,7 @@
 ﻿<script setup lang="ts">
 import { Loader2, Plus, RefreshCw, Save, X } from "lucide-vue-next"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
-import { toast } from "vue-sonner"
+import { toast } from "@/lib/toast"
 import ReadonlyField from "@/components/ReadonlyField.vue"
 import TranslationsEditor from "@/components/TranslationsEditor.vue"
 import { apiErrorMessage } from "@/lib/apiErrorMessage"
@@ -139,7 +139,7 @@ async function openTemplate(template: JsonRecord, nextMode: Exclude<Mode, "creat
   } catch (err) {
     if (isAbortError(err) || requestSeq !== detailRequestSeq) return
     console.error(err)
-    toast.error(copy.value.toasts.loadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.loadFailed))
   } finally {
     if (requestSeq === detailRequestSeq) {
       detailLoading.value = false
@@ -193,7 +193,7 @@ async function load() {
     if (requestSeq !== listRequestSeq) return
 
     console.error(err)
-    toast.error(copy.value.toasts.loadFailed)
+    toast.error(apiErrorMessage(err, copy.value.toasts.loadFailed))
   } finally {
     if (requestSeq === listRequestSeq) {
       loading.value = false

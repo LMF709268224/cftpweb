@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Loader2, RefreshCw, X } from "lucide-vue-next"
 import { computed, onMounted, ref } from "vue"
-import { toast } from "vue-sonner"
+import { toast } from "@/lib/toast"
 import { apiErrorMessage } from "@/lib/apiErrorMessage"
 import { apiBlobClient, apiClient } from "@/lib/apiClient"
 import { formatDate, formatDecimalAmount, type JsonRecord } from "@/lib/display"
