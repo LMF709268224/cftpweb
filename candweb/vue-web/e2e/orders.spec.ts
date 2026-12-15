@@ -156,7 +156,7 @@ test("订单状态与可执行按钮保持一致", async ({ page }) => {
     window.dispatchEvent(new Event("lang_change"))
   })
   await expect(page.getByRole("heading", { name: "Purchase History", level: 1 })).toBeVisible()
-  await expect(pendingRow.getByText("Awaiting payment", { exact: true })).toBeVisible()
+  await expect(pendingRow.getByText("Awaiting Payment", { exact: true })).toBeVisible()
   await expect(failedPaymentRow.getByText("Payment failed", { exact: true })).toBeVisible()
   await failedPaymentRow.locator("button").first().click()
   await expect(page.getByRole("dialog", { name: "Order Details" }).getByText("Payment failed", { exact: true })).toBeVisible()
