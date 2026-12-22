@@ -28,7 +28,9 @@ for (const action of ["back", "submit"] as const) {
     await expect(page.getByTestId("exam-signup-country")).toHaveValue("SG")
     await page.getByTestId("exam-signup-first-name").fill("Edited")
     await page.getByTestId("exam-signup-address").fill("Updated address")
-    await page.getByTestId("registration-id-last4").fill("0042")
+    const suffix = action === "submit" ? "0aB2" : "0042"
+    await expect(page.getByTestId("registration-id-last4")).toHaveAttribute("inputmode", "text")
+    await page.getByTestId("registration-id-last4").fill(suffix)
     await page.getByTestId(`exam-signup-${action}`).click()
     await expect(page.getByText(apiErrorMessage(ApiErrorCodes.PHONE_ALREADY_IN_USE))).toBeVisible()
     await expect(page.getByTestId("exam-signup-first-name")).toHaveValue("Edited")
@@ -37,6 +39,6 @@ for (const action of ["back", "submit"] as const) {
     await page.getByTestId(`exam-signup-${action}`).click()
     await expect(page).toHaveURL(/\/exams$/)
     expect(calls).toEqual(action === "submit" ? ["profile", "profile", "signup"] : ["profile", "profile"])
-    expect(profile.id_card_last4).toBe("0042")
+    expect(profile.id_card_last4).toBe(suffix)
   })
 }

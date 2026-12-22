@@ -21,7 +21,7 @@ const { t } = useTranslation()
     </label>
     <label class="space-y-2">
       <span class="text-sm font-medium">{{ t.identityDocument.last4 }}</span>
-      <input v-model="last4" data-testid="registration-id-last4" class="input" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" />
+      <input v-model="last4" data-testid="registration-id-last4" class="input" type="text" inputmode="text" maxlength="4" pattern="[A-Za-z0-9]{4}" autocomplete="off" />
       <span class="block text-xs text-muted-foreground">{{ t.identityDocument.last4Hint }}</span>
       <span v-if="last4 === undefined" class="block text-xs text-amber-800">{{ t.identityDocument.unavailable }}</span>
     </label>

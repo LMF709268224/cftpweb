@@ -2949,7 +2949,8 @@ test("购买资料可直接编辑，保存失败保留内容，重试保存后�
     await expect(page.getByRole("link", { name: /编辑个人资料|Edit in Profile/ })).toHaveCount(0)
     await firstName.fill("Updated")
     await page.getByTestId("registration-identity-type").selectOption("id_card")
-    await page.getByTestId("registration-id-last4").fill("0042")
+    await expect(page.getByTestId("registration-id-last4")).toHaveAttribute("inputmode", "text")
+    await page.getByTestId("registration-id-last4").fill("0Ab2")
     await page.evaluate(() => window.dispatchEvent(new Event("focus")))
     await expect(firstName).toHaveValue("Updated")
     await page.getByTestId("checkout-agreement").check()
@@ -2961,10 +2962,10 @@ test("购买资料可直接编辑，保存失败保留内容，重试保存后�
     await page.getByTestId("checkout-next").click()
     await expect(page.getByTestId("checkout-step-review")).toBeVisible()
     expect(writes).toHaveLength(2)
-    expect(writes[1]).toMatchObject({ first_name: "Updated", id_card_type: "id_card", id_card_last4: "0042" })
+    expect(writes[1]).toMatchObject({ first_name: "Updated", id_card_type: "id_card", id_card_last4: "0Ab2" })
     expect(writes[1]).not.toHaveProperty("email")
     expect(writes[1]).not.toHaveProperty("affiliation")
-    await expect(page.getByTestId("identity-document-last4")).toHaveText("0042")
+    await expect(page.getByTestId("identity-document-last4")).toHaveText("0Ab2")
 })
 
 test("购买资料点击上一步也保存，失败时不离开表单", async ({ page }) => {
