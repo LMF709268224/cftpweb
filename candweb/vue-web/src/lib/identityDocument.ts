@@ -7,7 +7,7 @@ export function isIdentityType(value: unknown): value is IdentityType {
 }
 
 export function isIDCardLast4(value: unknown): value is string {
-  return typeof value === "string" && /^[0-9]{4}$/.test(value)
+  return typeof value === "string" && value.length === 4 && /^[A-Za-z0-9]{4}$/.test(value)
 }
 
 export function readIdentityDocument(value: unknown): IdentityDocument {

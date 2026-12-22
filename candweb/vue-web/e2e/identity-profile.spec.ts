@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test"
 import { apiErrorMessage, apiErrorResponse, ApiErrorCodes } from "./support/api-errors"
 import { candidateUser, installCandidateApiMocks, seedAuthenticatedCandidate } from "./support/candidate"
+import { isIDCardLast4 } from "../src/lib/identityDocument"
 
 test.beforeEach(async ({ page }) => {
   await seedAuthenticatedCandidate(page)
@@ -10,6 +11,12 @@ async function openProfile(page: Page) {
   await page.goto("/settings")
   await expect(page.getByRole("combobox", { name: /^\* (国家|Country)$/ })).toHaveValue("SG")
 }
+
+test("identity suffix validation rejects line endings and non-string values", () => {
+  for (const value of ["123X\n", "123X\r\n", "123X ", " 123X", 1234, null, undefined]) {
+    expect(isIDCardLast4(value)).toBe(false)
+  }
+})
 
 test("identity dropdown uses fixed codes across languages and preserves leading zeroes after save", async ({ page }) => {
   const profile = { ...candidateUser, language: "en", id_card_type: "passport", id_card_last4: "9876" }
@@ -47,7 +54,7 @@ test("identity dropdown uses fixed codes across languages and preserves leading 
   await expect(last4).toHaveValue("0123")
 })
 
-test("identity last four digits reject letters, fullwidth digits and short values before saving", async ({ page }) => {
+test("identity suffix rejects punctuation, non-ASCII characters and short values before saving", async ({ page }) => {
   let writes = 0
   await installCandidateApiMocks(page, ({ pathname, method }) => {
     if (pathname === "/api/user/me") return { data: { ...candidateUser, id_card_type: "passport", id_card_last4: "0123" } }
@@ -60,15 +67,44 @@ test("identity last four digits reject letters, fullwidth digits and short value
   await openProfile(page)
   const last4 = page.getByTestId("settings-id-card-last4")
   await expect(last4).toHaveValue("0123")
-  await expect(last4).toHaveAttribute("inputmode", "numeric")
+  await expect(last4).toHaveAttribute("inputmode", "text")
   await expect(last4).toHaveAttribute("maxlength", "4")
-  for (const invalid of ["12A4", "１２３４", "123"]) {
+  for (const invalid of ["12-A", "12 A", "１２３４", "ＡＢＣＤ", "12éX", "12X"]) {
     await last4.fill(invalid)
     await page.locator("form.settings-form").first().getByRole("button", { name: "保存更改" }).click()
-    await expect(page.getByText("证件号码后四位必须为 4 位数字。", { exact: true }).last()).toBeVisible()
+    await expect(page.getByText("证件号码后四位必须为 4 位英文字母或数字。", { exact: true }).last()).toBeVisible()
   }
   expect(writes).toBe(0)
 })
+
+for (const [kind, suffix] of [["passport", "006H"], ["id_card", "123X"], ["passport", "0a7X"], ["id_card", "aBcD"]] as const) {
+  test(`identity ${kind} preserves suffix ${suffix} after saving and reloading`, async ({ page }) => {
+    const profile = { ...candidateUser, id_card_type: "", id_card_last4: "" }
+    const writes: Record<string, unknown>[] = []
+    await installCandidateApiMocks(page, ({ pathname, method, body }) => {
+      if (pathname === "/api/user/me") return { data: profile }
+      if (pathname === "/api/user/profile" && method === "PUT") {
+        const update = body as Record<string, string>
+        writes.push(update)
+        profile.id_card_type = update.id_card_type!
+        profile.id_card_last4 = update.id_card_last4!
+        return { data: { success: true } }
+      }
+      return undefined
+    })
+    await openProfile(page)
+    const last4 = page.getByTestId("settings-id-card-last4")
+    await expect(last4).toBeEnabled()
+    await page.getByTestId("settings-identity-type").selectOption(kind)
+    await last4.fill(suffix)
+    await page.locator("form.settings-form").first().getByRole("button", { name: "保存更改" }).click()
+    await expect(page.getByText("个人资料修改成功", { exact: true })).toBeVisible()
+    expect(writes).toHaveLength(1)
+    expect(writes[0]).toMatchObject({ id_card_type: kind, id_card_last4: suffix })
+    await page.reload()
+    await expect(last4).toHaveValue(suffix)
+  })
+}
 
 for (const scenario of [
   { name: "empty historical values", identity: { id_card_type: "", id_card_last4: "" } },

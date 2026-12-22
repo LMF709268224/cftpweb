@@ -20,8 +20,8 @@ func validateIdentityDocumentUpdate(input UserProfileInput, user *casdoorsdk.Use
 			if len(value) != 4 {
 				return ErrIDCardLast4Invalid
 			}
-			for _, digit := range value {
-				if digit < '0' || digit > '9' {
+			for _, char := range value {
+				if !((char >= '0' && char <= '9') || (char >= 'A' && char <= 'Z') || (char >= 'a' && char <= 'z')) {
 					return ErrIDCardLast4Invalid
 				}
 			}
