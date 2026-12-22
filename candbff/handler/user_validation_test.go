@@ -24,7 +24,7 @@ func TestUserHandlersRejectInvalidRequestsBeforeCallingCasdoor(t *testing.T) {
 			nil,
 		),
 	)
-	assertHandlerAPIError(t, profileRecorder, http.StatusBadRequest, ErrInvalidRequest)
+	assertHandlerAPIError(t, profileRecorder, http.StatusBadRequest, "PROFILE_PHONE_INVALID")
 
 	passwordRecorder := httptest.NewRecorder()
 	handler.UpdateUserPassword(

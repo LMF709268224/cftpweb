@@ -1,4 +1,5 @@
-import { ApiClientError, apiClient } from "@/lib/apiClient"
+import { ApiErrorCodes } from "./apiErrorCodes.generated"
+import { ApiClientError, apiClient } from "./apiClient"
 
 export type InProgressStageOrder = {
   stageOrderId: string
@@ -16,14 +17,12 @@ const inProgressStageOrderStatuses = new Set([
 
 export function isInProgressStagePurchaseConflict(error: unknown) {
   if (!(error instanceof ApiClientError)) return false
-  const errorCode = String(error.errorCode || "").trim().toUpperCase()
-  return error.status === 409
-    && errorCode === "PRECONDITION_FAILED"
+  return error.errorCode === ApiErrorCodes.GMALL_STAGE_ORDER_IN_PROGRESS
 }
 
 export function reportsInProgressStagePurchase(error: unknown) {
   if (!(error instanceof ApiClientError)) return false
-  return /candidate has an in-progress stage purchase/i.test(String(error.rawMessage || "").trim())
+  return error.errorCode === ApiErrorCodes.GMALL_STAGE_ORDER_IN_PROGRESS
 }
 
 export async function findInProgressStageOrder(): Promise<InProgressStageOrder | null> {

@@ -1,11 +1,12 @@
 package handler
 
 import (
+	"candbff/apierrors"
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
-	"strings"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -44,13 +45,17 @@ func WriteError(w http.ResponseWriter, httpStatus int, errorCode ErrorCode, mess
 		slog.Warn("API error", "status", httpStatus, "error_code", errorCode, "detail", message)
 	}
 
-	publicMessage := http.StatusText(httpStatus)
-	if publicMessage == "" {
-		publicMessage = "Error"
+	entry, registered := apierrors.Lookup(string(errorCode))
+	if !registered {
+		slog.Error("Unregistered API error key", "error_key", errorCode)
+		entry, _ = apierrors.Lookup("INTERNAL_ERROR")
+		errorCode = ErrInternal
 	}
-	if (errorCode == ErrInvalidRequest || errorCode == ErrPrecondition) && message != "" {
-		publicMessage = message
+	if specific, ok := apierrors.Match("candbff", string(errorCode), "", message); ok {
+		entry = specific
+		errorCode = ErrorCode(specific.Key)
 	}
+	publicMessage := entry.Message(w.Header().Get("Content-Language"))
 
 	resp := apiResponse{
 		Code:      httpStatus,
@@ -66,6 +71,17 @@ func WriteError(w http.ResponseWriter, httpStatus int, errorCode ErrorCode, mess
 // HandleAppError 统一处理自定义业务错误
 func HandleAppError(w http.ResponseWriter, err *AppError) {
 	WriteError(w, err.HttpStatus, err.Code, err.Message)
+}
+
+// WriteDependencyError keeps an endpoint's existing HTTP semantics while retaining
+// the numeric error identity captured at the upstream call boundary.
+func WriteDependencyError(w http.ResponseWriter, httpStatus int, err error) {
+	if entry, ok := apierrors.Resolve(err); ok {
+		slog.Error("Dependency request failed", "error_code", entry.Code, "request_id", w.Header().Get("X-Request-ID"), "error", err)
+		WriteError(w, httpStatus, ErrorCode(entry.Key), "")
+		return
+	}
+	WriteError(w, httpStatus, ErrInternal, "invalid dependency response")
 }
 
 func HandleGrpcError(w http.ResponseWriter, err error) {
@@ -92,11 +108,6 @@ func handleGrpcError(w http.ResponseWriter, ctx context.Context, err error) {
 		w.WriteHeader(statusClientClosedRequest)
 		return
 	}
-	if st.Code() == codes.Canceled {
-		slog.Debug("Downstream gRPC request canceled", "grpc_code", st.Code(), "error", err)
-		WriteError(w, http.StatusInternalServerError, ErrInternal, "internal server error")
-		return
-	}
 
 	var httpStatus int
 	var errorCode ErrorCode
@@ -111,7 +122,7 @@ func handleGrpcError(w http.ResponseWriter, ctx context.Context, err error) {
 	case codes.AlreadyExists:
 		httpStatus = http.StatusConflict
 		errorCode = ErrInvalidRequest // 或者定义具体的 ALREADY_EXISTS
-	case codes.FailedPrecondition:
+	case codes.Aborted, codes.FailedPrecondition:
 		httpStatus = http.StatusConflict
 		errorCode = ErrPrecondition
 	case codes.PermissionDenied:
@@ -134,61 +145,17 @@ func handleGrpcError(w http.ResponseWriter, ctx context.Context, err error) {
 		errorCode = ErrInternal
 	}
 
-	// Rescue known business errors that might be wrapped in generic gRPC status codes
-	if strings.Contains(st.Message(), "IN_PROGRESS_PURCHASE") {
-		httpStatus = http.StatusConflict
-		errorCode = "IN_PROGRESS_PURCHASE"
-	} else if strings.Contains(st.Message(), "ALREADY_PURCHASED") {
-		httpStatus = http.StatusConflict
-		errorCode = ErrAlreadyPurchased
-	} else if strings.Contains(st.Message(), "NOT_ELIGIBLE") {
-		httpStatus = http.StatusForbidden
-		errorCode = ErrNotEligible
+	if entry, known := apierrors.Resolve(err); known {
+		errorCode = ErrorCode(entry.Key)
 	}
-
-	slog.Error("Downstream gRPC request failed", "grpc_code", st.Code(), "error", err)
-	WriteError(w, httpStatus, errorCode, grpcPublicMessage(st, errorCode))
-}
-
-func grpcPublicMessage(st *status.Status, errorCode ErrorCode) string {
-	if st == nil {
-		return "internal server error"
+	var upstream *apierrors.UpstreamError
+	if errors.As(err, &upstream) {
+		slog.Error("Downstream request failed", "service", upstream.Source, "method", upstream.Method,
+			"grpc_code", st.Code(), "error_code", errorCode, "request_id", w.Header().Get("X-Request-ID"), "error", err)
+	} else {
+		slog.Error("Downstream error has no registered source", "grpc_code", st.Code(), "error", err)
 	}
-	switch errorCode {
-	case "IN_PROGRESS_PURCHASE", ErrAlreadyPurchased, ErrNotEligible:
-		return st.Message()
-	}
-	switch st.Code() {
-	case codes.InvalidArgument, codes.AlreadyExists, codes.FailedPrecondition:
-		return st.Message()
-	case codes.ResourceExhausted:
-		return "too many requests"
-	case codes.Unavailable:
-		return "service temporarily unavailable"
-	case codes.DeadlineExceeded:
-		return "request timed out"
-	default:
-		return http.StatusText(httpStatusForGRPCCode(st.Code()))
-	}
-}
-
-func httpStatusForGRPCCode(code codes.Code) int {
-	switch code {
-	case codes.NotFound:
-		return http.StatusNotFound
-	case codes.PermissionDenied:
-		return http.StatusForbidden
-	case codes.Unauthenticated:
-		return http.StatusUnauthorized
-	case codes.ResourceExhausted:
-		return http.StatusTooManyRequests
-	case codes.Unavailable:
-		return http.StatusServiceUnavailable
-	case codes.DeadlineExceeded:
-		return http.StatusGatewayTimeout
-	default:
-		return http.StatusInternalServerError
-	}
+	WriteError(w, httpStatus, errorCode, st.Message())
 }
 
 // nopResponseWriter is a dummy ResponseWriter used solely to satisfy http.MaxBytesReader

@@ -44,7 +44,8 @@ func (s *Server) corsMiddleware(next http.Handler) http.Handler {
 		}
 
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, Accept-Language")
+		w.Header().Set("Access-Control-Expose-Headers", "X-Request-ID, Content-Language")
 		w.Header().Set("Access-Control-Max-Age", "86400")
 
 		if r.Method == http.MethodOptions {
@@ -124,11 +125,11 @@ func (s *Server) authMiddleware(next http.Handler) http.Handler {
 			if status.Code(err) == codes.NotFound {
 				// 未在内部建立映射关系，可能是无效或尚未完成初始化
 				slog.Error("authMiddleware: Candidate ULID not found in gmid for user", "casdoor_user_id", claims.User.Id, "user_name", claims.User.Name)
-				handler.WriteError(w, http.StatusUnauthorized, handler.ErrUnauthorized, "user mapping not found")
+				handler.WriteDependencyError(w, http.StatusUnauthorized, err)
 				return
 			}
 			slog.Error("authMiddleware: Failed to resolve user ULID via gmid", "casdoor_user_id", claims.User.Id, "error", err)
-			handler.WriteError(w, http.StatusInternalServerError, handler.ErrInternal, "internal error resolving id")
+			handler.WriteDependencyError(w, http.StatusInternalServerError, err)
 			return
 		}
 

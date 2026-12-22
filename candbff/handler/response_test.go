@@ -21,12 +21,12 @@ func TestHandleGrpcErrorHidesInternalDetails(t *testing.T) {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusInternalServerError)
 	}
 	resp := decodeAPIResponse(t, rec)
-	if resp.Message != http.StatusText(http.StatusInternalServerError) {
+	if resp.Message != "The service could not process your request. Please try again later or contact support." {
 		t.Fatalf("message = %q, want %q", resp.Message, http.StatusText(http.StatusInternalServerError))
 	}
 }
 
-func TestHandleGrpcErrorKeepsBusinessValidationMessage(t *testing.T) {
+func TestHandleGrpcErrorDoesNotExposeUnregisteredValidationText(t *testing.T) {
 	rec := httptest.NewRecorder()
 
 	HandleGrpcError(rec, status.Error(codes.FailedPrecondition, "stage is not waiting for candidate action"))
@@ -35,7 +35,7 @@ func TestHandleGrpcErrorKeepsBusinessValidationMessage(t *testing.T) {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusConflict)
 	}
 	resp := decodeAPIResponse(t, rec)
-	if resp.Message != "stage is not waiting for candidate action" {
+	if resp.Message != "This action is not available in the current status. Please refresh." {
 		t.Fatalf("message = %q", resp.Message)
 	}
 }
@@ -64,7 +64,7 @@ func TestHandleGrpcErrorDoesNotTreatDownstreamCanceledAsClientClosed(t *testing.
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusInternalServerError)
 	}
 	resp := decodeAPIResponse(t, rec)
-	if resp.Message != http.StatusText(http.StatusInternalServerError) {
+	if resp.Message != "The service could not process your request. Please try again later or contact support." {
 		t.Fatalf("message = %q, want %q", resp.Message, http.StatusText(http.StatusInternalServerError))
 	}
 }
@@ -78,7 +78,7 @@ func TestHandleGrpcErrorHidesNonGRPCDetails(t *testing.T) {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusInternalServerError)
 	}
 	resp := decodeAPIResponse(t, rec)
-	if resp.Message != http.StatusText(http.StatusInternalServerError) {
+	if resp.Message != "The service could not process your request. Please try again later or contact support." {
 		t.Fatalf("message = %q, want %q", resp.Message, http.StatusText(http.StatusInternalServerError))
 	}
 }

@@ -51,7 +51,7 @@ test("公共商城移动端菜单只保留语言和认证入口", async ({ page 
   await expect(page.getByRole("button", { name: "关于", exact: true })).toHaveCount(0)
   await expect(page.getByRole("button", { name: "中文", exact: true })).toBeVisible()
   await expect(page.getByRole("button", { name: "English", exact: true })).toBeVisible()
-  await expect(page.getByRole("button", { name: "登录 / 注册", exact: true })).toBeVisible()
+  await expect(page.getByRole("button", { name: "登录", exact: true })).toBeVisible()
 })
 
 test("遥测不会发送页面或 API 地址中的查询参数和 hash", async ({ page }) => {
@@ -63,7 +63,7 @@ test("遥测不会发送页面或 API 地址中的查询参数和 hash", async (
 
   await installCandidateApiMocks(page, ({ pathname, body }) => {
     if (pathname === "/api/e2e-telemetry-error") {
-      return { status: 500, code: 500, message: "expected telemetry test error" }
+      return { status: 500, code: 500, errorCode: 1000, message: "expected telemetry test error" }
     }
     if (pathname === "/api/public/telemetry") {
       const batch = body as { events?: typeof telemetryEvents } | undefined
@@ -107,7 +107,7 @@ test("access token 过期时只刷新一次并继续停留在当前页面", asyn
     if (pathname === "/api/user/me") {
       userRequests += 1
       if (userRequests === 1) {
-        return { status: 401, code: 401, message: "access token expired" }
+        return { status: 401, code: 401, errorCode: 1102, message: "登录已过期，请重新登录。" }
       }
       return { data: candidateUser }
     }
@@ -131,7 +131,7 @@ test("refresh token 也失效时清理本地会话并提示重新登录", async 
   await seedAuthenticatedCandidate(page)
   await installCandidateApiMocks(page, ({ pathname }) => {
     if (pathname === "/api/user/me" || pathname === "/api/auth/refresh") {
-      return { status: 401, code: 401, message: "session expired" }
+      return { status: 401, code: 401, errorCode: 1102, message: "登录已过期，请重新登录。" }
     }
     if (pathname === "/api/auth/login-url") {
       return { data: { url: "http://127.0.0.1:4173/e2e-login-target" } }

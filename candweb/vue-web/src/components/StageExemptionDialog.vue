@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ApiErrorCodes } from "@/lib/apiErrorCodes.generated"
 import { computed, ref, watch } from "vue"
 import { useRouter } from "vue-router"
 import { toast } from "vue-sonner"
@@ -479,12 +480,7 @@ async function loadPricing() {
 
 function isInProgressApplicationError(error: unknown) {
   if (!(error instanceof ApiClientError)) return false
-  const message = firstString(error.rawMessage, error.errorCode, error.message).toLowerCase()
-  return error.status === 409 && (
-    message.includes("in-progress credential application")
-    || message.includes("进行中")
-    || message.includes("请先处理")
-  )
+  return error.errorCode === ApiErrorCodes.GMALL_CREDENTIAL_ORDER_IN_PROGRESS
 }
 
 async function confirmQualificationApplication() {

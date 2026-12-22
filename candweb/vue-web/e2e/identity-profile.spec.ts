@@ -113,7 +113,7 @@ test("identity form keeps edits and displays Casdoor application validation erro
     if (pathname === "/api/user/me") return { data: { ...candidateUser, id_card_type: "passport", id_card_last4: "0123" } }
     if (pathname === "/api/user/profile" && method === "PUT") {
       writes.push(body)
-      return { status: 400, errorCode: "ID_CARD_LAST4_REQUIRED", message: "identity document update rejected" }
+      return { status: 400, errorCode: 120113, message: "证件号码后四位不能为空。" }
     }
     return undefined
   })

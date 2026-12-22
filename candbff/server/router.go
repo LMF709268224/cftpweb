@@ -16,11 +16,11 @@ func (s *Server) buildRouter(h *handler.Handler) http.Handler {
 
 	r.Use(middleware.RequestID)
 	r.Use(middleware.RealIP)
-	r.Use(middleware.Recoverer)
+	r.Use(handler.ErrorContext)
 	r.Use(s.corsMiddleware)
 
-	normalTimeout := middleware.Timeout(60 * time.Second)
-	pdfPreviewTimeout := middleware.Timeout(30 * time.Minute)
+	normalTimeout := handler.ErrorTimeout(60 * time.Second)
+	pdfPreviewTimeout := handler.ErrorTimeout(30 * time.Minute)
 
 	r.With(normalTimeout).Get("/health", func(w http.ResponseWriter, r *http.Request) {
 		handler.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
@@ -232,6 +232,9 @@ func (s *Server) buildRouter(h *handler.Handler) http.Handler {
 
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) {
 		handler.WriteError(w, http.StatusNotFound, handler.ErrNotFound, "API route not found")
+	})
+	r.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) {
+		handler.WriteError(w, http.StatusMethodNotAllowed, "METHOD_NOT_ALLOWED", "method not allowed")
 	})
 	return r
 }

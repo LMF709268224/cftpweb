@@ -27,7 +27,6 @@ type profileUserStore interface {
 	GetUserByPhone(phone string) (*casdoorsdk.User, error)
 	UpdateUser(user *casdoorsdk.User) (bool, error)
 	UploadResource(user, tag, parent, path string, data []byte) (string, string, error)
-	SendEmail(title, content, sender string, receivers ...string) error
 }
 
 type casdoorProfileUserStore struct{}
@@ -45,15 +44,11 @@ func (casdoorProfileUserStore) GetUserByPhone(phone string) (*casdoorsdk.User, e
 }
 
 func (casdoorProfileUserStore) UpdateUser(user *casdoorsdk.User) (bool, error) {
-	return casdoorsdk.UpdateUser(user)
+	return updateCasdoorProfileUser(user)
 }
 
 func (casdoorProfileUserStore) UploadResource(user, tag, parent, path string, data []byte) (string, string, error) {
 	return casdoorsdk.UploadResource(user, tag, parent, path, data)
-}
-
-func (casdoorProfileUserStore) SendEmail(title, content, sender string, receivers ...string) error {
-	return casdoorsdk.SendEmail(title, content, sender, receivers...)
 }
 
 func (h *Handler) getProfileUserStore() profileUserStore {
@@ -78,7 +73,7 @@ func (h *Handler) GetUserMe(w http.ResponseWriter, r *http.Request) {
 
 	fullUser, err := h.getProfileUserStore().GetUser(name)
 	if err != nil {
-		WriteError(w, http.StatusInternalServerError, ErrInternal, "failed to get user info")
+		WriteCasdoorError(w, http.StatusInternalServerError, "GetUser", err)
 		return
 	}
 	if fullUser == nil {
@@ -255,7 +250,7 @@ func (h *Handler) UpdateUserProfile(w http.ResponseWriter, r *http.Request) {
 	fullUser, err := users.GetUser(name)
 	if err != nil {
 		slog.Error("Failed to get full user", "error", err)
-		WriteError(w, http.StatusInternalServerError, ErrInternal, "failed to get user info")
+		WriteCasdoorError(w, http.StatusInternalServerError, "GetUser", err)
 		return
 	}
 	if fullUser == nil {
@@ -272,7 +267,7 @@ func (h *Handler) UpdateUserProfile(w http.ResponseWriter, r *http.Request) {
 		phoneUser, lookupErr := users.GetUserByPhone(input.Phone)
 		if lookupErr != nil {
 			slog.Error("Failed to check phone availability", "error", lookupErr)
-			WriteError(w, http.StatusServiceUnavailable, ErrServiceUnavailable, "failed to check phone availability")
+			WriteCasdoorError(w, http.StatusServiceUnavailable, "GetUser", lookupErr)
 			return
 		}
 		if phoneUser != nil && (phoneUser.Owner != fullUser.Owner || phoneUser.Name != fullUser.Name) {
@@ -316,12 +311,7 @@ func (h *Handler) UpdateUserProfile(w http.ResponseWriter, r *http.Request) {
 	setUserProperty(fullUser, userPropProvince, input.Province)
 	setUserProperty(fullUser, userPropPostalCode, input.PostalCode)
 	if updated, err := users.UpdateUser(fullUser); err != nil || !updated {
-		if code := casdoorIdentityError(err); code != "" {
-			WriteError(w, http.StatusBadRequest, code, "identity document update rejected")
-			return
-		}
-		slog.Error("Failed to update user", "error", err)
-		WriteError(w, http.StatusInternalServerError, ErrProfileUpdateFailed, "failed to update user profile")
+		WriteCasdoorError(w, http.StatusInternalServerError, "UpdateUser", err)
 		return
 	}
 
@@ -338,12 +328,12 @@ func (h *Handler) UpdateUserLanguage(w http.ResponseWriter, r *http.Request) {
 	users := h.getProfileUserStore()
 	fullUser, err := users.GetUser(CandidateName(r))
 	if err != nil || fullUser == nil {
-		WriteError(w, http.StatusServiceUnavailable, ErrServiceUnavailable, "failed to load user")
+		WriteCasdoorError(w, http.StatusServiceUnavailable, "GetUser", err)
 		return
 	}
 	fullUser.Language = input.Language
 	if updated, err := users.UpdateUser(fullUser); err != nil || !updated {
-		WriteError(w, http.StatusBadGateway, ErrProfileUpdateFailed, "failed to update language")
+		WriteCasdoorError(w, http.StatusBadGateway, "UpdateUser", err)
 		return
 	}
 	WriteJSON(w, http.StatusOK, BaseRsp{Code: 0, Msg: "success"})
@@ -382,7 +372,7 @@ func (h *Handler) UploadUserAvatar(w http.ResponseWriter, r *http.Request) {
 	users := h.getProfileUserStore()
 	fullUser, err := users.GetUser(CandidateName(r))
 	if err != nil || fullUser == nil {
-		WriteError(w, http.StatusServiceUnavailable, ErrServiceUnavailable, "failed to load user")
+		WriteCasdoorError(w, http.StatusServiceUnavailable, "GetUser", err)
 		return
 	}
 	random := make([]byte, 12)
@@ -398,12 +388,12 @@ func (h *Handler) UploadUserAvatar(w http.ResponseWriter, r *http.Request) {
 	avatarURL, _, err := users.UploadResource(fullUser.Name, "avatar", "", path, data)
 	if err != nil || avatarURL == "" {
 		slog.Error("Failed to upload avatar", "error", err)
-		WriteError(w, http.StatusBadGateway, ErrProfileUpdateFailed, "failed to upload avatar")
+		WriteCasdoorError(w, http.StatusBadGateway, "UploadResource", err)
 		return
 	}
 	fullUser.Avatar = avatarURL
 	if updated, err := users.UpdateUser(fullUser); err != nil || !updated {
-		WriteError(w, http.StatusBadGateway, ErrProfileUpdateFailed, "failed to update avatar")
+		WriteCasdoorError(w, http.StatusBadGateway, "UpdateUser", err)
 		return
 	}
 	WriteJSON(w, http.StatusOK, map[string]string{"avatar": avatarURL})
@@ -426,7 +416,7 @@ func (h *Handler) UpdateUserPassword(w http.ResponseWriter, r *http.Request) {
 	fullUser, err := casdoorsdk.GetUser(name)
 	if err != nil {
 		slog.Error("Failed to get full user", "error", err)
-		WriteError(w, http.StatusInternalServerError, ErrInternal, "failed to get user info")
+		WriteCasdoorError(w, http.StatusInternalServerError, "GetUser", err)
 		return
 	}
 
@@ -435,7 +425,7 @@ func (h *Handler) UpdateUserPassword(w http.ResponseWriter, r *http.Request) {
 	_, err = casdoorsdk.SetPassword(owner, name, input.OldPassword, input.NewPassword)
 	if err != nil {
 		slog.Error("Failed to set password", "error", err)
-		WriteError(w, http.StatusBadRequest, ErrPasswordIncorrect, "current password is incorrect or the password change was rejected")
+		WriteCasdoorError(w, http.StatusBadRequest, "SetPassword", err)
 		return
 	}
 

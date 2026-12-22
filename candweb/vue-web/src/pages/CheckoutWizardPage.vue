@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ApiErrorCodes } from "@/lib/apiErrorCodes.generated"
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { toast } from "vue-sonner"
@@ -1739,10 +1740,7 @@ async function startSelectedQualificationApplications() {
         }),
       })
     } catch (error) {
-      const message = error instanceof ApiClientError
-        ? error.rawMessage || error.errorCode || ""
-        : error instanceof Error ? error.message : ""
-      if (message.includes("in-progress credential application") || message.includes("进行中") || message.includes("请先处理")) {
+      if (error instanceof ApiClientError && error.errorCode === ApiErrorCodes.GMALL_CREDENTIAL_ORDER_IN_PROGRESS) {
         await refreshQualificationApplications()
         await refreshActiveCredentialApplicationOrder()
         toast.info(t.value.checkoutWizard.qualificationUnderReview)

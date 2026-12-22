@@ -2,6 +2,7 @@ package handler
 
 import (
 	"bytes"
+	"candbff/apierrors"
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
@@ -93,7 +94,7 @@ func (h *Handler) emailApplicationID() (string, error) {
 	}
 	application, err := casdoorsdk.GetApplication(h.CasdoorAppName)
 	if err != nil {
-		return "", err
+		return "", apierrors.Wrap("casdoor", "GetApplication", err)
 	}
 	if application == nil || application.Owner == "" || application.Name == "" {
 		return "", errors.New("Casdoor application is unavailable")
@@ -130,13 +131,13 @@ func (h *Handler) callCasdoorEmailAPI(r *http.Request, path string, body io.Read
 	}
 	var result casdoorEmailResponse
 	if err := json.NewDecoder(io.LimitReader(response.Body, 8192)).Decode(&result); err != nil {
-		return err
+		return casdoorProtocolError{cause: err}
+	}
+	if result.Status == "error" && result.Msg != "" {
+		return casdoorEmailError{message: result.Msg}
 	}
 	if result.Status != "ok" {
-		if result.Msg == "" {
-			result.Msg = "Casdoor rejected the request"
-		}
-		return casdoorEmailError{message: result.Msg}
+		return casdoorProtocolError{cause: errors.New("invalid Casdoor email response status")}
 	}
 	return nil
 }
@@ -145,7 +146,12 @@ func (h *Handler) sendEmailVerificationCode(w http.ResponseWriter, r *http.Reque
 	applicationID, err := h.emailApplicationID()
 	if err != nil {
 		slog.Error("Failed to resolve Casdoor application", "error", err)
-		WriteError(w, http.StatusServiceUnavailable, ErrServiceUnavailable, "email verification is unavailable")
+		var upstream *apierrors.UpstreamError
+		if errors.As(err, &upstream) {
+			WriteCasdoorError(w, http.StatusBadGateway, "GetApplication", upstream.Cause)
+		} else {
+			WriteError(w, http.StatusServiceUnavailable, ErrServiceUnavailable, "email verification is unavailable")
+		}
 		return
 	}
 	form := url.Values{
@@ -157,13 +163,7 @@ func (h *Handler) sendEmailVerificationCode(w http.ResponseWriter, r *http.Reque
 	}
 	err = h.callCasdoorEmailAPI(r, "/api/send-verification-code", strings.NewReader(form.Encode()), "application/x-www-form-urlencoded")
 	if err != nil {
-		var rejected casdoorEmailError
-		if errors.As(err, &rejected) {
-			WriteError(w, http.StatusBadRequest, ErrPrecondition, rejected.message)
-			return
-		}
-		slog.Error("Failed to send Casdoor email verification code", "error", err)
-		WriteError(w, http.StatusBadGateway, ErrServiceUnavailable, "failed to send verification email")
+		WriteCasdoorError(w, http.StatusBadGateway, "SendVerificationCode", err)
 		return
 	}
 	WriteJSON(w, http.StatusOK, map[string]string{"email": dest})
@@ -172,7 +172,11 @@ func (h *Handler) sendEmailVerificationCode(w http.ResponseWriter, r *http.Reque
 // SendEmailChangeCode sends a Casdoor code to the currently registered address.
 func (h *Handler) SendEmailChangeCode(w http.ResponseWriter, r *http.Request) {
 	user, err := h.getProfileUserStore().GetUser(CandidateName(r))
-	if err != nil || user == nil || !validEmailAddress(user.Email) {
+	if err != nil {
+		WriteCasdoorError(w, http.StatusBadGateway, "GetUser", err)
+		return
+	}
+	if user == nil || !validEmailAddress(user.Email) {
 		WriteError(w, http.StatusServiceUnavailable, ErrServiceUnavailable, "current email is unavailable")
 		return
 	}
@@ -193,7 +197,11 @@ func (h *Handler) VerifyCurrentEmailChangeCode(w http.ResponseWriter, r *http.Re
 		return
 	}
 	user, err := h.getProfileUserStore().GetUser(CandidateName(r))
-	if err != nil || user == nil || !validEmailAddress(user.Email) {
+	if err != nil {
+		WriteCasdoorError(w, http.StatusBadGateway, "GetUser", err)
+		return
+	}
+	if user == nil || !validEmailAddress(user.Email) {
 		WriteError(w, http.StatusServiceUnavailable, ErrServiceUnavailable, "current email is unavailable")
 		return
 	}
@@ -208,13 +216,7 @@ func (h *Handler) VerifyCurrentEmailChangeCode(w http.ResponseWriter, r *http.Re
 		return
 	}
 	if err := h.callCasdoorEmailAPI(r, "/api/verify-code", bytes.NewReader(oldCode), "application/json"); err != nil {
-		var rejected casdoorEmailError
-		if errors.As(err, &rejected) {
-			WriteError(w, http.StatusBadRequest, ErrInvalidRequest, "current email verification code is incorrect or expired")
-			return
-		}
-		slog.Error("Failed to verify current email with Casdoor", "error", err)
-		WriteError(w, http.StatusBadGateway, ErrServiceUnavailable, "failed to verify current email")
+		WriteCasdoorError(w, http.StatusBadRequest, "VerifyCode", err)
 		return
 	}
 	proof, err := h.issueEmailChangeProof(r, user)
@@ -243,7 +245,11 @@ func (h *Handler) SendNewEmailChangeCode(w http.ResponseWriter, r *http.Request)
 	}
 	users := h.getProfileUserStore()
 	user, err := users.GetUser(CandidateName(r))
-	if err != nil || user == nil || !validEmailAddress(user.Email) {
+	if err != nil {
+		WriteCasdoorError(w, http.StatusBadGateway, "GetUser", err)
+		return
+	}
+	if user == nil || !validEmailAddress(user.Email) {
 		WriteError(w, http.StatusServiceUnavailable, ErrServiceUnavailable, "current email is unavailable")
 		return
 	}
@@ -257,12 +263,12 @@ func (h *Handler) SendNewEmailChangeCode(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if !valid {
-		WriteError(w, http.StatusBadRequest, ErrPrecondition, "current email verification is missing or expired")
+		WriteError(w, http.StatusBadRequest, "CURRENT_EMAIL_PROOF_EXPIRED", "current email verification is missing or expired")
 		return
 	}
 	existing, err := users.GetUserByEmail(newEmail)
 	if err != nil {
-		WriteError(w, http.StatusServiceUnavailable, ErrServiceUnavailable, "failed to check new email")
+		WriteCasdoorError(w, http.StatusServiceUnavailable, "GetUser", err)
 		return
 	}
 	if existing != nil {
@@ -288,7 +294,11 @@ func (h *Handler) ConfirmEmailChange(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user, err := h.getProfileUserStore().GetUser(CandidateName(r))
-	if err != nil || user == nil || !validEmailAddress(user.Email) {
+	if err != nil {
+		WriteCasdoorError(w, http.StatusBadGateway, "GetUser", err)
+		return
+	}
+	if user == nil || !validEmailAddress(user.Email) {
 		WriteError(w, http.StatusServiceUnavailable, ErrServiceUnavailable, "current email is unavailable")
 		return
 	}
@@ -302,12 +312,12 @@ func (h *Handler) ConfirmEmailChange(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !valid {
-		WriteError(w, http.StatusBadRequest, ErrPrecondition, "current email verification is missing or expired")
+		WriteError(w, http.StatusBadRequest, "CURRENT_EMAIL_PROOF_EXPIRED", "current email verification is missing or expired")
 		return
 	}
 	form := url.Values{"type": {"email"}, "dest": {newEmail}, "code": {input.NewCode}}
 	if err := h.callCasdoorEmailAPI(r, "/api/reset-email-or-phone", strings.NewReader(form.Encode()), "application/x-www-form-urlencoded"); err != nil {
-		h.writeEmailVerificationError(w, err, "failed to change email")
+		WriteCasdoorError(w, http.StatusBadRequest, "ResetEmailOrPhone", err)
 		return
 	}
 	slog.Info("Candidate email changed after Casdoor verification", "user", user.Name, "old_email", user.Email, "new_email", newEmail)
@@ -325,14 +335,4 @@ func sixDigitCode(code string) bool {
 		}
 	}
 	return true
-}
-
-func (h *Handler) writeEmailVerificationError(w http.ResponseWriter, err error, fallback string) {
-	var rejected casdoorEmailError
-	if errors.As(err, &rejected) {
-		WriteError(w, http.StatusBadRequest, ErrInvalidRequest, rejected.message)
-		return
-	}
-	slog.Error("Casdoor email verification request failed", "error", err)
-	WriteError(w, http.StatusBadGateway, ErrServiceUnavailable, fallback)
 }

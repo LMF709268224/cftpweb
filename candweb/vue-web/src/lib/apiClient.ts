@@ -19,21 +19,21 @@ let refreshPromise: Promise<boolean> | null = null
 let loginRedirectScheduled = false
 
 type ApiClientErrorMeta = {
-  errorCode?: string
-  rawMessage?: string
+  errorCode?: number | string
   status?: number
+  requestId?: string
 }
 
 export class ApiClientError extends Error {
-  errorCode?: string
-  rawMessage?: string
+  errorCode?: number | string
   status?: number
+  requestId?: string
 
   constructor(message: string, meta: ApiClientErrorMeta = {}) {
     super(message)
     this.name = "ApiClientError"
     this.errorCode = meta.errorCode
-    this.rawMessage = meta.rawMessage
+    this.requestId = meta.requestId
     this.status = meta.status
   }
 }
@@ -115,7 +115,7 @@ async function requestApi(endpoint: string, options: ApiClientOptions, allowRefr
   const controller = new AbortController()
   const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs)
   const showErrorToast = (message: string, id?: string) => {
-    if (!suppressErrorToast) toast.error(message, { id: id || `api-error:${message}` })
+    if (!suppressErrorToast) toast.error(message, { id: id || `api-error:${message}`, duration: 20_000, closeButton: true })
   }
 
   if (signal) {
@@ -153,10 +153,7 @@ async function requestApi(endpoint: string, options: ApiClientOptions, allowRefr
     if (allowRefresh && shouldAttemptRefresh(endpoint) && await refreshSession()) {
       return requestApi(endpoint, options, false)
     }
-
-    if (!suppressAuthRedirect) clearSessionAndRedirect(showErrorToast, currentLang)
-    telemetry.track("api_error", { url: endpoint, error_code: "UNAUTHORIZED", status: res.status })
-    throw new ApiClientError(getErrorMessage("UNAUTHORIZED", currentLang), { errorCode: "UNAUTHORIZED", status: res.status })
+    if (!suppressAuthRedirect) clearSessionAndRedirect(() => {}, currentLang)
   }
 
   let data: any
@@ -172,20 +169,30 @@ async function requestApi(endpoint: string, options: ApiClientOptions, allowRefr
     return res
   }
 
-  if (!res.ok || (data.code !== 200 && data.code !== 201)) {
-    const errorMsg = data.message
-      ? localizeApiErrorMessage(data.error_code, data.message, currentLang)
-      : getErrorMessage(data.error_code, currentLang)
-    showErrorToast(errorMsg)
+  if (!res.ok || !data || typeof data !== "object" || (data.code !== 200 && data.code !== 201)) {
+    const errorMsg = localizeApiErrorMessage(data?.error_code, data?.message, currentLang)
+    const errorCode = typeof data?.error_code === "number" && Number.isInteger(data.error_code) && data.error_code >= 1000
+      ? data.error_code : "INVALID_ERROR_RESPONSE"
+    const requestId = res.headers.get("X-Request-ID") || undefined
+    if (!suppressErrorToast) {
+      const label = currentLang === "zh" ? "错误编号" : "Error code"
+      const requestLabel = currentLang === "zh" ? "请求编号" : "Request ID"
+      toast.error(errorMsg, {
+        id: `api-error:${errorCode}:${errorMsg}`,
+        description: `${label}: ${errorCode}${requestId ? ` · ${requestLabel}: ${requestId}` : ""}`,
+        duration: 20_000,
+        closeButton: true,
+      })
+    }
     telemetry.track("api_error", {
       url: endpoint,
-      error_code: data.error_code,
-      message: typeof data.message === "string" ? data.message : undefined,
+      error_code: data?.error_code,
+      message: typeof data?.message === "string" ? data.message : undefined,
       status: res.status,
     })
     throw new ApiClientError(errorMsg, {
-      errorCode: data.error_code,
-      rawMessage: typeof data.message === "string" ? data.message : undefined,
+      errorCode,
+      requestId,
       status: res.status,
     })
   }

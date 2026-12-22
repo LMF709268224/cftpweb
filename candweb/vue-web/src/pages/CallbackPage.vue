@@ -57,7 +57,7 @@ onMounted(async () => {
     scheduleRedirect(redirectPath, 1000)
   } catch (err: any) {
     status.value = "error"
-    errorMsg.value = getErrorMessage(err instanceof ApiClientError ? err.errorCode || "AUTH_FAILED" : err?.message || "AUTH_FAILED", currentLang)
+    errorMsg.value = err instanceof ApiClientError ? err.message : getErrorMessage("AUTH_FAILED", currentLang)
     consumePostLoginRedirect()
     scheduleRedirect("/", 3000)
   }

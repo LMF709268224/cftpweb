@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ApiErrorCodes } from "@/lib/apiErrorCodes.generated"
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { toast } from "vue-sonner"
@@ -107,8 +108,17 @@ function resetOldEmailVerification(message = "") {
   emailProofExpiresAt.value = 0
 }
 
+function isVerificationCodeError(error: unknown) {
+  return error instanceof ApiClientError && [
+    ApiErrorCodes.CASDOOR_VERIFICATION_CODE_WRONG,
+    ApiErrorCodes.CASDOOR_VERIFICATION_CODE_EXPIRED,
+    ApiErrorCodes.CASDOOR_VERIFICATION_CODE_USED,
+    ApiErrorCodes.CASDOOR_VERIFICATION_CODE_MISSING,
+  ].some(code => code === error.errorCode)
+}
+
 function isEmailCodeRateLimited(error: unknown) {
-  return error instanceof ApiClientError && /one code in 60s|60\s*秒/i.test(error.rawMessage || "")
+  return error instanceof ApiClientError && error.errorCode === ApiErrorCodes.CASDOOR_EMAIL_RATE_LIMITED
 }
 
 onBeforeUnmount(() => {
@@ -648,7 +658,7 @@ async function verifyOldEmailCode() {
     emailChange.oldCode = ""
     startEmailCodeTimer()
   } catch (error) {
-    if (error instanceof ApiClientError && error.rawMessage === "current email verification code is incorrect or expired") {
+    if (isVerificationCodeError(error)) {
       emailChange.oldError = t.value.settings.oldEmailCodeInvalid
     } else {
       emailChange.oldError = error instanceof Error ? error.message : t.value.settings.oldEmailCodeInvalid
@@ -693,7 +703,7 @@ async function sendNewEmailCode() {
     startEmailCodeTimer()
     toast.success(t.value.settings.newEmailCodeSent)
   } catch (error) {
-    if (error instanceof ApiClientError && error.rawMessage === "current email verification is missing or expired") {
+    if (error instanceof ApiClientError && error.errorCode === ApiErrorCodes.CURRENT_EMAIL_PROOF_EXPIRED) {
       resetOldEmailVerification(t.value.settings.oldEmailCodeExpired)
     } else if (error instanceof ApiClientError && error.status === 409) {
       emailChange.emailError = t.value.settings.newEmailUnavailable
@@ -739,9 +749,9 @@ async function confirmEmailChange() {
     toast.success(t.value.settings.emailChanged)
     await router.replace("/")
   } catch (error) {
-    if (error instanceof ApiClientError && error.rawMessage === "current email verification is missing or expired") {
+    if (error instanceof ApiClientError && error.errorCode === ApiErrorCodes.CURRENT_EMAIL_PROOF_EXPIRED) {
       resetOldEmailVerification(t.value.settings.oldEmailCodeExpired)
-    } else if (error instanceof ApiClientError && /验证码|verification code/i.test(error.rawMessage || "")) {
+    } else if (isVerificationCodeError(error)) {
       emailChange.newError = t.value.settings.newEmailCodeInvalid
     } else {
       emailChange.newError = error instanceof Error ? error.message : t.value.settings.newEmailCodeInvalid

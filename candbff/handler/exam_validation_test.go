@@ -85,7 +85,11 @@ func TestExamHandlersRejectInvalidRequestsBeforeCallingServices(t *testing.T) {
 
 			test.handle(&Handler{}, recorder, request)
 
-			assertHandlerAPIError(t, recorder, http.StatusBadRequest, ErrInvalidRequest)
+			code := ErrInvalidRequest
+			if test.name == "signup profile is required" {
+				code = "PROFILE_GENDER_INVALID"
+			}
+			assertHandlerAPIError(t, recorder, http.StatusBadRequest, code)
 		})
 	}
 }

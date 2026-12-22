@@ -14,7 +14,7 @@ type OrganizationConfigRsp struct {
 func (h *Handler) GetOrganizationConfig(w http.ResponseWriter, r *http.Request) {
 	org, err := casdoorsdk.GetOrganization(h.CasdoorOrgName)
 	if err != nil {
-		WriteError(w, http.StatusInternalServerError, ErrInternal, "failed to get organization config")
+		WriteCasdoorError(w, http.StatusBadGateway, "GetOrganization", err)
 		return
 	}
 

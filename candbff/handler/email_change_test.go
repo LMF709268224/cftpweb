@@ -55,7 +55,7 @@ func TestEmailChangeUsesCasdoorCodesInOrder(t *testing.T) {
 				if r.Form.Get("code") != "111111" {
 					t.Errorf("first new code = %q", r.Form.Get("code"))
 				}
-				_, _ = w.Write([]byte(`{"status":"error","msg":"Wrong verification code!"}`))
+				_, _ = w.Write([]byte(`{"status":"error","msg":"Incorrect verification code."}`))
 				return
 			}
 			if r.Form.Get("code") != "654321" {
@@ -136,7 +136,7 @@ func TestEmailChangeRejectsOldCodeBeforeReset(t *testing.T) {
 	var resetCalled bool
 	casdoor := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/api/verify-code" {
-			_, _ = w.Write([]byte(`{"status":"error","msg":"Wrong verification code!"}`))
+			_, _ = w.Write([]byte(`{"status":"error","msg":"Incorrect verification code."}`))
 			return
 		}
 		resetCalled = true
@@ -148,7 +148,7 @@ func TestEmailChangeRejectsOldCodeBeforeReset(t *testing.T) {
 	req = req.WithContext(WithCandidate(req.Context(), "candidate-id", "old@example.com", "candidate", "candidate-token"))
 	response := httptest.NewRecorder()
 	h.VerifyCurrentEmailChangeCode(response, req)
-	if response.Code != http.StatusBadRequest || resetCalled || !strings.Contains(response.Body.String(), "current email verification code is incorrect or expired") {
+	if response.Code != http.StatusBadRequest || resetCalled || decodeAPIResponse(t, response).ErrorCode != "CASDOOR_VERIFICATION_CODE_WRONG" {
 		t.Fatalf("old code failure: status=%d, resetCalled=%v", response.Code, resetCalled)
 	}
 }
@@ -172,7 +172,7 @@ func TestEmailChangeRequiresCurrentEmailProof(t *testing.T) {
 		req = req.WithContext(WithCandidate(req.Context(), "candidate-id", "old@example.com", "candidate", "candidate-token"))
 		response := httptest.NewRecorder()
 		tc.call(response, req)
-		if response.Code != http.StatusBadRequest || !strings.Contains(response.Body.String(), "current email verification is missing or expired") {
+		if response.Code != http.StatusBadRequest || decodeAPIResponse(t, response).ErrorCode != "CURRENT_EMAIL_PROOF_EXPIRED" {
 			t.Errorf("%s without proof: %d %s", tc.path, response.Code, response.Body.String())
 		}
 	}

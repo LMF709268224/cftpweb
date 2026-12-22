@@ -4,6 +4,7 @@ import (
 	"github.com/afnandelfin620-star/cftptest/cftp/util"
 	"log/slog"
 
+	"candbff/apierrors"
 	"candbff/config"
 
 	gccpb "github.com/afnandelfin620-star/cftptest/cftp/gcc"
@@ -52,6 +53,7 @@ type GrpcClientPool struct {
 func dialGrpc(addr string, creds credentials.TransportCredentials, serviceName string) (*grpc.ClientConn, error) {
 	conn, err := grpc.NewClient(addr,
 		grpc.WithTransportCredentials(creds),
+		grpc.WithChainUnaryInterceptor(apierrors.UnaryInterceptor(serviceName)),
 		grpc.WithDefaultServiceConfig(util.BuildServiceConfigWithHealth("", serviceName)),
 	)
 	if err != nil {

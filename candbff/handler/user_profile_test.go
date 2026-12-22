@@ -18,8 +18,7 @@ type fakeProfileUserStore struct {
 	lookupPhone      string
 	phoneLookupCalls int
 	updateCalls      int
-	sentEmails       []string
-	sentContents     []string
+	updateError      error
 	avatarUploads    int
 }
 
@@ -39,18 +38,15 @@ func (store *fakeProfileUserStore) GetUserByPhone(phone string) (*casdoorsdk.Use
 
 func (store *fakeProfileUserStore) UpdateUser(*casdoorsdk.User) (bool, error) {
 	store.updateCalls++
+	if store.updateError != nil {
+		return false, store.updateError
+	}
 	return true, nil
 }
 
 func (store *fakeProfileUserStore) UploadResource(_, _, _, _ string, _ []byte) (string, string, error) {
 	store.avatarUploads++
 	return "https://example.com/avatar.png", "avatar.png", nil
-}
-
-func (store *fakeProfileUserStore) SendEmail(_, content, _ string, receivers ...string) error {
-	store.sentEmails = append(store.sentEmails, receivers...)
-	store.sentContents = append(store.sentContents, content)
-	return nil
 }
 
 func updateProfileRequest(body string) *http.Request {
@@ -72,7 +68,7 @@ func TestUpdateUserProfileRejectsPhoneUsedByAnotherAccount(t *testing.T) {
 	if recorder.Code != http.StatusConflict {
 		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body.String())
 	}
-	if !strings.Contains(recorder.Body.String(), `"error_code":"PHONE_ALREADY_IN_USE"`) {
+	if decodeAPIResponse(t, recorder).ErrorCode != ErrPhoneAlreadyInUse {
 		t.Fatalf("body = %s", recorder.Body.String())
 	}
 	if store.lookupPhone != "+6591234567" {

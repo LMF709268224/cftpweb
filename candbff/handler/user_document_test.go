@@ -114,16 +114,16 @@ func (store *rejectingIdentityStore) UpdateUser(*casdoorsdk.User) (bool, error) 
 
 func TestUpdateUserProfileIdentityDocumentCasdoorErrors(t *testing.T) {
 	for message, code := range map[string]ErrorCode{
-		"Please select a configured identity type":          ErrIdentityTypeInvalid,
-		"Identity type cannot be empty":                     ErrIdentityTypeRequired,
-		"Last 4 digits of ID must contain exactly 4 digits": ErrIDCardLast4Invalid,
-		"证件号码后四位不能为空":                                       ErrIDCardLast4Required,
+		"Please select a configured identity type":          "CASDOOR_IDENTITY_TYPE_INVALID",
+		"Identity type cannot be empty":                     "CASDOOR_IDENTITY_TYPE_REQUIRED",
+		"Last 4 digits of ID must contain exactly 4 digits": "CASDOOR_ID_LAST4_INVALID",
+		"证件号码后四位不能为空":                                       "CASDOOR_ID_LAST4_REQUIRED",
 	} {
 		t.Run(message, func(t *testing.T) {
 			store := &rejectingIdentityStore{fakeProfileUserStore: &fakeProfileUserStore{current: &casdoorsdk.User{}}, err: errors.New(message)}
 			response := httptest.NewRecorder()
 			(&Handler{profileUsers: store}).UpdateUserProfile(response, updateProfileRequest(`{"id_card_type":"passport"}`))
-			if response.Code != http.StatusBadRequest || !strings.Contains(response.Body.String(), string(code)) {
+			if response.Code != http.StatusBadRequest || decodeAPIResponse(t, response).ErrorCode != code {
 				t.Fatalf("Casdoor rejection lost: %d %s", response.Code, response.Body.String())
 			}
 		})

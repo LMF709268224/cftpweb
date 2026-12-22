@@ -95,7 +95,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 	token, err := casdoorsdk.GetOAuthToken(input.Code, input.State)
 	if err != nil {
 		slog.Warn("Failed to exchange OAuth token", "error", err)
-		WriteError(w, http.StatusUnauthorized, ErrAuthFailed, "authentication failed")
+		WriteCasdoorError(w, http.StatusUnauthorized, "GetOAuthToken", err)
 		return
 	}
 
@@ -127,7 +127,7 @@ func (h *Handler) RefreshToken(w http.ResponseWriter, r *http.Request) {
 	token, err := casdoorsdk.RefreshOAuthToken(refreshToken)
 	if err != nil {
 		slog.Warn("Failed to refresh OAuth token", "error", err)
-		WriteError(w, http.StatusUnauthorized, ErrAuthFailed, "authentication refresh failed")
+		WriteCasdoorError(w, http.StatusUnauthorized, "RefreshOAuthToken", err)
 		return
 	}
 
@@ -156,7 +156,7 @@ func (h *Handler) handleTokenExchange(w http.ResponseWriter, r *http.Request, to
 
 	if _, err = h.resolveCandidateUlid(r, claims.User.Id); err != nil {
 		slog.Error("Failed to resolve user ULID", "error", err)
-		WriteError(w, http.StatusInternalServerError, ErrInternal, "internal error")
+		WriteDependencyError(w, http.StatusInternalServerError, err)
 		return
 	}
 

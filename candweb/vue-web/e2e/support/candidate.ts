@@ -3,7 +3,7 @@ import type { Page, Route } from "@playwright/test"
 export type ApiMockResponse = {
     status?: number
     code?: number
-    errorCode?: string
+    errorCode?: number | string
     message?: string
     data?: unknown
 }

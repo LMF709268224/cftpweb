@@ -1,0 +1,24 @@
+{
+  "sdk": {
+    "GetUser": "GetUser",
+    "GetUserByEmail": "GetUser",
+    "GetUserByPhone": "GetUser",
+    "UploadResource": "UploadResource",
+    "SetPassword": "SetPassword",
+    "GetOrganization": "GetOrganization",
+    "GetApplication": "GetApplication",
+    "GetOAuthToken": "GetOAuthToken",
+    "RefreshOAuthToken": "GetOAuthToken",
+    "InitConfig": "local",
+    "ParseJwtToken": "local",
+    "GetSigninUrl": "local",
+    "GetUrl": "transport",
+    "DoPostBytesRaw": "transport"
+  },
+  "paths": {
+    "/api/send-verification-code": "SendVerificationCode",
+    "/api/verify-code": "VerifyCode",
+    "/api/reset-email-or-phone": "ResetEmailOrPhone",
+    "update-user": "UpdateUser"
+  }
+}

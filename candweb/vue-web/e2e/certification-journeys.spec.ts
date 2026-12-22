@@ -2508,7 +2508,7 @@ test("阶段付款因免考资料未完成被阻止时显示明确原因", async
     const stageInstanceID = "stage-instance-exemption-application-pending"
     const unitID = "unit-exemption-application-pending"
     const courseName = "L1A Finance"
-    const expectedMessage = `“${courseName}”已创建免考申请，但资料尚未提交，目前不能继续付款。请前往资格认证申请上传并提交资料。`
+    const expectedMessage = "免考申请还缺少材料，请先在资格认证申请页面上传材料，并等待审核结果后再购买。"
 
     const runtime = {
         instance: { pipeline_ulid: pipelineInstanceID },
@@ -2548,8 +2548,8 @@ test("阶段付款因免考资料未完成被阻止时显示明确原因", async
         if (pathname === `/api/mall/pipelines/${pipelineID}/stages/${stageID}/purchase` && method === "POST") {
             return {
                 status: 409,
-                errorCode: "PRECONDITION_FAILED",
-                message: `exemption review permission is active for course unit "${courseName}", but required documents have not been uploaded yet; please upload your documents in Credential Center and wait for the review result before purchase`,
+                errorCode: 30133,
+                message: expectedMessage,
             }
         }
         return undefined
@@ -2651,19 +2651,16 @@ test("阶段免考弹窗直接显示待提交资料和等待审核状态", async
     await expect(page).toHaveURL(new RegExp(`/credentials\\?qual_ulids=${pendingUploadQualificationID}$`))
 })
 
-test("免考资料审核中的微服务错误显示明确原因", () => {
-    const backendMessage = 'you have an in-progress exemption application for course unit "L1A Finance"; to protect you from unnecessary charges, please wait patiently for the review result before purchasing'
-    expect(localizeApiErrorMessage("PRECONDITION_FAILED", backendMessage, "zh")).toBe(
-        '“L1A Finance”的免考资料已提交，正在等待管理员审核，目前不能继续付款。请前往资格认证申请查看审核状态。',
-    )
+test("服务返回的数字码和中英文提示直接展示", () => {
+    const zh = "免考申请正在处理中，请等待审核结果后再购买，避免多付费用。"
+    const en = "This phone number is already in use. Please use another number."
+    expect(localizeApiErrorMessage(30133, zh, "zh")).toBe(zh)
+    expect(localizeApiErrorMessage(1106, en, "en")).toBe(en)
 })
 
-test("手机号冲突的通用 HTTP 消息按当前语言显示业务错误", () => {
+test("旧字符串错误码不再被当成有效接口契约", () => {
     expect(localizeApiErrorMessage("PHONE_ALREADY_IN_USE", "Conflict", "zh")).toBe(
-        "该手机号已被其他账号使用，请更换手机号后重试。",
-    )
-    expect(localizeApiErrorMessage("PHONE_ALREADY_IN_USE", "Conflict", "en")).toBe(
-        "This phone number is already in use by another account. Please use a different number.",
+        "服务器返回了无效的错误信息，请联系支持人员。",
     )
 })
 
@@ -2941,8 +2938,8 @@ test("购买流程从只读个人资料继续且不回写资料", async ({ page 
             profileUpdates += 1
             return {
                 status: 409,
-                errorCode: "PHONE_ALREADY_IN_USE",
-                message: "phone number is already in use",
+                errorCode: 1106,
+                message: "该手机号已被使用，请更换手机号。",
             }
         }
         return undefined

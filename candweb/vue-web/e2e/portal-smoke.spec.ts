@@ -383,7 +383,7 @@ test("登录后认证目录和会员购买入口分开，购买状态保持可�
       };
     }
     if (pathname === "/api/mall/bundles/candidate-certification-failed") {
-      return { status: 500, errorCode: "ELIGIBILITY_CHECK_FAILED" };
+      return { status: 500, errorCode: 40000, message: "认证配置服务返回了尚未登记的错误。请联系支持人员并提供错误编号和请求编号。" };
     }
     if (pathname !== "/api/mall/bundles") return undefined;
     return {

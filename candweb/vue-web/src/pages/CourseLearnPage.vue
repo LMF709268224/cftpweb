@@ -1185,31 +1185,7 @@ async function refreshProgress(showToast = false) {
 }
 
 function quizStartErrorMessage(error: unknown) {
-  if (!(error instanceof ApiClientError)) return t.value.learning.quizStartFailed
-
-  const errorCode = String(error.errorCode || "").trim().toUpperCase()
-  const status = Number(error.status || 0)
-
-  if (errorCode === "PRECONDITION_FAILED" || status === 409) {
-    return t.value.learning.quizStartPrerequisiteRequired
-  }
-  if (errorCode === "FORBIDDEN" || status === 403) {
-    return t.value.learning.quizStartForbidden
-  }
-  if (errorCode === "NOT_FOUND" || status === 404) {
-    return t.value.learning.quizStartNotFound
-  }
-  if (errorCode === "INVALID_ARGUMENT" || status === 400 || status === 422) {
-    return t.value.learning.quizStartInvalid
-  }
-  if (
-    ["NETWORK_ERROR", "REQUEST_TIMEOUT", "SERVICE_UNAVAILABLE"].includes(errorCode)
-    || status === 429
-    || status >= 500
-  ) {
-    return t.value.learning.quizStartUnavailable
-  }
-  return t.value.learning.quizStartFailed
+  return error instanceof ApiClientError ? error.message : t.value.learning.quizStartFailed
 }
 
 async function startQuiz(quizId: string) {
@@ -1246,7 +1222,7 @@ async function startQuiz(quizId: string) {
       toast.error(t.value.learning.quizStartNavigationFailed)
     }
   } catch (error) {
-    toast.error(quizStartErrorMessage(error))
+    toast.error(quizStartErrorMessage(error), { duration: 20_000, closeButton: true })
   } finally {
     startingQuizId.value = ""
   }

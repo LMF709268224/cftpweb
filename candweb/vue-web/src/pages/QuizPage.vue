@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ApiErrorCodes } from "@/lib/apiErrorCodes.generated"
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router"
 import { toast } from "vue-sonner"
@@ -153,10 +154,7 @@ function clearQuizDraft() {
 
 function isCompletedAttemptDraftError(error: unknown) {
   if (!(error instanceof ApiClientError) || error.status !== 409) return false
-  const errorCode = String(error.errorCode || "").trim().toUpperCase()
-  const rawMessage = String(error.rawMessage || "").trim()
-  return ["PRECONDITION_FAILED", "FAILED_PRECONDITION"].includes(errorCode)
-    && /status:\s*["']?completed["']?/i.test(rawMessage)
+  return error.errorCode === ApiErrorCodes.GLMS_QUIZ_COMPLETED
 }
 
 function handleQuizDraftSyncError(error: unknown) {
@@ -337,11 +335,13 @@ async function submitQuiz() {
     clearQuizDraft()
     toast.success(t.value.learning?.quizSubmittedDesc || t.value.common.success)
   } catch (err: any) {
-    if (err?.error_code === "FAILED_PRECONDITION" || err?.status === 412 || err?.status === 400) {
+    if (err instanceof ApiClientError && [ApiErrorCodes.GLMS_QUIZ_EXPIRED, ApiErrorCodes.GLMS_QUIZ_EXPIRED_RESTART, ApiErrorCodes.GLMS_QUIZ_TIME_LIMIT, ApiErrorCodes.GLMS_QUIZ_COMPLETED].some(code => code === err.errorCode)) {
       toast.info(t.value.learning.quizTimeEndedLoadingResults)
-      await loadAttemptDetail()
-      if (detailedAnswers.value.length > 0) {
-         result.value = { score: 0, max_score: 0 } 
+      const detail = await loadAttemptDetail()
+      if (detail?.status === "completed" && typeof detail.score === "number" && typeof detail.max_score === "number" && [1, 2].includes(detail.pass_status)) {
+        result.value = detail
+      } else {
+        toast.error(t.value.learning.quizDetailLoadFailed, { duration: 20_000, closeButton: true })
       }
     } else {
       throw err
@@ -359,6 +359,7 @@ async function loadAttemptDetail() {
       detailedAnswers.value = JSON.parse(res.answers_json) || []
       showDetail.value = true
     }
+    return res
   } catch (err) {
     toast.error(t.value.learning?.quizDetailLoadFailed || t.value.common.error)
   }

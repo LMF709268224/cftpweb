@@ -89,6 +89,9 @@ jobs:
       - name: Run Go regression tests
         run: go test ./...
 
+      - name: Check generated candidate error codes
+        run: go run ./tools/errorcatalog -check
+
       - name: Enforce handler and router coverage floor
         shell: bash
         run: |

@@ -1,11 +1,41 @@
 package handler
 
 import (
+	"candbff/apierrors"
+	"encoding/json"
 	"fmt"
 )
 
-// ErrorCode 业务错误码，推荐使用字符串形式，更易读
+// ErrorCode keeps readable internal keys; the HTTP wire contract uses registry numbers.
 type ErrorCode string
+
+func (c ErrorCode) MarshalJSON() ([]byte, error) {
+	if c == "OK" {
+		return json.Marshal("OK")
+	}
+	e, ok := apierrors.Lookup(string(c))
+	if !ok {
+		return nil, fmt.Errorf("unregistered error key: %s", c)
+	}
+	return json.Marshal(e.Code)
+}
+
+func (c *ErrorCode) UnmarshalJSON(data []byte) error {
+	if string(data) == `"OK"` {
+		*c = "OK"
+		return nil
+	}
+	var number int
+	if err := json.Unmarshal(data, &number); err != nil {
+		return err
+	}
+	e, ok := apierrors.LookupCode(number)
+	if !ok {
+		return fmt.Errorf("unregistered error number: %d", number)
+	}
+	*c = ErrorCode(e.Key)
+	return nil
+}
 
 const (
 	// 通用错误
