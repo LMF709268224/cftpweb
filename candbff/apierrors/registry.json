@@ -10129,7 +10129,7 @@
       "UpdateUser"
     ],
     "status": "error",
-    "template": "Last 4 digits of ID cannot be empty",
+    "template": "Last 4 characters of ID cannot be empty",
     "aliases": [
       "证件号码后四位不能为空"
     ],
@@ -10147,9 +10147,9 @@
       "UpdateUser"
     ],
     "status": "error",
-    "template": "Last 4 digits of ID must contain exactly 4 digits",
+    "template": "Last 4 characters of ID must contain exactly 4 letters or digits",
     "aliases": [
-      "证件号码后四位必须为 4 位数字"
+      "证件号码后四位必须为 4 位英文字母或数字"
     ],
     "evidence": [
       "casdoor/object/signup_identity.go:57 (checkIdCardLast4)",

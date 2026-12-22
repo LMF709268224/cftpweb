@@ -843,7 +843,7 @@ async function confirmEmailChange() {
             <div class="space-y-2">
               <label for="settings-id-card-last4" class="text-sm font-medium">{{ t.identityDocument.last4 }}</label>
               <input id="settings-id-card-last4" v-model="profile.idCardLast4" data-testid="settings-id-card-last4" class="input"
-                type="text" inputmode="numeric" maxlength="4" autocomplete="off" aria-describedby="settings-id-card-last4-hint"
+                type="text" inputmode="text" maxlength="4" autocomplete="off" aria-describedby="settings-id-card-last4-hint"
                 :disabled="profile.idCardLast4 === undefined || isProfileLoading" />
               <p id="settings-id-card-last4-hint" class="text-xs text-muted-foreground">{{ t.identityDocument.last4Hint }}</p>
               <p v-if="profile.idCardLast4 === undefined" role="status" class="text-xs text-amber-800">{{ t.identityDocument.unavailable }}</p>
