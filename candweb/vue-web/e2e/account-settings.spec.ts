@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { apiErrorResponse, ApiErrorCodes } from "./support/api-errors"
 import { candidateUser, installCandidateApiMocks, seedAuthenticatedCandidate } from "./support/candidate"
 
 test("profile keeps identity fields read-only and saves the preferred language", async ({ page }) => {
@@ -186,7 +187,7 @@ test("email change verifies the current address first and allows retrying a wron
       emailRequests.push({ path: pathname, body })
       oldAttempts += 1
       return oldAttempts === 1
-        ? { status: 400, errorCode: 120168, message: "验证码错误!" }
+        ? apiErrorResponse(400, ApiErrorCodes.CASDOOR_VERIFICATION_CODE_WRONG)
         : { data: { proof: "signed-old-email-proof", expires_in: 600 } }
     }
     if (pathname === "/api/user/email/send-new-code" && method === "POST") {
@@ -197,7 +198,7 @@ test("email change verifies the current address first and allows retrying a wron
       emailRequests.push({ path: pathname, body })
       newAttempts += 1
       return newAttempts === 1
-        ? { status: 400, errorCode: 120169, message: "验证码已过期，请重新获取。" }
+        ? apiErrorResponse(400, ApiErrorCodes.CASDOOR_VERIFICATION_CODE_EXPIRED)
         : { data: { status: "updated" } }
     }
     return undefined

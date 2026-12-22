@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
+import { apiErrorMessage, apiErrorResponse, ApiErrorCodes } from "./support/api-errors"
 import {
     candidateUser,
     installCandidateApiMocks,
@@ -2508,7 +2509,7 @@ test("阶段付款因免考资料未完成被阻止时显示明确原因", async
     const stageInstanceID = "stage-instance-exemption-application-pending"
     const unitID = "unit-exemption-application-pending"
     const courseName = "L1A Finance"
-    const expectedMessage = "免考申请还缺少材料，请先在资格认证申请页面上传材料，并等待审核结果后再购买。"
+    const expectedMessage = apiErrorMessage(ApiErrorCodes.GMALL_30133)
 
     const runtime = {
         instance: { pipeline_ulid: pipelineInstanceID },
@@ -2546,11 +2547,7 @@ test("阶段付款因免考资料未完成被阻止时显示明确原因", async
         if (pathname === `/api/mall/pipelines/${pipelineID}/runtime`) return { data: runtime }
         if (pathname === "/api/credentials/qualifications") return { data: { qualifications: [] } }
         if (pathname === `/api/mall/pipelines/${pipelineID}/stages/${stageID}/purchase` && method === "POST") {
-            return {
-                status: 409,
-                errorCode: 30133,
-                message: expectedMessage,
-            }
+            return apiErrorResponse(409, ApiErrorCodes.GMALL_30133)
         }
         return undefined
     })
@@ -2652,10 +2649,10 @@ test("阶段免考弹窗直接显示待提交资料和等待审核状态", async
 })
 
 test("服务返回的数字码和中英文提示直接展示", () => {
-    const zh = "免考申请正在处理中，请等待审核结果后再购买，避免多付费用。"
-    const en = "This phone number is already in use. Please use another number."
-    expect(localizeApiErrorMessage(30133, zh, "zh")).toBe(zh)
-    expect(localizeApiErrorMessage(1106, en, "en")).toBe(en)
+    const zh = apiErrorMessage(ApiErrorCodes.GMALL_30133, "zh")
+    const en = apiErrorMessage(ApiErrorCodes.PHONE_ALREADY_IN_USE, "en")
+    expect(localizeApiErrorMessage(ApiErrorCodes.GMALL_30133, zh, "zh")).toBe(zh)
+    expect(localizeApiErrorMessage(ApiErrorCodes.PHONE_ALREADY_IN_USE, en, "en")).toBe(en)
 })
 
 test("旧字符串错误码不再被当成有效接口契约", () => {
@@ -2936,11 +2933,7 @@ test("购买流程从只读个人资料继续且不回写资料", async ({ page 
         if (pathname === "/api/user/me") return { data: { ...candidateUser, id_card_type: "passport", id_card_last4: idCardLast4 } }
         if (pathname === "/api/user/profile" && method === "PUT") {
             profileUpdates += 1
-            return {
-                status: 409,
-                errorCode: 1106,
-                message: "该手机号已被使用，请更换手机号。",
-            }
+            return apiErrorResponse(409, ApiErrorCodes.PHONE_ALREADY_IN_USE)
         }
         return undefined
     })

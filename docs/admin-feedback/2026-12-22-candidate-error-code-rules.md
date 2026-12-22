@@ -81,7 +81,7 @@ BFF 在调用边界记录来源和操作名，错误进入统一处理时保留�
 
 ## 5. 唯一错误码注册表
 
-由 CandBFF 的 `apierrors/registry.json` 维护唯一文案注册表，当前包含 824 个编号（含 BFF 本地错误、上游模板和各服务的未识别/超时/不可用错误）。实际字段为：
+由 CandBFF 的 `apierrors/registry.json` 维护错误码和映射规则，当前包含 824 个编号（含 BFF 本地错误、上游模板和各服务的未识别/超时/不可用错误）。中文、英文用户文案分别集中维护在 `apierrors/messages/zh.json` 和 `apierrors/messages/en.json`，用数字错误码作为 JSON 键。注册表不重复存放展示文案，实际字段为：
 
 | 字段 | 含义 |
 | --- | --- |
@@ -91,18 +91,17 @@ BFF 在调用边界记录来源和操作名，错误进入统一处理时保留�
 | methods | 适用 RPC/HTTP 操作；本地模板用 BFF 原始符号码限定 |
 | status | 上游 gRPC 分类，或 Casdoor 的 error / oauth；不是 HTTP 状态 |
 | template / aliases | 已核对错误模板及其他语言的实际返回文案；OAuth 模板为原生字符串错误码 |
-| zh / en | 经核对的中文、英文用户文案 |
 | evidence | 上游源码文件、函数及位置；核对版本见本文开头 |
 
 本轮公开文案全部为固定文本，不插入上游动态参数。HTTP 状态仍由统一响应处理器按 gRPC 分类或原端点语义设置，不能把 HTTP 状态加上来源基数。当前没有停用编号；以后停用时保留原编号和含义，单独登记停用记录，禁止重新分配。
 
-中文和英文都必须提供。缺少翻译或来源证据时，登记待完善，不能用另一语言顶替或标记为已完成。
+中文和英文都必须提供。两个文案文件必须与注册表的编号集合完全一致；缺失、多余、空白或包含无效替换字符的文案会使 BFF 初始化及测试失败。缺少翻译或来源证据时，登记待完善，不能用另一语言顶替或标记为已完成。
 
 ## 6. 对 CandWeb 的响应约定
 
 正常失败响应保留 HTTP 状态，JSON 中保持 `code` 为 HTTP 状态，并将 `error_code` 迁移为数字业务码。
 
-CandBFF 根据请求的 `Accept-Language` 返回已经本地化的 `message`，响应头包含 `Content-Language` 和 `X-Request-ID`；中英文文案只在 BFF 注册表维护一份。CandWeb 用业务码进行逻辑判断，直接展示返回的用户文案，不再解析上游英文字符串。
+CandBFF 根据请求的 `Accept-Language` 返回已经本地化的 `message`，响应头包含 `Content-Language` 和 `X-Request-ID`；中英文文案只在 BFF 的两个语言文件维护。CandWeb 用业务码进行逻辑判断，直接展示返回的用户文案，不再解析上游英文字符串。
 
 - 不把“统一错误码”实现成仅返回一个数字而没有可展示信息。
 - 成功响应不因本次错误迁移而改动。
@@ -136,10 +135,13 @@ CandBFF 根据请求的 `Accept-Language` 返回已经本地化的 `message`，�
 
 ### 8.1 维护位置与检查命令
 
-- `candbff/apierrors/registry.json`：固定编号、双语文案、来源和模板。
+- `candbff/apierrors/registry.json`：固定编号、来源和上游匹配模板。
+- `candbff/apierrors/messages/zh.json`：全部数字错误码对应的中文文案。
+- `candbff/apierrors/messages/en.json`：全部数字错误码对应的英文文案。
 - `candbff/apierrors/calls.json`、`casdoor_calls.json`：直接调用清单，以及 SDK 方法到真实 HTTP 操作的对应关系。
 - `docs/admin-feedback/candidate-error-inventory.json`：静态盘点快照；同一模板可出现在多个操作/函数中，不能直接等同于正式错误码。
 - `candweb/vue-web/src/lib/apiErrorCodes.generated.ts`：从注册表生成的数字常量，不维护第二份文案。
+- `candweb/vue-web/e2e/support/api-errors.ts`：测试直接引用 BFF 的两个文案文件，测试模拟响应不再手写正式业务文案。断网、客户端超时、错误响应格式异常等浏览器自身错误仍集中在前端 `src/lib/locales/zh.ts`、`en.ts` 的 `apiErrors` 中。
 
 在 `candbff` 目录执行：
 

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { apiErrorMessage, apiErrorResponse, ApiErrorCodes } from "./support/api-errors"
 import {
   candidateUser,
   installCandidateApiMocks,
@@ -63,7 +64,7 @@ test("遥测不会发送页面或 API 地址中的查询参数和 hash", async (
 
   await installCandidateApiMocks(page, ({ pathname, body }) => {
     if (pathname === "/api/e2e-telemetry-error") {
-      return { status: 500, code: 500, errorCode: 1000, message: "expected telemetry test error" }
+      return apiErrorResponse(500, ApiErrorCodes.INTERNAL_ERROR)
     }
     if (pathname === "/api/public/telemetry") {
       const batch = body as { events?: typeof telemetryEvents } | undefined
@@ -107,7 +108,7 @@ test("access token 过期时只刷新一次并继续停留在当前页面", asyn
     if (pathname === "/api/user/me") {
       userRequests += 1
       if (userRequests === 1) {
-        return { status: 401, code: 401, errorCode: 1102, message: "登录已过期，请重新登录。" }
+        return apiErrorResponse(401, ApiErrorCodes.TOKEN_EXPIRED)
       }
       return { data: candidateUser }
     }
@@ -124,14 +125,14 @@ test("access token 过期时只刷新一次并继续停留在当前页面", asyn
   await expect.poll(() => userRequests).toBeGreaterThanOrEqual(2)
   await expect.poll(() => refreshRequests).toBe(1)
   await expect.poll(() => page.evaluate(() => localStorage.getItem("is_authenticated"))).toBe("true")
-  await expect(page.getByText("登录已过期，请重新登录")).toHaveCount(0)
+  await expect(page.getByText(apiErrorMessage(ApiErrorCodes.TOKEN_EXPIRED))).toHaveCount(0)
 })
 
 test("refresh token 也失效时清理本地会话并提示重新登录", async ({ page }) => {
   await seedAuthenticatedCandidate(page)
   await installCandidateApiMocks(page, ({ pathname }) => {
     if (pathname === "/api/user/me" || pathname === "/api/auth/refresh") {
-      return { status: 401, code: 401, errorCode: 1102, message: "登录已过期，请重新登录。" }
+      return apiErrorResponse(401, ApiErrorCodes.TOKEN_EXPIRED)
     }
     if (pathname === "/api/auth/login-url") {
       return { data: { url: "http://127.0.0.1:4173/e2e-login-target" } }
@@ -141,7 +142,7 @@ test("refresh token 也失效时清理本地会话并提示重新登录", async 
 
   await page.goto("/settings", { waitUntil: "domcontentloaded" })
 
-  await expect(page.getByText("登录已过期，请重新登录")).toBeVisible()
+  await expect(page.getByText(apiErrorMessage(ApiErrorCodes.TOKEN_EXPIRED))).toBeVisible()
   await expect.poll(() => page.evaluate(() => localStorage.getItem("is_authenticated"))).toBeNull()
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem("post_login_redirect"))).toBe("/settings")
 })

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { apiErrorResponse, ApiErrorCodes } from "./support/api-errors";
 import {
   candidateUser,
   installCandidateApiMocks,
@@ -383,7 +384,7 @@ test("登录后认证目录和会员购买入口分开，购买状态保持可�
       };
     }
     if (pathname === "/api/mall/bundles/candidate-certification-failed") {
-      return { status: 500, errorCode: 40000, message: "认证配置服务返回了尚未登记的错误。请联系支持人员并提供错误编号和请求编号。" };
+      return apiErrorResponse(500, ApiErrorCodes.GCC_UNMAPPED);
     }
     if (pathname !== "/api/mall/bundles") return undefined;
     return {

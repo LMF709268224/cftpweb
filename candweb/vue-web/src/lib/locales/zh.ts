@@ -47,6 +47,7 @@ export const zh = {
         pageSizeValue: "{{value}}条/页",
     },
     apiErrors: {
+        INVALID_ERROR_RESPONSE: "服务器返回了无效的错误信息，请联系支持人员。",
         INVALID_REQUEST: "请求参数错误",
         UNAUTHORIZED: "登录已过期，请重新登录",
         AUTH_FAILED: "认证失败，请重新登录",

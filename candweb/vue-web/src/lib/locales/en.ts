@@ -49,6 +49,7 @@ export const en: AppTranslations = {
         pageSizeValue: "{{value}}/page",
     },
     apiErrors: {
+        INVALID_ERROR_RESPONSE: "The server returned an invalid error response. Please contact support.",
         INVALID_REQUEST: "Invalid request parameters.",
         UNAUTHORIZED: "Session expired, please login again.",
         AUTH_FAILED: "Authentication failed. Please log in again.",

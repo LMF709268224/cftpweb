@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
+import { apiErrorMessage, apiErrorResponse, ApiErrorCodes } from "./support/api-errors"
 import { candidateUser, installCandidateApiMocks, seedAuthenticatedCandidate } from "./support/candidate"
 
 test.beforeEach(async ({ page }) => {
@@ -113,7 +114,7 @@ test("identity form keeps edits and displays Casdoor application validation erro
     if (pathname === "/api/user/me") return { data: { ...candidateUser, id_card_type: "passport", id_card_last4: "0123" } }
     if (pathname === "/api/user/profile" && method === "PUT") {
       writes.push(body)
-      return { status: 400, errorCode: 120113, message: "证件号码后四位不能为空。" }
+      return apiErrorResponse(400, ApiErrorCodes.CASDOOR_ID_LAST4_REQUIRED)
     }
     return undefined
   })
@@ -122,7 +123,7 @@ test("identity form keeps edits and displays Casdoor application validation erro
   await expect(last4).toHaveValue("0123")
   await last4.fill("")
   await page.locator("form.settings-form").first().getByRole("button", { name: "保存更改" }).click()
-  await expect(page.getByText("证件号码后四位不能为空。", { exact: true })).toBeVisible()
+  await expect(page.getByText(apiErrorMessage(ApiErrorCodes.CASDOOR_ID_LAST4_REQUIRED), { exact: true })).toBeVisible()
   expect(writes[0]).toMatchObject({ id_card_last4: "" })
   await expect(last4).toHaveValue("")
   await expect(page.getByText("个人资料修改成功", { exact: true })).toHaveCount(0)

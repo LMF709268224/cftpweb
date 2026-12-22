@@ -19,15 +19,34 @@ func TestRegistryRangesAndTranslations(t *testing.T) {
 		if !ok || e.Code < base || e.Code >= base+10000 {
 			t.Errorf("out-of-range error: %+v", e)
 		}
-		if e.ZH == "" || e.EN == "" || strings.ContainsRune(e.ZH, '\uFFFD') || strings.ContainsRune(e.EN, '\uFFFD') {
+		if e.Message("zh") == "" || e.Message("en") == "" || strings.ContainsRune(e.Message("zh"), '\uFFFD') || strings.ContainsRune(e.Message("en"), '\uFFFD') {
 			t.Errorf("invalid translations: %s", e.Key)
 		}
-		if strings.Contains(e.ZH, "%s") || strings.Contains(e.EN, "%s") {
+		if strings.Contains(e.Message("zh"), "%s") || strings.Contains(e.Message("en"), "%s") {
 			t.Errorf("unexpanded public message: %s", e.Key)
 		}
 		if e.Template != "" && len(e.Methods) == 0 {
 			t.Errorf("unscoped template: %s", e.Key)
 		}
+	}
+}
+
+func TestMessageCatalogRejectsMissingExtraOrInvalidTranslations(t *testing.T) {
+	entries := []Entry{{Code: 1000}, {Code: 1001}}
+	for _, data := range []string{
+		`{"1000":"first"}`,
+		`{"1000":"first","1002":"wrong code"}`,
+		`{"1000":"first","1001":"second","1002":"extra"}`,
+		`{"1000":"first","1001":" "}`,
+		`{"1000":"first","1001":"\uFFFD"}`,
+	} {
+		if _, err := loadMessages([]byte(data), entries); err == nil {
+			t.Errorf("accepted invalid catalog: %s", data)
+		}
+	}
+	messages, err := loadMessages([]byte(`{"1000":"第一条","1001":"第二条"}`), entries)
+	if err != nil || messages[1001] != "第二条" {
+		t.Fatalf("valid catalog rejected: %v", err)
 	}
 }
 

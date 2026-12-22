@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { apiErrorMessage, apiErrorResponse, ApiErrorCodes } from "./support/api-errors"
 import { candidateUser, installCandidateApiMocks, seedAuthenticatedCandidate } from "./support/candidate"
 
 for (const language of ["zh", "en"] as const) {
@@ -6,13 +7,12 @@ for (const language of ["zh", "en"] as const) {
     test(`profile errors preserve ${knownCode ? "mapped code" : "unmapped service error"} in ${language} for 20 seconds`, async ({ page }) => {
       await seedAuthenticatedCandidate(page)
       await page.clock.install()
-      const reason = knownCode
-        ? (language === "zh" ? "证件号码后四位不能为空。" : "Last 4 digits of ID cannot be empty.")
-        : (language === "zh" ? "身份管理服务返回了尚未登记的错误。请联系支持人员并提供错误编号和请求编号。" : "Identity service returned an unrecognized error. Please contact support with the error code and request ID.")
+      const code = knownCode ? ApiErrorCodes.CASDOOR_ID_LAST4_REQUIRED : ApiErrorCodes.CASDOOR_UNMAPPED
+      const reason = apiErrorMessage(code, language)
       await installCandidateApiMocks(page, ({ pathname, method }) => {
         if (pathname === "/api/user/me") return { data: { ...candidateUser, language } }
         if (pathname === "/api/user/profile" && method === "PUT") {
-          return { status: knownCode ? 400 : 500, errorCode: knownCode ? 120113 : 120000, message: reason }
+          return apiErrorResponse(knownCode ? 400 : 500, code, language)
         }
         return undefined
       })
@@ -25,7 +25,7 @@ for (const language of ["zh", "en"] as const) {
       const toast = page.locator('[data-sonner-toast][data-type="error"]')
       await expect(toast).toHaveCount(1)
       await expect(toast).toContainText(text)
-      await expect(toast).toContainText(knownCode ? "120113" : "120000")
+      await expect(toast).toContainText(String(code))
       await expect(toast.locator("script")).toHaveCount(0)
       await expect(firstName).toHaveValue("Changed")
       await page.mouse.move(0, 0)

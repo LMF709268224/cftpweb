@@ -11,7 +11,7 @@ export function getErrorMessage(code: string | undefined | null, lang: Language 
 
 export function localizeApiErrorMessage(code: unknown, message: unknown, lang: Language = "zh"): string {
   if (typeof code !== "number" || !Number.isInteger(code) || code < 1000 || typeof message !== "string" || !message.trim()) {
-    return lang === "zh" ? "服务器返回了无效的错误信息，请联系支持人员。" : "The server returned an invalid error response. Please contact support."
+    return getErrorMessage("INVALID_ERROR_RESPONSE", lang)
   }
   return message
 }

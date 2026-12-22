@@ -13,6 +13,15 @@ import (
 //go:embed registry.json
 var registryJSON []byte
 
+//go:embed messages/zh.json
+var chineseJSON []byte
+
+//go:embed messages/en.json
+var englishJSON []byte
+
+var chineseMessages map[int]string
+var englishMessages map[int]string
+
 type Entry struct {
 	Code     int      `json:"code"`
 	Key      string   `json:"key"`
@@ -21,8 +30,6 @@ type Entry struct {
 	Status   string   `json:"status,omitempty"`
 	Template string   `json:"template,omitempty"`
 	Aliases  []string `json:"aliases,omitempty"`
-	ZH       string   `json:"zh"`
-	EN       string   `json:"en"`
 	Evidence []string `json:"evidence"`
 }
 
@@ -35,11 +42,18 @@ func init() {
 	if err := json.Unmarshal(registryJSON, &Entries); err != nil {
 		panic(err)
 	}
+	var err error
+	if chineseMessages, err = loadMessages(chineseJSON, Entries); err != nil {
+		panic(fmt.Errorf("invalid Chinese error messages: %w", err))
+	}
+	if englishMessages, err = loadMessages(englishJSON, Entries); err != nil {
+		panic(fmt.Errorf("invalid English error messages: %w", err))
+	}
 	byKey = map[string]Entry{}
 	byCode = map[int]Entry{}
 	patterns = map[int][]*regexp.Regexp{}
 	for _, e := range Entries {
-		if e.Code < 1000 || e.Key == "" || e.ZH == "" || e.EN == "" || len(e.Evidence) == 0 {
+		if e.Code < 1000 || e.Key == "" || len(e.Evidence) == 0 {
 			panic(fmt.Sprintf("incomplete API error registration: %d", e.Code))
 		}
 		if _, ok := byKey[e.Key]; ok {
@@ -57,6 +71,25 @@ func init() {
 			patterns[e.Code] = append(patterns[e.Code], CompileTemplate(alias))
 		}
 	}
+}
+
+// Both catalogs must contain exactly the registered codes; missing translations
+// are configuration errors, never replaced with text from another language.
+func loadMessages(data []byte, entries []Entry) (map[int]string, error) {
+	var messages map[int]string
+	if err := json.Unmarshal(data, &messages); err != nil {
+		return nil, err
+	}
+	if len(messages) != len(entries) {
+		return nil, fmt.Errorf("expected %d messages, got %d", len(entries), len(messages))
+	}
+	for _, e := range entries {
+		message, exists := messages[e.Code]
+		if !exists || strings.TrimSpace(message) == "" || strings.ContainsRune(message, '\uFFFD') {
+			return nil, fmt.Errorf("missing or invalid message for code %d", e.Code)
+		}
+	}
+	return messages, nil
 }
 
 // CompileTemplate recognizes only Go format verbs present in reviewed templates.
@@ -96,9 +129,9 @@ func Lookup(key string) (Entry, bool)   { e, ok := byKey[key]; return e, ok }
 func LookupCode(code int) (Entry, bool) { e, ok := byCode[code]; return e, ok }
 func (e Entry) Message(language string) string {
 	if strings.HasPrefix(strings.ToLower(language), "zh") {
-		return e.ZH
+		return chineseMessages[e.Code]
 	}
-	return e.EN
+	return englishMessages[e.Code]
 }
 
 func Match(source, method, status, text string) (Entry, bool) {
