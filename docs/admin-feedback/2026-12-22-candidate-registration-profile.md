@@ -31,3 +31,14 @@ CandWeb 用户界面统一使用“促销码 / Promotion code”，包含课程�
 - `candbff`: `go test ./...` 通过。
 - `candweb/vue-web`: `npm run build` 通过。
 - 13 项相关 Playwright 回归通过；包含语言 5 项、购买资料 3 项、考试报名 3 项、促销码 2 项。
+
+## 合并与门户发布记录
+
+- 已将 `fix/identity-last4-alphanumeric` 的 `d3779c6f` 合并至 main（合并提交 `80cf93c6`），并以 `798af48e` 补齐购买、考试报名新输入框的文本键盘及字母数字格式。两项提交已推送。
+- 合并后 CandBFF 的 `handler`、`apierrors`、`server` 测试通过；15 项浏览器回归通过，覆盖设置页、购买页、考试报名页的大小写、前导零、失败重试与保存后读取。
+- 在 `13.212.15.51` 的 `/home/ubuntu/cftpweb` 发布。服务器原仓库版本为 `510460f8`；先更新 dev 的四个门户服务，再补发合并后的 candbff、candweb。管理端包含此前已提交的搜索与错误提示改动。
+- dev 检查通过后，将同一组已验证镜像标记为 prod-latest，使用 prod 原 Compose 配置执行 `up -d --no-deps candbff candweb adminbff adminweb`。未重建微服务或修改环境配置。
+- dev/prod 共八个门户容器均 healthy、重启次数为 0；两环境各服务镜像一致，容器内二进制与服务器构建产物 SHA-256 一致。candbff/candweb 构建版本为 `798af48e`，adminbff/adminweb 为源代码未再变化的 `3a70cbf3`，均 `vcs.modified=false`。
+- 两环境考生端及管理端首页、主 JS 与构建产物逐字节一致；考生端主资源为 `index-lgKBesd8.js`，管理端为 `index-DvBesjpL.js`。BFF 健康检查通过；考生端公开配置 HTTP 200，未登录个人资料 HTTP 401，错误码 `1002` 的中英文文案正确。
+- 发布前镜像保留为 `localhost/{candbff,candweb,adminbff,adminweb}:{dev,prod}-before-3a70cbf3`；prod 另保留 `prod-before-798af48e`。已验证发布镜像另标记为 `release-798af48e`。
+- Casdoor 配套版本由另一个窗口同时准备中，本窗口停止重复构建，未修改或重启 Casdoor。门户发布验证时，dev/prod Casdoor 仍为 `5e486888`；字母后缀的完整支持还需确认 Casdoor `5695c65a` 发布完成。本记录不将前端/API mock 回归当作线上真实账号资料写入验证。
