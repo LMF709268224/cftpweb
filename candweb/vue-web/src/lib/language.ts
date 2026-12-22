@@ -3,22 +3,20 @@ import { apiClient } from "./apiClient"
 import { isAuthenticated } from "./authStorage"
 import { en } from "./locales/en"
 import { zh } from "./locales/zh"
+import { preferredLanguage, type Lang } from "./languagePreference"
 
-export type Lang = "zh" | "en"
+export type { Lang } from "./languagePreference"
 let languageSave = Promise.resolve()
 let languageChangeVersion = 0
 
-const initial = typeof window !== "undefined" ? localStorage.getItem("app_lang") : null
-const lang = ref<Lang>(initial === "en" ? "en" : "zh")
+const lang = ref<Lang>(preferredLanguage())
 
 if (typeof window !== "undefined") {
   window.addEventListener("storage", () => {
-    const stored = localStorage.getItem("app_lang")
-    if (stored === "en" || stored === "zh") lang.value = stored
+    lang.value = preferredLanguage()
   })
   window.addEventListener("lang_change", () => {
-    const stored = localStorage.getItem("app_lang")
-    if (stored === "en" || stored === "zh") lang.value = stored
+    lang.value = preferredLanguage()
   })
 }
 

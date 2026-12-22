@@ -118,10 +118,6 @@ func normalizeAndValidateUserProfileInput(input *UserProfileInput) error {
 		{"province", input.Province, profileShortTextMax},
 		{"city", input.City, profileShortTextMax},
 		{"address", input.Address, profileAddressMax},
-		{"affiliation", input.Affiliation, profileShortTextMax},
-		{"title", input.Title, profileShortTextMax},
-		{"bio", input.Bio, profileBioMax},
-		{"education", input.Education, profileShortTextMax},
 	}
 	for _, check := range lengthChecks {
 		if err := validateProfileTextLength(check.field, check.value, check.max); err != nil {
@@ -137,12 +133,26 @@ func normalizeAndValidateUserProfileInput(input *UserProfileInput) error {
 	input.City = trimProfileText(input.City, profileShortTextMax)
 	input.Address = trimProfileText(input.Address, profileAddressMax)
 	input.PostalCode = normalizeProfilePostalCode(input.PostalCode)
-	input.Affiliation = trimProfileText(input.Affiliation, profileShortTextMax)
-	input.Title = trimProfileText(input.Title, profileShortTextMax)
-	input.Bio = trimProfileText(input.Bio, profileBioMax)
+	for _, optional := range []struct {
+		field string
+		value *string
+		max   int
+	}{
+		{"affiliation", input.Affiliation, profileShortTextMax},
+		{"title", input.Title, profileShortTextMax},
+		{"bio", input.Bio, profileBioMax},
+		{"education", input.Education, profileShortTextMax},
+	} {
+		if optional.value == nil {
+			continue
+		}
+		if err := validateProfileTextLength(optional.field, *optional.value, optional.max); err != nil {
+			return err
+		}
+		*optional.value = strings.TrimSpace(*optional.value)
+	}
 	rawGender := strings.TrimSpace(input.Gender)
 	input.Gender = normalizeProfileGender(input.Gender)
-	input.Education = trimProfileText(input.Education, profileShortTextMax)
 	for _, link := range []struct {
 		field string
 		value **string

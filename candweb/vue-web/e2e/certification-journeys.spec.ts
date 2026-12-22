@@ -2923,62 +2923,101 @@ test("认证从商城下单、Stripe 支付到已购认证完整闭环", async (
     })
 })
 
-test("购买流程从只读个人资料继续且不回写资料", async ({ page }) => {
-    let profileUpdates = 0
-    let idCardLast4 = "0123"
-
-    await installCandidateApiMocks(page, ({ pathname, method }) => {
-        if (pathname === `/api/mall/bundles/${bundleID}` && method === "GET") return { data: bundle }
-        if (pathname === `/api/mall/bundles/${bundleID}/pricing-detail`) return { data: {} }
-        if (pathname === "/api/user/me") return { data: { ...candidateUser, id_card_type: "passport", id_card_last4: idCardLast4 } }
+test("购买资料可直接编辑，保存失败保留内容，重试保存后进入确认页", async ({ page }) => {
+    let profile: Record<string, any> = { ...candidateUser, id_card_type: "passport", id_card_last4: "0123" }
+    let rejectSave = true
+    const writes: Record<string, any>[] = []
+    await installCandidateApiMocks(page, ({ pathname, method, body }) => {
+        if (pathname === `/api/mall/bundles/${bundleID}`) return { data: bundle }
+        if (pathname === `/api/mall/bundles/${bundleID}/pricing-detail`) return { data: { can_checkout: true } }
+        if (pathname === "/api/user/me") return { data: profile }
         if (pathname === "/api/user/profile" && method === "PUT") {
-            profileUpdates += 1
-            return apiErrorResponse(409, ApiErrorCodes.PHONE_ALREADY_IN_USE)
+            const update = body as Record<string, any>
+            writes.push(update)
+            if (rejectSave) return apiErrorResponse(409, ApiErrorCodes.PHONE_ALREADY_IN_USE)
+            profile = { ...profile, ...update, address_text: update.address }
+            return { data: { code: 0, msg: "success" } }
         }
         return undefined
     })
-
-    await page.goto(`/checkout/${bundleID}`, { waitUntil: "domcontentloaded" })
-    await expect(page.getByTestId("checkout-step-registration")).toBeVisible()
+    await page.goto(`/checkout/${bundleID}`)
     await waitForCheckoutProfile(page)
-    await expect(page.getByTestId("checkout-step-registration").locator("input[required]").first()).toBeDisabled()
-    await expect(page.getByTestId("checkout-step-registration").locator("input[required]").first()).toHaveCSS("background-color", "rgb(241, 243, 246)")
-    await expect(page.getByTestId("checkout-step-registration").locator("select[required]").first()).toBeDisabled()
-    await expect(page.getByTestId("checkout-step-registration").locator("select[required]").first()).toHaveCSS("appearance", "none")
-    await expect(page.getByRole("link", { name: /编辑个人资料|Edit in Profile/ })).toBeVisible()
-    await expect(page.getByText("个人信息仅可在个人资料页面修改。如需补充或更新信息，请点击“编辑个人资料”。")).toBeVisible()
-    await expect(page.getByTestId("checkout-step-registration").getByText("重要提醒", { exact: true })).toBeVisible()
-    await expect(page.getByTestId("checkout-step-registration").getByText("请确认您填写的姓名与身份证件上的姓名完全一致。考场将核验证件与本人信息，信息不一致将无法参加考试。")).toBeVisible()
-    await expect(page.getByTestId("identity-document-type")).toHaveText("护照")
-    await expect(page.getByTestId("identity-document-last4")).toHaveText("0123")
-    await expect(page.getByTestId("identity-document-summary").locator("input, select")).toHaveCount(0)
-    idCardLast4 = "0042"
+    const form = page.getByTestId("checkout-step-registration")
+    const firstName = form.locator("input[required]").first()
+    await expect(firstName).toBeEditable()
+    await expect(form.locator('input[type="email"]')).not.toBeEditable()
+    await expect(page.getByRole("link", { name: /编辑个人资料|Edit in Profile/ })).toHaveCount(0)
+    await firstName.fill("Updated")
+    await page.getByTestId("registration-identity-type").selectOption("id_card")
+    await page.getByTestId("registration-id-last4").fill("0042")
     await page.evaluate(() => window.dispatchEvent(new Event("focus")))
-    await expect(page.getByTestId("identity-document-last4")).toHaveText("0042")
+    await expect(firstName).toHaveValue("Updated")
     await page.getByTestId("checkout-agreement").check()
     await page.getByTestId("checkout-next").click()
-
+    await expect(page.getByText(apiErrorMessage(ApiErrorCodes.PHONE_ALREADY_IN_USE))).toBeVisible()
+    await expect(form).toBeVisible()
+    await expect(firstName).toHaveValue("Updated")
+    rejectSave = false
+    await page.getByTestId("checkout-next").click()
     await expect(page.getByTestId("checkout-step-review")).toBeVisible()
-    await expect(page.getByTestId("checkout-review-location")).toHaveText("新加坡")
-    await expect(page.getByTestId("identity-document-type")).toHaveText("护照")
+    expect(writes).toHaveLength(2)
+    expect(writes[1]).toMatchObject({ first_name: "Updated", id_card_type: "id_card", id_card_last4: "0042" })
+    expect(writes[1]).not.toHaveProperty("email")
+    expect(writes[1]).not.toHaveProperty("affiliation")
     await expect(page.getByTestId("identity-document-last4")).toHaveText("0042")
-    await page.getByRole("button", { name: "中文 / EN" }).click()
-    await expect(page.getByTestId("identity-document-type")).toHaveText("Passport")
-    await expect(page.getByTestId("identity-document-last4")).toHaveText("0042")
-    expect(profileUpdates).toBe(0)
 })
 
-test("购买确认页的地区名称随语言切换且不回写资料", async ({ page }) => {
+test("购买资料点击上一步也保存，失败时不离开表单", async ({ page }) => {
+    let profile: Record<string, any> = { ...candidateUser, id_card_type: "passport", id_card_last4: "0123" }
+    let rejectSave = true
+    const stageBundle = {
+        ...bundle, name: "Registration Course",
+        purchase_state: { ...bundle.purchase_state, exemption_options: { stages: [{
+            stage_id: "stage-save-back", name: "Stage",
+            units: [{ unit_id: "unit-save-back", name: "Unit", exemption_quals: [{ qual_id: "qual-save-back", name: "Exemption", credential_status: "CREDENTIAL_STATUS_UNSPECIFIED" }] }],
+        }] } },
+    }
+    await installCandidateApiMocks(page, ({ pathname, method, body }) => {
+        if (pathname === `/api/mall/bundles/${bundleID}`) return { data: stageBundle }
+        if (pathname === `/api/mall/bundles/${bundleID}/pricing-detail`) return { data: { can_checkout: true } }
+        if (pathname === "/api/credentials/definitions") return { data: { definitions: [{ qual_id: "qual-save-back", name: "Exemption", acquisition_method: "ACQUISITION_METHOD_APPLICATION" }] } }
+        if (pathname === "/api/user/me") return { data: profile }
+        if (pathname === "/api/user/profile" && method === "PUT") {
+            if (rejectSave) return apiErrorResponse(409, ApiErrorCodes.PHONE_ALREADY_IN_USE)
+            const update = body as Record<string, any>
+            profile = { ...profile, ...update, address_text: update.address }
+            return { data: { code: 0, msg: "success" } }
+        }
+        return undefined
+    })
+    await page.goto(`/checkout/${bundleID}`)
+    await page.getByTestId("checkout-exemption-waive").click()
+    await page.getByTestId("checkout-selection-next").click()
+    await waitForCheckoutProfile(page)
+    const form = page.getByTestId("checkout-step-registration")
+    await form.locator("input[required]").first().fill("BackSaved")
+    await page.getByTestId("checkout-registration-back").click()
+    await expect(page.getByText(apiErrorMessage(ApiErrorCodes.PHONE_ALREADY_IN_USE))).toBeVisible()
+    await expect(form).toBeVisible()
+    rejectSave = false
+    await page.getByTestId("checkout-registration-back").click()
+    await expect(page.getByTestId("checkout-step-selection")).toBeVisible()
+    expect(profile.first_name).toBe("BackSaved")
+})
+
+test("购买确认页地区名称随语言切换，切换语言不再次保存资料", async ({ page }) => {
     let profileUpdates = 0
-    let city = "宝山"
-    await installCandidateApiMocks(page, ({ pathname, method }) => {
+    let profile: Record<string, any> = { ...candidateUser, language: "en", country: "中国", province: "上海", city: "宝山" }
+    await installCandidateApiMocks(page, ({ pathname, method, body }) => {
         if (pathname === `/api/mall/bundles/${bundleID}` && method === "GET") return { data: bundle }
         if (pathname === `/api/mall/bundles/${bundleID}/pricing-detail`) return { data: {} }
         if (pathname === "/api/user/me") return {
-            data: { ...candidateUser, language: "en", country: "中国", province: "上海", city },
+            data: profile,
         }
         if (pathname === "/api/user/profile" && method === "PUT") {
             profileUpdates += 1
+            const update = body as Record<string, any>
+            profile = { ...profile, ...update, address_text: update.address }
             return { data: { success: true } }
         }
         return undefined
@@ -2997,13 +3036,9 @@ test("购买确认页的地区名称随语言切换且不回写资料", async ({
     await page.getByRole("button", { name: "中文 / EN" }).click()
     await expect(location).toHaveText("Baoshan, Shanghai, China")
 
-    city = "Songjiang"
     await page.evaluate(() => window.dispatchEvent(new Event("focus")))
-    await expect(location).toHaveText("Songjiang, Shanghai, China")
-    city = "unknown-district"
-    await page.evaluate(() => window.dispatchEvent(new Event("focus")))
-    await expect(location).toHaveText("Location names are unavailable. Please check your profile or try again later.")
-    expect(profileUpdates).toBe(0)
+    await expect(location).toHaveText("Baoshan, Shanghai, China")
+    expect(profileUpdates).toBe(1)
 })
 
 test("支付步骤说明锁定原因并允许取消订单后返回修改", async ({ page }) => {

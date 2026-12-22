@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from "vue-router"
 import { toast } from "vue-sonner"
 import { getErrorMessage } from "@/lib/errorCodes"
+import { preferredLanguage } from "@/lib/languagePreference"
 import { isAuthenticated } from "@/lib/authStorage"
 import { startGfiLogin } from "@/lib/gfiLogin"
 import { useUser } from "@/lib/user"
@@ -168,7 +169,7 @@ async function redirectToGfiLogin(postLoginRedirect?: string) {
         return false
     } catch (error) {
         console.error("Unable to start GFI login:", error)
-        const currentLang = localStorage.getItem("app_lang") === "en" ? "en" : "zh"
+        const currentLang = preferredLanguage()
         toast.error(getErrorMessage("AUTH_FAILED", currentLang), { id: "gfi-login-start-failed" })
         return { path: "/", replace: true }
     }

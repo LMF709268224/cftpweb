@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref, watch } from "vue"
-import { RouterLink, useRoute, useRouter } from "vue-router"
+import { computed, onMounted, reactive, ref, watch } from "vue"
+import { useRoute, useRouter } from "vue-router"
 import { toast } from "vue-sonner"
-import { ArrowLeft, ClipboardList, ExternalLink, Loader2, Send } from "lucide-vue-next"
+import { ArrowLeft, ClipboardList, Loader2, Send } from "lucide-vue-next"
 import AppShell from "@/components/AppShell.vue"
-import IdentityDocumentSummary from "@/components/IdentityDocumentSummary.vue"
 import LocalizedDatePicker from "@/components/LocalizedDatePicker.vue"
 import { apiClient } from "@/lib/apiClient"
 import { useTranslation } from "@/lib/language"
 import { useUser } from "@/lib/user"
+import { readIdentityDocument } from "@/lib/identityDocument"
+import { identityValidation, RegistrationProfileError, saveRegistrationProfile } from "@/lib/registrationProfile"
+import IdentityDocumentEditor from "@/components/IdentityDocumentEditor.vue"
 import {
   CN_STATE_LABELS,
   countryUsesCityField,
@@ -25,7 +27,6 @@ import {
   normalizeAddressCountryCode,
   normalizeLocationForSubmission,
   type CountryOption,
-  resolvePhoneCountryCode,
 } from "@/lib/locationOptions"
 import { GENDER_OPTIONS, PROFILE_TEXT_LIMITS, isValidEmail, isValidInternationalPhone, isValidPostalCode, normalizeGender, validateAdultBirthdate } from "@/lib/profileFormValidation"
 
@@ -57,6 +58,7 @@ const orgPhonePrefixes = computed(() => getOrganizationPhonePrefixes(
 ))
 const genderOptions = GENDER_OPTIONS
 const formData = reactive({
+  ...readIdentityDocument(undefined),
   first_name: "",
   last_name: "",
   email: "",
@@ -216,38 +218,26 @@ function normalizeDate(value: unknown) {
   return typeof value === "string" ? value.split("T")[0] : ""
 }
 
-function normalizeAddress(value: unknown, fallback: unknown) {
-  if (typeof value === "string") return value
-  if (Array.isArray(fallback)) return fallback.join(", ")
-  if (typeof fallback === "string") return fallback
-  return ""
-}
-
-function splitRealName(value: unknown) {
-  if (typeof value !== "string") return { firstName: "", lastName: "" }
-  const parts = value.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return { firstName: "", lastName: "" }
-  return {
-    firstName: parts[0] || "",
-    lastName: parts.length > 1 ? parts.slice(1).join(" ") : "",
-  }
-}
+const savedIdentity = ref(readIdentityDocument(undefined))
+const profileReady = ref(false)
 
 function applyProfileToForm(profile: any) {
-  const realName = splitRealName(profile.real_name)
+  savedIdentity.value = readIdentityDocument(profile)
+  Object.assign(formData, savedIdentity.value)
   formData.email = profile.email || ""
   formData.gender = normalizeGender(profile.gender)
   formData.birthdate = normalizeDate(profile.birthday)
-  formData.first_name = profile.first_name || realName.firstName
-  formData.last_name = profile.last_name || realName.lastName
+  formData.first_name = typeof profile.first_name === "string" ? profile.first_name : ""
+  formData.last_name = typeof profile.last_name === "string" ? profile.last_name : ""
   formData.phone_country_code = profile.phone_country_code || ""
   formData.phone = profile.phone || ""
-  formData.country = profile.country || profile.region || ""
+  formData.country = typeof profile.country === "string" ? profile.country : ""
   formData.province = profile.province || ""
-  formData.city = profile.city || profile.location || ""
-  formData.address = normalizeAddress(profile.address_text, profile.address)
+  formData.city = typeof profile.city === "string" ? profile.city : ""
+  formData.address = typeof profile.address_text === "string" ? profile.address_text : ""
   formData.postal_code = profile.postal_code || ""
   syncLocationSelectionFromForm()
+  profileReady.value = true
 }
 
 async function loadProfile() {
@@ -259,16 +249,6 @@ async function loadProfile() {
   } catch (err) {
     console.error("Failed to load user profile", err)
   }
-}
-
-async function refreshProfile() {
-  const profile = await fetchUser(true)
-  if (!profile) throw new Error("Unable to load the current profile")
-  applyProfileToForm(profile)
-}
-
-function handleProfileWindowFocus() {
-  void refreshProfile().catch((error) => console.error("Failed to refresh user profile", error))
 }
 
 function initializeLocationData() {
@@ -293,11 +273,6 @@ async function fetchOrgConfig() {
     const configRes = await apiClient("/api/public/config/organization")
     if (configRes && configRes.country_codes) {
       organizationPhoneCountryCodes.value = configRes.country_codes
-      formData.phone_country_code = resolvePhoneCountryCode(
-        formData.phone_country_code,
-        orgPhonePrefixes.value,
-        selectedCountryCode.value,
-      )
     }
   } catch (err) {
     console.error("Failed to load organization config", err)
@@ -306,7 +281,6 @@ async function fetchOrgConfig() {
 
 onMounted(() => {
   void loadProfile()
-  window.addEventListener("focus", handleProfileWindowFocus)
   void initializeLocationData()
     .then(() => {
       void fetchOrgConfig()
@@ -314,7 +288,6 @@ onMounted(() => {
     .catch(() => undefined)
 })
 
-onUnmounted(() => window.removeEventListener("focus", handleProfileWindowFocus))
 
 watch(lang, () => {
   refreshCountryOptions()
@@ -326,27 +299,12 @@ watch(lang, () => {
   ensureCurrentCityOption()
 })
 
-async function handleSubmit() {
-  if (!unitId) {
-    toast.error(t.value.common.error)
-    return
+function validateRegistration(requireComplete: boolean) {
+  const identityError = identityValidation(formData, savedIdentity.value)
+  if (identityError) {
+    toast.error(t.value.identityDocument[identityError])
+    return false
   }
-  loading.value = true
-  try {
-    await Promise.all([refreshProfile(), initializeLocationData()])
-    syncLocationSelectionFromForm()
-  } catch (err) {
-    console.error("Exam signup initialization failed", err)
-    return
-  } finally {
-    loading.value = false
-  }
-  Object.assign(formData, normalizeLocationForSubmission(
-    selectedCountryCode.value,
-    formData.country,
-    formData.province,
-    formData.city,
-  ))
   const requiredFields = [
     ["first_name", t.value.examSignup.formFirstName],
     ["last_name", t.value.examSignup.formLastName],
@@ -359,44 +317,84 @@ async function handleSubmit() {
     ["address", t.value.examSignup.formAddress],
     ["postal_code", t.value.examSignup.formPostalCode],
   ] as const
-  for (const [key, label] of requiredFields) {
+  for (const [key, label] of requireComplete ? requiredFields : []) {
     if (!String(formData[key]).trim()) {
       toast.error(t.value.examSignup.validationProfileRequired.replace("{{field}}", label))
-      return
+      return false
     }
   }
-  if (!isValidEmail(formData.email)) {
+  if (requireComplete && !isValidEmail(formData.email)) {
     toast.error(t.value.examSignup.validationInvalidEmail)
-    return
+    return false
   }
   const birthdateError = validateAdultBirthdate(formData.birthdate)
-  if (birthdateError) {
+  if ((requireComplete || formData.birthdate) && birthdateError) {
     toast.error(t.value.examSignup[{
       invalid: "validationInvalidBirthdate",
       future: "validationFutureBirthdate",
       underage: "validationUnderage",
     }[birthdateError] as "validationInvalidBirthdate" | "validationFutureBirthdate" | "validationUnderage"])
-    return
+    return false
   }
   if (!isValidInternationalPhone(formData.phone)) {
     toast.error(t.value.examSignup.validationInvalidPhone.replace("{{field}}", t.value.examSignup.formWorkPhone))
-    return
+    return false
   }
-  if (!isValidPostalCode(formData.postal_code, true)) {
+  if (!isValidPostalCode(formData.postal_code, requireComplete)) {
     toast.error(t.value.examSignup.validationInvalidPostalCode)
+    return false
+  }
+  return true
+}
+
+async function saveExamProfile(requireComplete: boolean) {
+  if (!profileReady.value) throw new RegistrationProfileError("profileUnavailable")
+  await initializeLocationData()
+  syncLocationSelectionFromForm()
+  if (!validateRegistration(requireComplete)) return false
+  const saved = await saveRegistrationProfile(formData, savedIdentity.value, selectedCountryCode.value)
+  applyProfileToForm(saved)
+  Object.assign(formData, normalizeLocationForSubmission(selectedCountryCode.value, formData.country, formData.province, formData.city))
+  return true
+}
+
+function showSaveError(error: unknown) {
+  if (error instanceof RegistrationProfileError) toast.error(t.value.examSignup[error.key], { duration: 20_000, closeButton: true })
+  console.error("Unable to save exam registration profile", error)
+}
+
+async function handleBack() {
+  if (loading.value) return
+  loading.value = true
+  try {
+    if (await saveExamProfile(false)) await router.push(backLink.value)
+  } catch (error) {
+    showSaveError(error)
+  } finally {
+    loading.value = false
+  }
+}
+
+async function handleSubmit() {
+  if (loading.value) return
+  if (!unitId) {
+    toast.error(t.value.common.error)
     return
   }
   loading.value = true
   try {
-    await apiClient(`/api/exams/units/${encodeURIComponent(unitId)}/signup`, { method: "POST", body: JSON.stringify(formData) })
+    if (!await saveExamProfile(true)) return
+    const signupData: Record<string, unknown> = { ...formData }
+    delete signupData.id_card_type
+    delete signupData.id_card_last4
+    await apiClient(`/api/exams/units/${encodeURIComponent(unitId)}/signup`, { method: "POST", body: JSON.stringify(signupData) })
     toast.success(t.value.examSignup.success, {
       description: t.value.examSignup.successDescription,
       duration: 6000,
     })
-    router.push("/exams")
-  } catch (err) {
-    // apiClient already displays the localized API error; keep the form open.
-    console.error("Exam signup failed", err)
+    await router.push("/exams")
+  } catch (error) {
+    showSaveError(error)
   } finally {
     loading.value = false
   }
@@ -412,9 +410,9 @@ async function handleSubmit() {
       </header>
 
       <main class="exam-signup-page px-5 py-8 md:px-8 lg:px-10">
-        <RouterLink :to="backLink" class="exam-signup-back mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
+        <button type="button" :disabled="loading || !profileReady" data-testid="exam-signup-back" class="exam-signup-back mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground" @click="handleBack">
           <ArrowLeft class="h-4 w-4" /> {{ backLabel }}
-        </RouterLink>
+        </button>
         <div class="exam-signup-intro mb-8 max-w-2xl">
           <h1 class="text-3xl font-bold tracking-tight text-foreground">{{ t.examSignup.title }}</h1>
           <p class="mt-2 text-muted-foreground">{{ t.examSignup.subtitle }}</p>
@@ -422,19 +420,17 @@ async function handleSubmit() {
         <div class="exam-signup-card max-w-2xl rounded-[16px] bg-white p-6 shadow-[0_10px_24px_rgba(15,74,82,0.05)]">
       <form data-testid="exam-signup-form" class="exam-signup-form space-y-6" novalidate @submit.prevent="handleSubmit">
         <div class="space-y-1">
-          <a :href="router.resolve('/settings?tab=profile').href" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-base font-bold text-primary hover:underline">
-            <ExternalLink class="h-4 w-4" /> {{ t.examSignup.editInProfile }}
-          </a>
-          <p class="text-sm leading-6 text-muted-foreground">{{ t.examSignup.profileEditHint }}</p>
+          <p class="text-sm leading-6 text-muted-foreground">{{ t.examSignup.examProfileSaveHint }}</p>
+          <p v-if="!profileReady" role="status" class="text-sm text-amber-800">{{ t.examSignup.profileUnavailable }}</p>
         </div>
-        <fieldset disabled class="profile-readonly-fields space-y-6">
+        <fieldset :disabled="loading || !profileReady" class="space-y-6">
         <div class="exam-signup-grid grid gap-4 sm:grid-cols-2">
           <label class="space-y-2"><span class="text-sm font-medium"><span class="text-red-500">*</span> {{ t.examSignup.formFirstName }}</span><input v-model="formData.first_name" data-testid="exam-signup-first-name" class="input" :maxlength="PROFILE_TEXT_LIMITS.name" required /></label>
           <label class="space-y-2"><span class="text-sm font-medium"><span class="text-red-500">*</span> {{ t.examSignup.formLastName }}</span><input v-model="formData.last_name" data-testid="exam-signup-last-name" class="input" :maxlength="PROFILE_TEXT_LIMITS.name" required /></label>
         </div>
-        <IdentityDocumentSummary :identity-type="currentUser?.id_card_type" :last4="currentUser?.id_card_last4" />
+        <IdentityDocumentEditor v-model:identity-type="formData.id_card_type" v-model:last4="formData.id_card_last4" />
         <div class="grid gap-4 sm:grid-cols-2">
-          <label class="space-y-2"><span class="text-sm font-medium"><span class="text-red-500">*</span> {{ t.examSignup.formEmail }}</span><input v-model="formData.email" data-testid="exam-signup-email" class="input" type="email" :maxlength="PROFILE_TEXT_LIMITS.short" required /></label>
+          <label class="space-y-2"><span class="text-sm font-medium"><span class="text-red-500">*</span> {{ t.examSignup.formEmail }}</span><input v-model="formData.email" data-testid="exam-signup-email" class="input" type="email" readonly :maxlength="PROFILE_TEXT_LIMITS.short" required /><span class="block text-xs text-muted-foreground">{{ t.examSignup.verifiedEmailHint }}</span></label>
           <label class="space-y-2">
             <span class="text-sm font-medium"><span class="text-red-500">*</span> {{ t.examSignup.formGender }}</span>
             <select v-model="formData.gender" data-testid="exam-signup-gender" class="input cursor-pointer" required>
@@ -451,7 +447,7 @@ async function handleSubmit() {
             :language="lang"
             :placeholder="lang === 'zh' ? '日/月/年' : 'DD/MM/YYYY'"
             :aria-label="t.examSignup.formBirthdate"
-            disabled
+            :disabled="loading || !profileReady"
           />
         </label>
         <div class="exam-signup-grid grid gap-4" :class="locationGridClass">

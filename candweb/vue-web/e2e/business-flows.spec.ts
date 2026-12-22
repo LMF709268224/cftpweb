@@ -535,8 +535,7 @@ test("考试报名首次提交会等待地区数据并补全国家级地区参�
   })
   let signupBody: unknown
   let profileWrites = 0
-  let profileFirstName = candidateUser.first_name
-  let idCardLast4 = "0123"
+  let profile: Record<string, any> = { ...candidateUser, id_card_type: "id_card", id_card_last4: "0123", country: "Singapore", region: "Singapore", province: "", city: "" }
 
   await page.route(/country-state-city.*\.js/, async (route) => {
     await locationDataReady
@@ -545,20 +544,13 @@ test("考试报名首次提交会等待地区数据并补全国家级地区参�
   await installCandidateApiMocks(page, ({ pathname, method, body }: ApiMockContext) => {
     if (pathname === "/api/user/me") {
       return {
-        data: {
-          ...candidateUser,
-          first_name: profileFirstName,
-          id_card_type: "id_card",
-          id_card_last4: idCardLast4,
-          country: "Singapore",
-          region: "Singapore",
-          province: "",
-          city: "",
-        },
+        data: profile,
       }
     }
     if (pathname === "/api/user/profile" && method === "PUT") {
       profileWrites += 1
+      const update = body as Record<string, any>
+      profile = { ...profile, ...update, address_text: update.address }
       return { data: { success: true } }
     }
     if (pathname === "/api/exams/units/course-unit-1/signup" && method === "POST") {
@@ -570,20 +562,12 @@ test("考试报名首次提交会等待地区数据并补全国家级地区参�
 
   await page.goto("/exams/signup?unitId=course-unit-1&returnTo=%2Fexams", { waitUntil: "domcontentloaded" })
   await expect(page.getByTestId("exam-signup-first-name")).toHaveValue(candidateUser.first_name)
-  await expect(page.getByTestId("exam-signup-first-name")).toBeDisabled()
-  await expect(page.getByTestId("exam-signup-first-name")).toHaveCSS("background-color", "rgb(241, 243, 246)")
-  await expect(page.getByTestId("exam-signup-gender")).toBeDisabled()
-  await expect(page.getByTestId("exam-signup-gender")).toHaveCSS("appearance", "none")
-  await expect(page.getByRole("link", { name: /编辑个人资料|Edit in Profile/ })).toHaveAttribute("target", "_blank")
-  await expect(page.getByText("个人信息仅可在个人资料页面修改。如需补充或更新信息，请点击“编辑个人资料”。")).toBeVisible()
-  profileFirstName = "Updated"
-  await expect(page.getByTestId("identity-document-type")).toHaveText("身份证")
-  await expect(page.getByTestId("identity-document-last4")).toHaveText("0123")
-  await expect(page.getByTestId("identity-document-summary").locator("input, select")).toHaveCount(0)
-  idCardLast4 = "0042"
+  await expect(page.getByTestId("exam-signup-first-name")).toBeEditable()
+  await expect(page.getByTestId("exam-signup-email")).not.toBeEditable()
+  await page.getByTestId("exam-signup-first-name").fill("Updated")
+  await page.getByTestId("registration-id-last4").fill("0042")
   await page.evaluate(() => window.dispatchEvent(new Event("focus")))
   await expect(page.getByTestId("exam-signup-first-name")).toHaveValue("Updated")
-  await expect(page.getByTestId("identity-document-last4")).toHaveText("0042")
 
   await page.getByTestId("exam-signup-submit").click()
   await page.waitForTimeout(100)
@@ -599,7 +583,8 @@ test("考试报名首次提交会等待地区数据并补全国家级地区参�
   expect(signupBody).not.toHaveProperty("middle_name")
   expect(signupBody).not.toHaveProperty("id_card_type")
   expect(signupBody).not.toHaveProperty("id_card_last4")
-  expect(profileWrites).toBe(0)
+  expect(profileWrites).toBe(1)
+  expect(profile.id_card_last4).toBe("0042")
 })
 
 test("等待教授批卷的考试不显示为不合格或开放成绩入口", async ({ page }) => {

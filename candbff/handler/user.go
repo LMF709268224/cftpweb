@@ -286,9 +286,15 @@ func (h *Handler) UpdateUserProfile(w http.ResponseWriter, r *http.Request) {
 	fullUser.Region = input.Country
 	fullUser.Location = input.City
 	fullUser.Address = addressFromProfile(input.Address, input.Province)
-	fullUser.Affiliation = input.Affiliation
-	fullUser.Title = input.Title
-	fullUser.Bio = input.Bio
+	if input.Affiliation != nil {
+		fullUser.Affiliation = *input.Affiliation
+	}
+	if input.Title != nil {
+		fullUser.Title = *input.Title
+	}
+	if input.Bio != nil {
+		fullUser.Bio = *input.Bio
+	}
 	fullUser.Gender = input.Gender
 	fullUser.Birthday = input.Birthday
 	if input.IDCardType != nil {
@@ -297,7 +303,9 @@ func (h *Handler) UpdateUserProfile(w http.ResponseWriter, r *http.Request) {
 	if input.IDCardLast4 != nil && *input.IDCardLast4 != fullUser.Properties[userPropIDCardLast4] {
 		setUserProperty(fullUser, userPropIDCardLast4, *input.IDCardLast4)
 	}
-	fullUser.Education = input.Education
+	if input.Education != nil {
+		fullUser.Education = *input.Education
+	}
 	if input.Homepage != nil {
 		fullUser.Homepage = *input.Homepage
 	}

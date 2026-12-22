@@ -273,7 +273,7 @@ test("从托管支付返回后清理查询参数并同步为已完成", async ({
   await expect(row.getByRole("button", { name: "继续支付" })).toHaveCount(0)
 })
 
-test("无效折扣码不阻止完成支付，成功后留在订单页并刷新状态", async ({ page }) => {
+test("无效促销码不阻止完成支付，成功后留在订单页并刷新状态", async ({ page }) => {
   const order = orderFixture({
     order_id: "order-embedded-payment",
     product_name: "CFtP Embedded Payment Bundle",
@@ -320,10 +320,10 @@ test("无效折扣码不阻止完成支付，成功后留在订单页并刷新�
   await expect(completePaymentButton).toBeVisible()
   await expect.poll(() => successURL).toContain("/orders?payment_status=success")
 
-  await page.getByRole("button", { name: "有折扣码？" }).click()
+  await page.getByRole("button", { name: "有促销码？" }).click()
   await page.locator("#purchase-coupon-input").fill("missing-code")
-  await page.getByRole("button", { name: "应用折扣码" }).click()
-  await expect(page.getByRole("alert").filter({ hasText: "未知折扣码" })).toBeVisible()
+  await page.getByRole("button", { name: "应用促销码" }).click()
+  await expect(page.getByRole("alert").filter({ hasText: "未知促销码" })).toBeVisible()
   await expect(page.locator("[data-sonner-toast]")).toContainText("您可以按当前显示金额继续支付")
   expect(paymentCodes).toEqual([[]])
 
@@ -339,7 +339,7 @@ test("无效折扣码不阻止完成支付，成功后留在订单页并刷新�
   await expect(completedRow.getByRole("button", { name: "继续支付" })).toHaveCount(0)
 })
 
-test("折扣码提示本地化、保留有效折扣并支持移除和删空恢复", async ({ page }) => {
+test("促销码提示本地化、保留有效折扣并支持移除和删空恢复", async ({ page }) => {
   const order = orderFixture({
     order_id: "order-invalid-promotion-code",
     product_name: "CFtP Invalid Promotion Code Bundle",
@@ -376,10 +376,10 @@ test("折扣码提示本地化、保留有效折扣并支持移除和删空恢�
 
   const couponInput = page.locator("#purchase-coupon-input")
   await expect(couponInput).toHaveCount(0)
-  await page.getByRole("button", { name: "有折扣码？" }).click()
+  await page.getByRole("button", { name: "有促销码？" }).click()
   await couponInput.fill("missing-code")
-  await page.getByRole("button", { name: "应用折扣码" }).click()
-  await expect(page.getByText("未知折扣码", { exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "应用促销码" }).click()
+  await expect(page.getByText("未知促销码", { exact: true })).toBeVisible()
   await expect(page.getByText("Promotion code not found", { exact: true })).toHaveCount(0)
   await expect(page.getByTestId("fake-stripe-complete")).toBeVisible()
   await page.getByTestId("fake-stripe-complete").click({ trial: true, timeout: 3000 })
@@ -389,42 +389,42 @@ test("折扣码提示本地化、保留有效折扣并支持移除和删空恢�
     localStorage.setItem("app_lang", "en")
     window.dispatchEvent(new Event("lang_change"))
   })
-  await page.getByRole("button", { name: "Apply discount code" }).click()
-  await expect(page.getByText("Unknown discount code", { exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "Apply promotion code" }).click()
+  await expect(page.getByText("Unknown promotion code", { exact: true })).toBeVisible()
   await expect(page.getByText("Promotion code not found", { exact: true })).toHaveCount(0)
   await expect(page.getByTestId("fake-stripe-complete")).toBeVisible()
 
   await couponInput.fill("SAVE10")
-  await page.getByRole("button", { name: "Apply discount code" }).click()
+  await page.getByRole("button", { name: "Apply promotion code" }).click()
   await expect.poll(() => paymentCodes).toContainEqual(["SAVE10"])
   await expect(page.getByTestId("fake-stripe-complete")).toBeVisible()
-  await expect(page.locator(".app-dialog-viewport").getByText("$530", { exact: true })).toBeVisible()
+  await expect(page.locator(".app-dialog-viewport").getByText("US$530", { exact: true })).toBeVisible()
 
   await couponInput.fill("SAVE10, missing-code")
-  await page.getByRole("button", { name: "Apply discount code" }).click()
-  await expect(page.getByRole("alert")).toHaveText("Unknown discount code")
+  await page.getByRole("button", { name: "Apply promotion code" }).click()
+  await expect(page.getByRole("alert")).toHaveText("Unknown promotion code")
   await page.getByTestId("fake-stripe-complete").click({ trial: true, timeout: 3000 })
   expect(paymentCodes).toEqual([[], ["SAVE10"]])
-  await expect(page.locator(".app-dialog-viewport").getByText("$530", { exact: true })).toBeVisible()
+  await expect(page.locator(".app-dialog-viewport").getByText("US$530", { exact: true })).toBeVisible()
 
-  await page.getByRole("button", { name: "Remove discount code", exact: true }).click()
+  await page.getByRole("button", { name: "Remove promotion code", exact: true }).click()
   await expect.poll(() => paymentCodes[paymentCodes.length - 1]).toEqual([])
   await expect(couponInput).toHaveValue("")
   await expect(page.locator(".app-dialog-viewport").getByRole("alert")).toHaveCount(0)
   await expect(page.locator("[data-sonner-toast]")).toHaveCount(0)
-  await expect(page.locator(".app-dialog-viewport").getByText("$530", { exact: true })).toHaveCount(0)
+  await expect(page.locator(".app-dialog-viewport").getByText("US$530", { exact: true })).toHaveCount(0)
   await page.getByTestId("fake-stripe-complete").click({ trial: true, timeout: 3000 })
 
   await couponInput.fill("SAVE10")
-  await page.getByRole("button", { name: "Apply discount code" }).click()
+  await page.getByRole("button", { name: "Apply promotion code" }).click()
   await expect.poll(() => paymentCodes[paymentCodes.length - 1]).toEqual(["SAVE10"])
   await couponInput.fill("")
   await expect.poll(() => paymentCodes[paymentCodes.length - 1]).toEqual([])
   await page.getByTestId("fake-stripe-complete").click({ trial: true, timeout: 3000 })
 
   await couponInput.fill("missing-code")
-  await page.getByRole("button", { name: "Apply discount code" }).click()
-  await expect(page.getByRole("alert")).toHaveText("Unknown discount code")
+  await page.getByRole("button", { name: "Apply promotion code" }).click()
+  await expect(page.getByRole("alert")).toHaveText("Unknown promotion code")
   await couponInput.fill("")
   await expect(page.locator(".app-dialog-viewport").getByRole("alert")).toHaveCount(0)
   await page.getByTestId("fake-stripe-complete").click({ trial: true, timeout: 3000 })
@@ -452,22 +452,22 @@ test("移除折扣接口失败时保留已确认金额并可重试移除", async
   await page.goto("/orders", { waitUntil: "domcontentloaded" })
   await page.locator(".order-row").getByRole("button", { name: "继续支付" }).click()
   await expect(page.getByTestId("fake-stripe-complete")).toBeVisible()
-  await page.getByRole("button", { name: "有折扣码？" }).click()
+  await page.getByRole("button", { name: "有促销码？" }).click()
   await page.locator("#purchase-coupon-input").fill("SAVE10")
-  await page.getByRole("button", { name: "应用折扣码" }).click()
+  await page.getByRole("button", { name: "应用促销码" }).click()
   await expect.poll(() => paymentCodes).toEqual([[], ["SAVE10"]])
 
   previewFails = true
-  await page.getByRole("button", { name: "移除折扣码", exact: true }).click()
+  await page.getByRole("button", { name: "移除促销码", exact: true }).click()
   const dialog = page.locator(".app-dialog-viewport")
-  await expect(dialog.getByRole("alert")).toHaveText("折扣码预览失败，请稍后重试。")
+  await expect(dialog.getByRole("alert")).toHaveText("促销码预览失败，请稍后重试。")
   await expect(dialog.getByRole("status")).toContainText("本次修改未应用")
   await expect(dialog.getByText("$530", { exact: true })).toBeVisible()
   await page.getByTestId("fake-stripe-complete").click({ trial: true, timeout: 3000 })
   expect(paymentCodes).toEqual([[], ["SAVE10"]])
 
   previewFails = false
-  await page.getByRole("button", { name: "移除折扣码", exact: true }).click()
+  await page.getByRole("button", { name: "移除促销码", exact: true }).click()
   await expect.poll(() => paymentCodes).toEqual([[], ["SAVE10"], []])
   await expect(dialog.getByRole("alert")).toHaveCount(0)
   await expect(dialog.getByText("$530", { exact: true })).toHaveCount(0)
@@ -493,18 +493,18 @@ test("支付预览不完整或明确禁止付款时不创建支付会话", async
   })
   await page.goto("/orders", { waitUntil: "domcontentloaded" })
   await page.locator(".order-row").getByRole("button", { name: "继续支付" }).click()
-  await expect(page.locator(".app-dialog-viewport").getByRole("alert")).toHaveText("折扣码预览失败，请稍后重试。")
+  await expect(page.locator(".app-dialog-viewport").getByRole("alert")).toHaveText("促销码预览失败，请稍后重试。")
   expect(initiateCalls).toBe(0)
   await expect(page.getByTestId("fake-stripe-complete")).toHaveCount(0)
 
   mode = "blocked"
-  await page.getByRole("button", { name: "应用折扣码" }).click()
+  await page.getByRole("button", { name: "应用促销码" }).click()
   await expect(page.getByText("Exemption documents require review", { exact: true })).toBeVisible()
   expect(initiateCalls).toBe(0)
   await expect(page.getByTestId("fake-stripe-complete")).toHaveCount(0)
 
   mode = "allowed"
-  await page.getByRole("button", { name: "应用折扣码" }).click()
+  await page.getByRole("button", { name: "应用促销码" }).click()
   await page.getByTestId("fake-stripe-complete").click({ trial: true, timeout: 3000 })
   expect(initiateCalls).toBe(1)
 })

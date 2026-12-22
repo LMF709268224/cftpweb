@@ -55,6 +55,37 @@ func updateProfileRequest(body string) *http.Request {
 	return req.WithContext(ctx)
 }
 
+func TestRegistrationProfilePreservesUnsubmittedDetails(t *testing.T) {
+	for _, tc := range []struct {
+		name, body string
+		clear      bool
+	}{
+		{"omitted", `{"first_name":"Updated","last_name":"Candidate"}`, false},
+		{"explicit empty", `{"first_name":"Updated","last_name":"Candidate","affiliation":"","title":"","bio":"","education":""}`, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			user := &casdoorsdk.User{Owner: "gfi", Name: "candidate", Affiliation: "Employer", Title: "Engineer", Bio: "My bio", Education: "Degree", Email: "verified@example.test", Properties: map[string]string{"profile_linkedin": "https://www.linkedin.com/in/candidate"}}
+			store := &fakeProfileUserStore{current: user}
+			h := &Handler{profileUsers: store}
+			response := httptest.NewRecorder()
+			h.UpdateUserProfile(response, updateProfileRequest(tc.body))
+			if response.Code != http.StatusOK || store.updateCalls != 1 {
+				t.Fatalf("profile update failed: %d %s", response.Code, response.Body.String())
+			}
+			if user.FirstName != "Updated" || user.Email != "verified@example.test" {
+				t.Fatal("edited name or verified email changed incorrectly")
+			}
+			if tc.clear {
+				if user.Affiliation != "" || user.Title != "" || user.Bio != "" || user.Education != "" {
+					t.Fatal("explicit clearing was ignored")
+				}
+			} else if user.Affiliation != "Employer" || user.Title != "Engineer" || user.Bio != "My bio" || user.Education != "Degree" {
+				t.Fatal("registration erased unsubmitted profile details")
+			}
+		})
+	}
+}
+
 func TestUpdateUserProfileRejectsPhoneUsedByAnotherAccount(t *testing.T) {
 	store := &fakeProfileUserStore{
 		current:   &casdoorsdk.User{Owner: "gfi", Name: "candidate", Phone: "+6580000000"},

@@ -2,6 +2,7 @@ import { toast } from "vue-sonner"
 import { clearAuthSession, rememberPostLoginRedirect, setAuthSession } from "./authStorage"
 import { getErrorMessage, localizeApiErrorMessage } from "./errorCodes"
 import { telemetry } from "./telemetry"
+import { preferredLanguage } from "./languagePreference"
 
 type ApiClientOptions = RequestInit & {
   timeoutMs?: number
@@ -107,7 +108,7 @@ async function requestApi(endpoint: string, options: ApiClientOptions, allowRefr
     signal,
     ...fetchOptions
   } = options
-  const currentLang = (localStorage.getItem("app_lang") || "zh") as "zh" | "en"
+  const currentLang = preferredLanguage()
   const headers = new Headers(options.headers)
   if (!headers.has("Accept-Language")) {
     headers.set("Accept-Language", currentLang === "zh" ? "zh-CN" : "en-US")

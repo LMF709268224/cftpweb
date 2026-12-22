@@ -111,14 +111,14 @@ type UserProfileInput struct {
 	City             string  `json:"city"`
 	Address          string  `json:"address"`
 	PostalCode       string  `json:"postal_code"`
-	Affiliation      string  `json:"affiliation"`
-	Title            string  `json:"title"`
-	Bio              string  `json:"bio"`
+	Affiliation      *string `json:"affiliation"`
+	Title            *string `json:"title"`
+	Bio              *string `json:"bio"`
 	Gender           string  `json:"gender"`
 	Birthday         string  `json:"birthday"`
 	IDCardType       *string `json:"id_card_type"`
 	IDCardLast4      *string `json:"id_card_last4"`
-	Education        string  `json:"education"`
+	Education        *string `json:"education"`
 	Homepage         *string `json:"homepage"`
 	LinkedIn         *string `json:"linkedin"`
 	Twitter          *string `json:"twitter"`
