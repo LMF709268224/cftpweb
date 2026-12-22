@@ -24,3 +24,10 @@
 - Do not silently copy data between semantically different fields, especially persisted business JSON fields such as prices, IDs, status, or eligibility flags, unless the microservice contract explicitly requires that behavior.
 - If a contract mismatch is unclear, document the exact request, response, and observed state before changing behavior. Prefer asking the microservice owner with concrete examples over mutating stored data from the frontend or BFF.
 - Do not add compatibility fallbacks without an explicit user instruction approving that specific behavior; documenting a fallback does not authorize it.
+
+## Candidate API Error Contracts
+
+- Follow [the candidate error-code rules](docs/admin-feedback/2026-12-22-candidate-error-code-rules.md) when implementing the numeric error-code migration or adding/changing CandBFF downstream calls. The document records the agreed scope and reserved service ranges; it does not mean the migration is already deployed.
+- Only inventory interfaces CandBFF actually calls and their propagated error paths. Do not include unrelated upstream APIs.
+- A new downstream call must update the call inventory and its confirmed error mappings, with stable codes, Chinese/English messages, source evidence, and tests. Record unresolved upstream contracts in `docs/admin-feedback/` rather than guessing a business error.
+- Never renumber published codes, confuse gRPC/HTTP status with business codes, or assign a nested error to a service without confirmed provenance.
