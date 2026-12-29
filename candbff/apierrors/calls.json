@@ -6,6 +6,7 @@
     "GetPipelineTranslations",
     "GetPublicURL",
     "GetStageTranslations",
+    "GetUnitDetail",
     "GetUnitTranslations",
     "ListPipelines"
   ],
@@ -29,7 +30,6 @@
     "GetExamCount",
     "GetExamDetail",
     "GetExamResultDetail",
-    "GetScheduleURL",
     "ListExams",
     "TermUrlCallback"
   ],

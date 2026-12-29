@@ -220,6 +220,7 @@ type UnitConfig struct {
 	AllowExemption           bool     `json:"allow_exemption,omitempty"`
 	Program                  string   `json:"program,omitempty"`
 	ExamUlid                 string   `json:"exam_id,omitempty"`
+	ExamDeliveryMode         int32    `json:"exam_delivery_mode"`
 	FormCode                 string   `json:"form_code,omitempty"`
 	UnitUlid                 string   `json:"unit_id,omitempty"`
 	CourseUnitUlid           string   `json:"course_unit_ulid,omitempty"` // 单元实例ID (在runtime合并时注入)
@@ -495,6 +496,8 @@ type ExamResultDetailRsp struct {
 }
 
 type ExamListItem struct {
+	ExamDeliveryMode     *int32           `json:"exam_delivery_mode"`
+	DeliveryMode         string           `json:"delivery_mode"`
 	ExamUlid             string           `json:"exam_id,omitempty"`
 	PipelineUlid         string           `json:"pipeline_ulid,omitempty"`
 	BundleOrderUlid      string           `json:"bundle_order_ulid,omitempty"`

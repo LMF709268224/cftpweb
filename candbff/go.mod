@@ -3,7 +3,7 @@ module candbff
 go 1.27.1
 
 require (
-	github.com/afnandelfin620-star/cftptest/cftp v0.0.0-20261228215240-31af1bf5bf6c
+	github.com/afnandelfin620-star/cftptest/cftp v0.0.0-20261229100657-94df5d220b65
 	github.com/casdoor/casdoor-go-sdk v1.46.0
 	github.com/go-chi/chi/v5 v5.2.5
 	github.com/golang-jwt/jwt/v4 v4.5.0

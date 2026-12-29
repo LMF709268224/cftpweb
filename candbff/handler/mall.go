@@ -1741,6 +1741,7 @@ func toUnits(units []*gccpb.UnitConfig) []UnitConfig {
 			GlmsCourseGpath:          unit.GetGlmsCourseGpath(),
 			Program:                  unit.GetProgram(),
 			ExamUlid:                 unit.GetExamUlid(),
+			ExamDeliveryMode:         int32(unit.GetExamDeliveryMode()),
 			FormCode:                 unit.GetFormCode(),
 		})
 	}

@@ -31,6 +31,44 @@ func TestRegistryRangesAndTranslations(t *testing.T) {
 	}
 }
 
+func TestExamDeliveryErrorMappings(t *testing.T) {
+	for _, tc := range []struct {
+		source, method string
+		status         codes.Code
+		message        string
+		code           int
+	}{
+		{"gcc", "GetUnitDetail", codes.InvalidArgument, `field "unit_ulid" is required but was empty`, 40122},
+		{"gcc", "GetUnitDetail", codes.InvalidArgument, `unit_ulid must be a valid ULID, got: "bad"`, 40132},
+		{"gcc", "GetUnitDetail", codes.Internal, "get unit: database unavailable", 40133},
+		{"gcc", "GetUnitDetail", codes.NotFound, `unit "example" not found`, 40134},
+		{"gcc", "GetUnitDetail", codes.Internal, "unmarshal exemption_quals: invalid JSON", 40135},
+		{"gprog", "GetExamURL", codes.FailedPrecondition, `course unit "example" does not have an exam configuration`, 70103},
+		{"gprog", "GetExamURL", codes.FailedPrecondition, `offline exam scheduling is not supported for course unit "example"`, 70157},
+		{"gprog", "GetExamURL", codes.FailedPrecondition, `online exam scheduling is not supported for course unit "example"`, 70158},
+		{"gprog", "GetExamURL", codes.InvalidArgument, `gcc: field "unit_ulid" is required but was empty`, 70159},
+		{"gprog", "GetExamURL", codes.InvalidArgument, `gcc: unit_ulid must be a valid ULID, got: "bad"`, 70160},
+		{"gprog", "GetExamURL", codes.Internal, "gcc: get unit: database unavailable", 70161},
+		{"gprog", "GetExamURL", codes.NotFound, `gcc: unit "example" not found`, 70162},
+		{"gprog", "GetExamURL", codes.Internal, "gcc: unmarshal exemption_quals: invalid JSON", 70163},
+	} {
+		entry, ok := Resolve(Wrap(tc.source, tc.method, status.Error(tc.status, tc.message)))
+		if !ok || entry.Code != tc.code {
+			t.Fatalf("incorrect mapping: %+v", entry)
+		}
+		for _, variant := range []struct{ source, method, message string }{
+			{tc.source, "UnrelatedRPC", tc.message},
+			{"gmall", tc.method, tc.message},
+			{tc.source, tc.method, "unrecognized prefix " + tc.message},
+		} {
+			entry, ok = Resolve(Wrap(variant.source, variant.method, status.Error(tc.status, variant.message)))
+			if !ok || !strings.HasSuffix(entry.Key, "_UNMAPPED") {
+				t.Fatalf("guessed mapping: %+v", entry)
+			}
+		}
+	}
+}
+
 func TestBillingErrorMappingsStayScoped(t *testing.T) {
 	for _, tc := range []struct {
 		code    int

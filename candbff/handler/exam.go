@@ -14,6 +14,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	gccpb "github.com/afnandelfin620-star/cftptest/cftp/gcc"
 	gexampb "github.com/afnandelfin620-star/cftptest/cftp/gexam"
 	mallpb "github.com/afnandelfin620-star/cftptest/cftp/gmall"
 	"github.com/afnandelfin620-star/cftptest/cftp/gprog"
@@ -269,48 +270,31 @@ func (h *Handler) retakePipelineUlid(ctx context.Context, courseUnitUlid, expect
 func (h *Handler) GetScheduleURL(w http.ResponseWriter, r *http.Request) {
 	candidateID := CandidateID(r)
 	examID := strings.TrimSpace(chi.URLParam(r, "examId"))
-	pipelineULID := strings.TrimSpace(r.URL.Query().Get("pipeline_ulid"))
-	courseULID := strings.TrimSpace(r.URL.Query().Get("course_ulid"))
 	urlType, ok := parseExamURLType(w, r.URL.Query().Get("url_type"))
 	if !ok {
 		return
 	}
 
-	// 后端自行构建回调基准地址，不再依赖前端传入，提升安全性和整洁度
-	termURLBase := examCallbackBaseURL(r)
-
-	if pipelineULID == "" && courseULID == "" {
-		if !requireRequestFields(w, candidateID, "candidate_id", examID, "exam_id") {
-			return
-		}
-		if _, err := h.candidateExamDetail(r.Context(), candidateID, examID); err != nil {
-			writeCandidateAccessError(w, err)
-			return
-		}
-		resp, err := h.Gexam.GetScheduleURL(r.Context(), &gexampb.GetURLRequest{
-			ExamUlid:    examID,
-			TermUrlBase: termURLBase,
-			UrlType:     examURLTypeForGexam(urlType),
-		})
-		if err != nil {
-			HandleGrpcError(w, err)
-			return
-		}
-
-		WriteJSON(w, http.StatusOK, GetScheduleURLRsp{URL: resp.GetUrl()})
+	if !requireRequestFields(w, candidateID, "candidate_id", examID, "exam_id") {
 		return
 	}
-
-	if !requireRequestFields(w, candidateID, "candidate_id", pipelineULID, "pipeline_ulid", courseULID, "course_ulid") {
+	// Resolve the context from the owned exam, then always use gprog's delivery-mode validation.
+	detail, err := h.candidateExamDetail(r.Context(), candidateID, examID)
+	if err != nil {
+		writeCandidateAccessError(w, err)
+		return
+	}
+	if detail.GetPipelineUlid() == "" || detail.GetCourseUnitUlid() == "" {
+		WriteError(w, http.StatusBadGateway, ErrServiceUnavailable, "exam scheduling context is unavailable")
 		return
 	}
 
 	resp, err := h.Gprog.GetExamURL(r.Context(), &gprog.GetURLRequest{
 		CandidateUlid: candidateID,
-		PipelineUlid:  pipelineULID,
-		CourseUlid:    courseULID,
+		PipelineUlid:  detail.GetPipelineUlid(),
+		CourseUlid:    detail.GetCourseUnitUlid(),
 		UrlType:       urlType,
-		TermUrlBase:   termURLBase,
+		TermUrlBase:   examCallbackBaseURL(r),
 	})
 	if err != nil {
 		HandleGrpcError(w, err)
@@ -596,6 +580,7 @@ func (h *Handler) ListExams(w http.ResponseWriter, r *http.Request) {
 			AppointmentStartTime: exam.GetAppointmentStartTime(),
 			AppointmentEndTime:   exam.GetAppointmentEndTime(),
 			SiteName:             exam.GetSiteName(),
+			DeliveryMode:         exam.GetDeliveryMode(),
 			LastTermurlTimestamp: exam.GetLastTermurlTimestamp(),
 			LastTermurlType:      exam.GetLastTermurlType(),
 		}
@@ -615,6 +600,13 @@ func (h *Handler) ListExams(w http.ResponseWriter, r *http.Request) {
 				slog.Warn("ListExams get course unit detail failed", "exam_id", exam.GetExamUlid(), "course_unit_ulid", item.CourseUnitUlid, "error", err)
 			} else if unit != nil {
 				item.CourseUnitCcUlid = unit.GetCourseUnitCcUlid()
+				if item.CourseUnitCcUlid != "" {
+					item.ExamDeliveryMode, err = h.examDeliveryMode(r.Context(), item.CourseUnitCcUlid)
+					if err != nil {
+						HandleGrpcError(w, err)
+						return
+					}
+				}
 				item.CourseUnitStatus = unit.GetStatus().String()
 				item.RetriedCount = unit.GetRetriedCount()
 				if item.PipelineUlid == "" {
@@ -650,6 +642,18 @@ func (h *Handler) ListExams(w http.ResponseWriter, r *http.Request) {
 	}
 
 	WriteJSON(w, http.StatusOK, out)
+}
+
+func (h *Handler) examDeliveryMode(ctx context.Context, unitConfigID string) (*int32, error) {
+	unit, err := h.Gcc.GetUnitDetail(ctx, &gccpb.GetUnitDetailRequest{UnitUlid: unitConfigID})
+	if err != nil {
+		return nil, err
+	}
+	if unit == nil {
+		return nil, status.Error(codes.Internal, "exam unit configuration is unavailable")
+	}
+	mode := int32(unit.GetExamDeliveryMode())
+	return &mode, nil
 }
 
 func isCurrentCourseUnitExam(examUlid, currentExamUlid string) bool {

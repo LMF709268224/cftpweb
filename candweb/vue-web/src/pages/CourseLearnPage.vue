@@ -37,7 +37,8 @@ import AppShell from "@/components/AppShell.vue"
 import LoadingState from "@/components/LoadingState.vue"
 import PageFeedback from "@/components/PageFeedback.vue"
 import PaymentSessionDialog from "@/components/PaymentSessionDialog.vue"
-import ExamScheduleDialog, { type ExamScheduleURLType } from "@/components/ExamScheduleDialog.vue"
+import ExamBookingActions from "@/components/ExamBookingActions.vue"
+import { canRequestExamBooking, type ExamBookingURLType } from "@/lib/examBooking"
 import StageExemptionDialog from "@/components/StageExemptionDialog.vue"
 import { ApiClientError, apiClient } from "@/lib/apiClient"
 import {
@@ -220,7 +221,6 @@ const openingTokenLesson = ref(false)
 const activeMaterialGroup = ref<MaterialGroupKey>("all")
 const runtime = ref<any>(null)
 const scheduleLoading = ref(false)
-const scheduleExam = ref<any | null>(null)
 const retakeLoadingUnitId = ref<string | null>(null)
 const lessonContentExpanded = ref(true)
 const courseDescriptionExpanded = ref(false)
@@ -814,11 +814,6 @@ function isWaitingSignupExamUnit(exam: any) {
   return isWaitingSignupExamStatus(exam?.course_unit_status)
 }
 
-function isExamOpenUnit(exam: any) {
-  const status = normalizedCourseUnitStatus(exam?.course_unit_status)
-  return status === "3" || status.includes("EXAM_OPEN")
-}
-
 function isCurrentExamRestarted(exam: any) {
   return isWaitingSignupExamUnit(exam)
 }
@@ -891,7 +886,7 @@ function canScheduleExam(exam: any) {
   if (pipelineCancelled.value) return false
   if (hasExamResult(exam) || isWaitingScheduleSync(exam)) return false
   const status = normalizedExamStatus(exam?.exam_status)
-  return Boolean(exam?.exam_id && ((status && status.includes("OPEN")) || isExamOpenUnit(exam)))
+  return Boolean(exam?.exam_id && status === "OPEN")
 }
 
 function canSignupExam(exam: any) {
@@ -1228,23 +1223,19 @@ async function startQuiz(quizId: string) {
   }
 }
 
-function openScheduleDialog(exam: any) {
-  if (canScheduleExam(exam) && !scheduleLoading.value) scheduleExam.value = exam
+function canManageExam(exam: any) {
+  return Boolean(!pipelineCancelled.value && exam.exam_id && normalizedExamStatus(exam.exam_status) === "SCHEDULED" && !hasExamResult(exam))
 }
 
-async function handleInlineScheduleExam(urlType: ExamScheduleURLType) {
-  const exam = scheduleExam.value
-  if (!exam || !canScheduleExam(exam) || scheduleLoading.value) return
+async function handleInlineScheduleExam(exam: any, urlType: ExamBookingURLType) {
+  if (!canRequestExamBooking(exam, urlType, canScheduleExam(exam), canManageExam(exam)) || scheduleLoading.value) return
   scheduleLoading.value = true
   try {
     const params = new URLSearchParams({ url_type: urlType })
-    if (runtime.value?.instance?.pipeline_ulid) params.set("pipeline_ulid", runtime.value.instance.pipeline_ulid)
-    if (exam.course_unit_ulid || courseRuntimeUnitUlid.value) params.set("course_ulid", exam.course_unit_ulid || courseRuntimeUnitUlid.value)
     const res = await apiClient(`/api/exams/${encodeURIComponent(exam.exam_id)}/schedule-url?${params.toString()}`)
     if (res?.url) {
       toast.info(t.value.examsPage.scheduleRedirecting)
       window.open(res.url, "_blank", "noopener,noreferrer")
-      scheduleExam.value = null
     } else {
       toast.error(t.value.examsPage.scheduleURLMissing)
     }
@@ -2127,11 +2118,7 @@ watch(selectedMaterial, () => {
                     <RefreshCw v-else class="h-4 w-4" />
                     {{ retakeButtonLabel(exam) }}
                   </button>
-                  <button v-if="canScheduleExam(exam)" class="btn btn-primary rounded-lg" :disabled="scheduleLoading" @click="openScheduleDialog(exam)">
-                    <Loader2 v-if="scheduleLoading" class="h-4 w-4 animate-spin" />
-                    <ExternalLink v-else class="h-4 w-4" />
-                    {{ t.learning.actionScheduleExam }}
-                  </button>
+                  <ExamBookingActions :exam="exam" :can-schedule="canScheduleExam(exam)" :can-manage="canManageExam(exam)" :loading="scheduleLoading" @request="handleInlineScheduleExam(exam, $event)" />
                   <RouterLink v-if="hasExamResult(exam)" :to="`/exams/result?examId=${encodeURIComponent(exam.exam_id)}`" class="btn btn-primary rounded-lg">{{ t.examsPage.viewResult }}</RouterLink>
                   <span v-else-if="isPendingGradingExam(exam)" class="inline-flex h-10 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 px-4 text-sm font-semibold text-amber-800">{{ t.examsPage.statusPendingGrading }}</span>
                 </div>
@@ -2524,12 +2511,6 @@ watch(selectedMaterial, () => {
         </div>
       </section>
     </div>
-    <ExamScheduleDialog
-      :open="!!scheduleExam"
-      :loading="scheduleLoading"
-      @update:open="scheduleExam = null"
-      @confirm="handleInlineScheduleExam"
-    />
     <PaymentSessionDialog
       v-if="retakePaymentSession"
       v-model:open="retakePaymentDialogOpen"

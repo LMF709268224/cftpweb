@@ -172,7 +172,7 @@ Go 测试覆盖范围/编号唯一性、双语完整性、调用登记、严格�
 
 以下清单从 CandBFF 的生产源码调用位置去重提取，不包含测试、临时 cmd 脚本或生成的客户端方法声明。后续需沿各入口继续核对可达错误路径。
 
-### gcc（8 个）
+### gcc（9 个）
 
 - `GetPipeline`
 - `GetPipelineDetail`
@@ -180,6 +180,7 @@ Go 测试覆盖范围/编号唯一性、双语完整性、调用登记、严格�
 - `GetPipelineTranslations`
 - `GetPublicURL`
 - `GetStageTranslations`
+- `GetUnitDetail`
 - `GetUnitTranslations`
 - `ListPipelines`
 
@@ -200,12 +201,11 @@ Go 测试覆盖范围/编号唯一性、双语完整性、调用登记、严格�
 - `SubmitApplication`
 - `UpdateApplication`
 
-### gexam（6 个）
+### gexam（5 个）
 
 - `GetExamCount`
 - `GetExamDetail`
 - `GetExamResultDetail`
-- `GetScheduleURL`
 - `ListExams`
 - `TermUrlCallback`
 

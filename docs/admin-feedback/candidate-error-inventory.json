@@ -19,6 +19,7 @@
       "GetPipelineTranslations",
       "GetPublicURL",
       "GetStageTranslations",
+      "GetUnitDetail",
       "GetUnitTranslations",
       "ListPipelines"
     ],
@@ -42,7 +43,6 @@
       "GetExamCount",
       "GetExamDetail",
       "GetExamResultDetail",
-      "GetScheduleURL",
       "ListExams",
       "TermUrlCallback"
     ],
@@ -3751,6 +3751,41 @@
     },
     {
       "service": "gcc",
+      "method": "GetUnitDetail",
+      "status": "codes.InvalidArgument",
+      "template": "unit_ulid must be a valid ULID, got: %q",
+      "evidence": "gcc/server/grpc_get_unit_detail.go:21 (GetUnitDetail)"
+    },
+    {
+      "service": "gcc",
+      "method": "GetUnitDetail",
+      "status": "codes.Internal",
+      "template": "get unit: %v",
+      "evidence": "gcc/server/grpc_get_unit_detail.go:27 (GetUnitDetail)"
+    },
+    {
+      "service": "gcc",
+      "method": "GetUnitDetail",
+      "status": "codes.NotFound",
+      "template": "unit %q not found",
+      "evidence": "gcc/server/grpc_get_unit_detail.go:30 (GetUnitDetail)"
+    },
+    {
+      "service": "gcc",
+      "method": "GetUnitDetail",
+      "status": "codes.Internal",
+      "template": "unmarshal exemption_quals: %v",
+      "evidence": "gcc/server/grpc_get_unit_detail.go:36 (GetUnitDetail)"
+    },
+    {
+      "service": "gcc",
+      "method": "GetUnitDetail",
+      "status": "codes.InvalidArgument",
+      "template": "field %q is required but was empty",
+      "evidence": "gcc/server/grpc_server.go:53 (requireField)"
+    },
+    {
+      "service": "gcc",
       "method": "GetUnitTranslations",
       "status": "codes.InvalidArgument",
       "template": "field %q is required but was empty",
@@ -4811,28 +4846,28 @@
       "method": "GetExamCount",
       "status": "codes.InvalidArgument",
       "template": "request is required",
-      "evidence": "gexam/server/grpc_exam_query.go:235 (GetExamCount)"
+      "evidence": "gexam/server/grpc_exam_query.go:237 (GetExamCount)"
     },
     {
       "service": "gexam",
       "method": "GetExamCount",
       "status": "codes.InvalidArgument",
       "template": "candidate_id must be a valid ULID",
-      "evidence": "gexam/server/grpc_exam_query.go:248 (GetExamCount)"
+      "evidence": "gexam/server/grpc_exam_query.go:250 (GetExamCount)"
     },
     {
       "service": "gexam",
       "method": "GetExamCount",
       "status": "codes.InvalidArgument",
       "template": "course_unit_ulid must be a valid ULID",
-      "evidence": "gexam/server/grpc_exam_query.go:252 (GetExamCount)"
+      "evidence": "gexam/server/grpc_exam_query.go:254 (GetExamCount)"
     },
     {
       "service": "gexam",
       "method": "GetExamCount",
       "status": "codes.Internal",
       "template": "failed to get exam request count: %v",
-      "evidence": "gexam/server/grpc_exam_query.go:263 (GetExamCount)"
+      "evidence": "gexam/server/grpc_exam_query.go:265 (GetExamCount)"
     },
     {
       "service": "gexam",
@@ -4881,28 +4916,28 @@
       "method": "GetExamResultDetail",
       "status": "codes.InvalidArgument",
       "template": "request is required",
-      "evidence": "gexam/server/grpc_exam_query.go:65 (GetExamResultDetail)"
+      "evidence": "gexam/server/grpc_exam_query.go:66 (GetExamResultDetail)"
     },
     {
       "service": "gexam",
       "method": "GetExamResultDetail",
       "status": "codes.InvalidArgument",
       "template": "exam_id must be a valid ULID or legacy candidate ID, got: %q",
-      "evidence": "gexam/server/grpc_exam_query.go:71 (GetExamResultDetail)"
+      "evidence": "gexam/server/grpc_exam_query.go:72 (GetExamResultDetail)"
     },
     {
       "service": "gexam",
       "method": "GetExamResultDetail",
       "status": "codes.NotFound",
       "template": "exam result not found",
-      "evidence": "gexam/server/grpc_exam_query.go:85 (GetExamResultDetail)"
+      "evidence": "gexam/server/grpc_exam_query.go:86 (GetExamResultDetail)"
     },
     {
       "service": "gexam",
       "method": "GetExamResultDetail",
       "status": "codes.NotFound",
       "template": "exam result not found",
-      "evidence": "gexam/server/grpc_exam_query.go:89 (GetExamResultDetail)"
+      "evidence": "gexam/server/grpc_exam_query.go:90 (GetExamResultDetail)"
     },
     {
       "service": "gexam",
@@ -4921,69 +4956,6 @@
     {
       "service": "gexam",
       "method": "GetExamResultDetail",
-      "status": "codes.Internal",
-      "template": "database error: %v",
-      "evidence": "gexam/server/grpc_server.go:70 (toGRPCDBError)"
-    },
-    {
-      "service": "gexam",
-      "method": "GetScheduleURL",
-      "status": "wrapped",
-      "template": "invalid path: %s",
-      "evidence": "gexam/gee/appointment_url.go:100 (AppointmentURL)"
-    },
-    {
-      "service": "gexam",
-      "method": "GetScheduleURL",
-      "status": "wrapped",
-      "template": "%s is required",
-      "evidence": "gexam/gee/gee_misc.go:13 (checkRequiredFields)"
-    },
-    {
-      "service": "gexam",
-      "method": "GetScheduleURL",
-      "status": "codes.InvalidArgument",
-      "template": "request is required",
-      "evidence": "gexam/server/grpc_exam_schedule.go:22 (GetScheduleURL)"
-    },
-    {
-      "service": "gexam",
-      "method": "GetScheduleURL",
-      "status": "codes.InvalidArgument",
-      "template": "exam_id must be a valid ULID or legacy candidate ID, got: %q",
-      "evidence": "gexam/server/grpc_exam_schedule.go:32 (GetScheduleURL)"
-    },
-    {
-      "service": "gexam",
-      "method": "GetScheduleURL",
-      "status": "codes.NotFound",
-      "template": "exam not found",
-      "evidence": "gexam/server/grpc_exam_schedule.go:41 (GetScheduleURL)"
-    },
-    {
-      "service": "gexam",
-      "method": "GetScheduleURL",
-      "status": "codes.FailedPrecondition",
-      "template": "failed to generate schedule url: %v",
-      "evidence": "gexam/server/grpc_exam_schedule.go:56 (GetScheduleURL)"
-    },
-    {
-      "service": "gexam",
-      "method": "GetScheduleURL",
-      "status": "codes.InvalidArgument",
-      "template": "field %q is required but was empty",
-      "evidence": "gexam/server/grpc_server.go:48 (requireField)"
-    },
-    {
-      "service": "gexam",
-      "method": "GetScheduleURL",
-      "status": "codes.NotFound",
-      "template": "\u003cdynamic\u003e",
-      "evidence": "gexam/server/grpc_server.go:68 (toGRPCDBError)"
-    },
-    {
-      "service": "gexam",
-      "method": "GetScheduleURL",
       "status": "codes.Internal",
       "template": "database error: %v",
       "evidence": "gexam/server/grpc_server.go:70 (toGRPCDBError)"
@@ -4993,28 +4965,28 @@
       "method": "ListExams",
       "status": "codes.InvalidArgument",
       "template": "request is required",
-      "evidence": "gexam/server/grpc_exam_query.go:157 (ListExams)"
+      "evidence": "gexam/server/grpc_exam_query.go:158 (ListExams)"
     },
     {
       "service": "gexam",
       "method": "ListExams",
       "status": "codes.InvalidArgument",
       "template": "candidate_id must be a valid ULID",
-      "evidence": "gexam/server/grpc_exam_query.go:172 (ListExams)"
+      "evidence": "gexam/server/grpc_exam_query.go:173 (ListExams)"
     },
     {
       "service": "gexam",
       "method": "ListExams",
       "status": "codes.InvalidArgument",
       "template": "course_unit_ulid must be a valid ULID",
-      "evidence": "gexam/server/grpc_exam_query.go:176 (ListExams)"
+      "evidence": "gexam/server/grpc_exam_query.go:177 (ListExams)"
     },
     {
       "service": "gexam",
       "method": "ListExams",
       "status": "codes.Internal",
       "template": "failed to list exam requests: %v",
-      "evidence": "gexam/server/grpc_exam_query.go:187 (ListExams)"
+      "evidence": "gexam/server/grpc_exam_query.go:188 (ListExams)"
     },
     {
       "service": "gexam",
@@ -13470,14 +13442,14 @@
       "method": "ExamUrlCallback",
       "status": "codes.InvalidArgument",
       "template": "request is required",
-      "evidence": "gprog/handlers/exam_url_logic.go:102 (HandleExamUrlCallback)"
+      "evidence": "gprog/handlers/exam_url_logic.go:143 (HandleExamUrlCallback)"
     },
     {
       "service": "gprog",
       "method": "ExamUrlCallback",
       "status": "codes.InvalidArgument",
       "template": "field \"exam_id\" must be a valid ULID or legacy candidate ID",
-      "evidence": "gprog/handlers/exam_url_logic.go:113 (HandleExamUrlCallback)"
+      "evidence": "gprog/handlers/exam_url_logic.go:154 (HandleExamUrlCallback)"
     },
     {
       "service": "gprog",
@@ -13517,79 +13489,100 @@
     {
       "service": "gprog",
       "method": "GetExamURL",
+      "status": "codes.FailedPrecondition",
+      "template": "course unit %q does not have an exam configuration",
+      "evidence": "gprog/handlers/exam_url_logic.go:120 (ValidateExamURLDeliveryMode)"
+    },
+    {
+      "service": "gprog",
+      "method": "GetExamURL",
+      "status": "codes.FailedPrecondition",
+      "template": "offline exam scheduling is not supported for course unit %q",
+      "evidence": "gprog/handlers/exam_url_logic.go:126 (ValidateExamURLDeliveryMode)"
+    },
+    {
+      "service": "gprog",
+      "method": "GetExamURL",
+      "status": "codes.FailedPrecondition",
+      "template": "online exam scheduling is not supported for course unit %q",
+      "evidence": "gprog/handlers/exam_url_logic.go:131 (ValidateExamURLDeliveryMode)"
+    },
+    {
+      "service": "gprog",
+      "method": "GetExamURL",
       "status": "codes.InvalidArgument",
       "template": "request is required",
-      "evidence": "gprog/handlers/exam_url_logic.go:17 (HandleGetExamURL)"
+      "evidence": "gprog/handlers/exam_url_logic.go:18 (HandleGetExamURL)"
     },
     {
       "service": "gprog",
       "method": "GetExamURL",
       "status": "codes.InvalidArgument",
       "template": "field \"pipeline_ulid\" must be a valid ULID",
-      "evidence": "gprog/handlers/exam_url_logic.go:30 (HandleGetExamURL)"
+      "evidence": "gprog/handlers/exam_url_logic.go:31 (HandleGetExamURL)"
     },
     {
       "service": "gprog",
       "method": "GetExamURL",
       "status": "codes.InvalidArgument",
       "template": "field \"course_ulid\" must be a valid ULID",
-      "evidence": "gprog/handlers/exam_url_logic.go:33 (HandleGetExamURL)"
+      "evidence": "gprog/handlers/exam_url_logic.go:34 (HandleGetExamURL)"
     },
     {
       "service": "gprog",
       "method": "GetExamURL",
       "status": "codes.Internal",
       "template": "failed to load pipeline context: %v",
-      "evidence": "gprog/handlers/exam_url_logic.go:41 (HandleGetExamURL)"
+      "evidence": "gprog/handlers/exam_url_logic.go:42 (HandleGetExamURL)"
     },
     {
       "service": "gprog",
       "method": "GetExamURL",
       "status": "codes.NotFound",
       "template": "pipeline %q not found",
-      "evidence": "gprog/handlers/exam_url_logic.go:44 (HandleGetExamURL)"
+      "evidence": "gprog/handlers/exam_url_logic.go:45 (HandleGetExamURL)"
     },
     {
       "service": "gprog",
       "method": "GetExamURL",
       "status": "codes.PermissionDenied",
       "template": "pipeline %q does not belong to candidate %q",
-      "evidence": "gprog/handlers/exam_url_logic.go:47 (HandleGetExamURL)"
+      "evidence": "gprog/handlers/exam_url_logic.go:48 (HandleGetExamURL)"
     },
     {
       "service": "gprog",
       "method": "GetExamURL",
       "status": "codes.Internal",
       "template": "failed to load course unit: %v",
-      "evidence": "gprog/handlers/exam_url_logic.go:53 (HandleGetExamURL)"
+      "evidence": "gprog/handlers/exam_url_logic.go:54 (HandleGetExamURL)"
     },
     {
       "service": "gprog",
       "method": "GetExamURL",
       "status": "codes.NotFound",
       "template": "course unit %q not found",
-      "evidence": "gprog/handlers/exam_url_logic.go:56 (HandleGetExamURL)"
+      "evidence": "gprog/handlers/exam_url_logic.go:57 (HandleGetExamURL)"
     },
     {
       "service": "gprog",
       "method": "GetExamURL",
       "status": "codes.InvalidArgument",
       "template": "course unit %q does not belong to pipeline %q",
-      "evidence": "gprog/handlers/exam_url_logic.go:59 (HandleGetExamURL)"
+      "evidence": "gprog/handlers/exam_url_logic.go:60 (HandleGetExamURL)"
     },
     {
       "service": "gprog",
       "method": "GetExamURL",
       "status": "codes.FailedPrecondition",
       "template": "exam has not been signed up/created for course unit %q",
-      "evidence": "gprog/handlers/exam_url_logic.go:64 (HandleGetExamURL)"
+      "evidence": "gprog/handlers/exam_url_logic.go:65 (HandleGetExamURL)"
     },
     {
       "service": "gprog",
       "method": "GetExamURL",
       "status": "codes.InvalidArgument",
       "template": "invalid or unspecified url_type %s",
-      "evidence": "gprog/handlers/exam_url_logic.go:81 (HandleGetExamURL)"
+      "evidence": "gprog/handlers/exam_url_logic.go:82 (HandleGetExamURL)"
     },
     {
       "service": "gprog",

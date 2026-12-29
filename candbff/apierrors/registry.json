@@ -1,5 +1,104 @@
 [
   {
+    "code": 70159,
+    "key": "GPROG_70159",
+    "source": "gprog",
+    "methods": ["GetExamURL"],
+    "status": "InvalidArgument",
+    "template": "gcc: field %q is required but was empty",
+    "evidence": ["gprog/handlers/exam_url_logic.go:91 (HandleGetExamURL)", "cftp/util/helper.go:217 (WrapGrpcError)", "gcc/server/grpc_server.go:53 (requireField)"]
+  },
+  {
+    "code": 70160,
+    "key": "GPROG_70160",
+    "source": "gprog",
+    "methods": ["GetExamURL"],
+    "status": "InvalidArgument",
+    "template": "gcc: unit_ulid must be a valid ULID, got: %q",
+    "evidence": ["gprog/handlers/exam_url_logic.go:91 (HandleGetExamURL)", "cftp/util/helper.go:217 (WrapGrpcError)", "gcc/server/grpc_get_unit_detail.go:21 (GetUnitDetail)"]
+  },
+  {
+    "code": 70161,
+    "key": "GPROG_70161",
+    "source": "gprog",
+    "methods": ["GetExamURL"],
+    "status": "Internal",
+    "template": "gcc: get unit: %v",
+    "evidence": ["gprog/handlers/exam_url_logic.go:91 (HandleGetExamURL)", "cftp/util/helper.go:217 (WrapGrpcError)", "gcc/server/grpc_get_unit_detail.go:27 (GetUnitDetail)"]
+  },
+  {
+    "code": 70162,
+    "key": "GPROG_70162",
+    "source": "gprog",
+    "methods": ["GetExamURL"],
+    "status": "NotFound",
+    "template": "gcc: unit %q not found",
+    "evidence": ["gprog/handlers/exam_url_logic.go:91 (HandleGetExamURL)", "cftp/util/helper.go:217 (WrapGrpcError)", "gcc/server/grpc_get_unit_detail.go:30 (GetUnitDetail)"]
+  },
+  {
+    "code": 70163,
+    "key": "GPROG_70163",
+    "source": "gprog",
+    "methods": ["GetExamURL"],
+    "status": "Internal",
+    "template": "gcc: unmarshal exemption_quals: %v",
+    "evidence": ["gprog/handlers/exam_url_logic.go:91 (HandleGetExamURL)", "cftp/util/helper.go:217 (WrapGrpcError)", "gcc/server/grpc_get_unit_detail.go:36 (GetUnitDetail)"]
+  },
+  {
+    "code": 40132,
+    "key": "GCC_40132",
+    "source": "gcc",
+    "methods": ["GetUnitDetail"],
+    "status": "InvalidArgument",
+    "template": "unit_ulid must be a valid ULID, got: %q",
+    "evidence": ["gcc/server/grpc_get_unit_detail.go:21 (GetUnitDetail)"]
+  },
+  {
+    "code": 40133,
+    "key": "GCC_40133",
+    "source": "gcc",
+    "methods": ["GetUnitDetail"],
+    "status": "Internal",
+    "template": "get unit: %v",
+    "evidence": ["gcc/server/grpc_get_unit_detail.go:27 (GetUnitDetail)"]
+  },
+  {
+    "code": 40134,
+    "key": "GCC_40134",
+    "source": "gcc",
+    "methods": ["GetUnitDetail"],
+    "status": "NotFound",
+    "template": "unit %q not found",
+    "evidence": ["gcc/server/grpc_get_unit_detail.go:30 (GetUnitDetail)"]
+  },
+  {
+    "code": 40135,
+    "key": "GCC_40135",
+    "source": "gcc",
+    "methods": ["GetUnitDetail"],
+    "status": "Internal",
+    "template": "unmarshal exemption_quals: %v",
+    "evidence": ["gcc/server/grpc_get_unit_detail.go:36 (GetUnitDetail)"]
+  },
+  {
+    "code": 70157,
+    "key": "GPROG_70157",
+    "source": "gprog",
+    "methods": ["GetExamURL"],
+    "status": "FailedPrecondition",
+    "template": "offline exam scheduling is not supported for course unit %q",
+    "evidence": ["gprog/handlers/exam_url_logic.go:126 (ValidateExamURLDeliveryMode)"]
+  },
+  {
+    "code": 70158,
+    "key": "GPROG_70158",
+    "source": "gprog",
+    "methods": ["GetExamURL"],
+    "status": "FailedPrecondition",
+    "template": "online exam scheduling is not supported for course unit %q",
+    "evidence": ["gprog/handlers/exam_url_logic.go:131 (ValidateExamURLDeliveryMode)"]
+  },
+  {
     "code": 30353,
     "key": "GMALL_30353",
     "source": "gmall",
@@ -904,6 +1003,7 @@
       "GetPipelineTranslations",
       "GetPublicURL",
       "GetStageTranslations",
+      "GetUnitDetail",
       "GetUnitTranslations"
     ],
     "status": "InvalidArgument",
@@ -9050,12 +9150,14 @@
     "key": "GPROG_70103",
     "source": "gprog",
     "methods": [
-      "CandidateSignupExam"
+      "CandidateSignupExam",
+      "GetExamURL"
     ],
     "status": "FailedPrecondition",
     "template": "course unit %q does not have an exam configuration",
     "evidence": [
-      "gprog/handlers/course_signup_exam_logic.go:85 (HandleCandidateSignupExam)"
+      "gprog/handlers/course_signup_exam_logic.go:85 (HandleCandidateSignupExam)",
+      "gprog/handlers/exam_url_logic.go:120 (ValidateExamURLDeliveryMode)"
     ]
   },
   {
