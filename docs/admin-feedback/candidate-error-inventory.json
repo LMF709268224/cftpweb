@@ -2752,14 +2752,14 @@
       "service": "casdoor",
       "method": "UpdateUser",
       "status": "translation",
-      "template": "check:Last 4 digits of ID cannot be empty",
+      "template": "check:Last 4 characters of ID cannot be empty",
       "evidence": "casdoor/object/signup_identity.go:52 (checkIdCardLast4)"
     },
     {
       "service": "casdoor",
       "method": "UpdateUser",
       "status": "translation",
-      "template": "check:Last 4 digits of ID must contain exactly 4 digits",
+      "template": "check:Last 4 characters of ID must contain exactly 4 letters or digits",
       "evidence": "casdoor/object/signup_identity.go:57 (checkIdCardLast4)"
     },
     {
@@ -9291,161 +9291,161 @@
       "method": "CreateBundleOrder",
       "status": "wrapped",
       "template": "failed to query bundle order %q pricing snapshot: %w",
-      "evidence": "gmall/handlers/payment_create_helper.go:200 (getBundleOrderPricingSnapshotByBundleOrderULID)"
+      "evidence": "gmall/handlers/payment_create_helper.go:202 (getBundleOrderPricingSnapshotByBundleOrderULID)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "wrapped",
       "template": "failed to unmarshal pricing snapshot: %w",
-      "evidence": "gmall/handlers/payment_create_helper.go:204 (getBundleOrderPricingSnapshotByBundleOrderULID)"
+      "evidence": "gmall/handlers/payment_create_helper.go:206 (getBundleOrderPricingSnapshotByBundleOrderULID)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "codes.NotFound",
       "template": "bundle order %q not found",
-      "evidence": "gmall/handlers/payment_create_helper.go:220 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:222 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "codes.Internal",
       "template": "failed to parse pricing snapshot: %v",
-      "evidence": "gmall/handlers/payment_create_helper.go:224 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:226 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "codes.Internal",
       "template": "failed to query child pipeline orders: %v",
-      "evidence": "gmall/handlers/payment_create_helper.go:230 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:232 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "codes.Internal",
       "template": "failed to parse final exemptions JSON for pipeline order %s: %v",
-      "evidence": "gmall/handlers/payment_create_helper.go:238 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:240 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "codes.NotFound",
       "template": "pipeline config %q not found",
-      "evidence": "gmall/handlers/payment_create_helper.go:273 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:275 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "wrapped",
       "template": "stage order %q not found",
-      "evidence": "gmall/handlers/payment_create_helper.go:356 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:358 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "wrapped",
       "template": "stage order %q does not have pipeline_order_ulid",
-      "evidence": "gmall/handlers/payment_create_helper.go:360 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:362 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "wrapped",
       "template": "failed to query bundle order for pipeline order %q: %w",
-      "evidence": "gmall/handlers/payment_create_helper.go:365 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:367 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "codes.NotFound",
       "template": "bundle order %q not found",
-      "evidence": "gmall/handlers/payment_create_helper.go:371 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:373 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "codes.NotFound",
       "template": "pipeline config %q not found",
-      "evidence": "gmall/handlers/payment_create_helper.go:383 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:385 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "wrapped",
       "template": "stage %q not found in pipeline %q",
-      "evidence": "gmall/handlers/payment_create_helper.go:393 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:395 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "codes.Internal",
       "template": "failed to parse final exemptions JSON for stage order %s: %v",
-      "evidence": "gmall/handlers/payment_create_helper.go:400 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:402 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "wrapped",
       "template": "course retake order %q not found",
-      "evidence": "gmall/handlers/payment_create_helper.go:458 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:460 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "codes.NotFound",
       "template": "bundle order %q not found",
-      "evidence": "gmall/handlers/payment_create_helper.go:464 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:466 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "codes.FailedPrecondition",
       "template": "retake pricing is not configured in snapshot for course unit %q",
-      "evidence": "gmall/handlers/payment_create_helper.go:477 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:479 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "wrapped",
       "template": "credential application order %q not found",
-      "evidence": "gmall/handlers/payment_create_helper.go:496 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:498 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "wrapped",
       "template": "failed to unmarshal application items: %w",
-      "evidence": "gmall/handlers/payment_create_helper.go:500 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:502 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "wrapped",
       "template": "unsupported biz_type: %q",
-      "evidence": "gmall/handlers/payment_create_helper.go:517 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:519 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "codes.InvalidArgument",
       "template": "input is required",
-      "evidence": "gmall/handlers/payment_create_helper.go:558 (resolveCoupons)"
+      "evidence": "gmall/handlers/payment_create_helper.go:560 (resolveCoupons)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "codes.Internal",
       "template": "failed to parse pricing snapshot: %v",
-      "evidence": "gmall/handlers/payment_create_helper.go:604 (resolveCoupons)"
+      "evidence": "gmall/handlers/payment_create_helper.go:606 (resolveCoupons)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "codes.Internal",
       "template": "failed to call gmbr.AdminGetActiveMembershipCoupons: %v",
-      "evidence": "gmall/handlers/payment_create_helper.go:630 (resolveCoupons)"
+      "evidence": "gmall/handlers/payment_create_helper.go:632 (resolveCoupons)"
     },
     {
       "service": "gmall",
@@ -9631,6 +9631,13 @@
     },
     {
       "service": "gmall",
+      "method": "CreateBundleOrder",
+      "status": "codes.InvalidArgument",
+      "template": "stripe_invoice_id must be a Stripe invoice ID of at most 255 characters",
+      "evidence": "gmall/repo/order_update_repo.go:56 (validateStripeInvoiceID)"
+    },
+    {
+      "service": "gmall",
       "method": "CreateCourseRetakeOrder",
       "status": "codes.ResourceExhausted",
       "template": "failed to acquire lock %q, please try again later",
@@ -9774,14 +9781,21 @@
       "method": "CreateCourseRetakeOrder",
       "status": "wrapped",
       "template": "failed to query bundle order %q pricing snapshot: %w",
-      "evidence": "gmall/handlers/payment_create_helper.go:200 (getBundleOrderPricingSnapshotByBundleOrderULID)"
+      "evidence": "gmall/handlers/payment_create_helper.go:202 (getBundleOrderPricingSnapshotByBundleOrderULID)"
     },
     {
       "service": "gmall",
       "method": "CreateCourseRetakeOrder",
       "status": "wrapped",
       "template": "failed to unmarshal pricing snapshot: %w",
-      "evidence": "gmall/handlers/payment_create_helper.go:204 (getBundleOrderPricingSnapshotByBundleOrderULID)"
+      "evidence": "gmall/handlers/payment_create_helper.go:206 (getBundleOrderPricingSnapshotByBundleOrderULID)"
+    },
+    {
+      "service": "gmall",
+      "method": "CreateCourseRetakeOrder",
+      "status": "codes.InvalidArgument",
+      "template": "stripe_invoice_id must be a Stripe invoice ID of at most 255 characters",
+      "evidence": "gmall/repo/order_update_repo.go:56 (validateStripeInvoiceID)"
     },
     {
       "service": "gmall",
@@ -9995,6 +10009,13 @@
     },
     {
       "service": "gmall",
+      "method": "CreateCredentialApplicationOrder",
+      "status": "codes.InvalidArgument",
+      "template": "stripe_invoice_id must be a Stripe invoice ID of at most 255 characters",
+      "evidence": "gmall/repo/order_update_repo.go:56 (validateStripeInvoiceID)"
+    },
+    {
+      "service": "gmall",
       "method": "CreateStageOrder",
       "status": "codes.ResourceExhausted",
       "template": "failed to acquire lock %q, please try again later",
@@ -10096,14 +10117,14 @@
       "method": "CreateStageOrder",
       "status": "wrapped",
       "template": "failed to query bundle order %q pricing snapshot: %w",
-      "evidence": "gmall/handlers/payment_create_helper.go:200 (getBundleOrderPricingSnapshotByBundleOrderULID)"
+      "evidence": "gmall/handlers/payment_create_helper.go:202 (getBundleOrderPricingSnapshotByBundleOrderULID)"
     },
     {
       "service": "gmall",
       "method": "CreateStageOrder",
       "status": "wrapped",
       "template": "failed to unmarshal pricing snapshot: %w",
-      "evidence": "gmall/handlers/payment_create_helper.go:204 (getBundleOrderPricingSnapshotByBundleOrderULID)"
+      "evidence": "gmall/handlers/payment_create_helper.go:206 (getBundleOrderPricingSnapshotByBundleOrderULID)"
     },
     {
       "service": "gmall",
@@ -10275,6 +10296,13 @@
     },
     {
       "service": "gmall",
+      "method": "CreateStageOrder",
+      "status": "codes.InvalidArgument",
+      "template": "stripe_invoice_id must be a Stripe invoice ID of at most 255 characters",
+      "evidence": "gmall/repo/order_update_repo.go:56 (validateStripeInvoiceID)"
+    },
+    {
+      "service": "gmall",
       "method": "GetBundle",
       "status": "codes.InvalidArgument",
       "template": "bundle_gpath format is invalid: %q",
@@ -10313,7 +10341,7 @@
       "method": "GetBundleOrderDetail",
       "status": "codes.Internal",
       "template": "failed to get bundle order: %v",
-      "evidence": "gmall/server/grpc_server.go:1873 (GetBundleOrderDetail)"
+      "evidence": "gmall/server/grpc_server.go:1924 (GetBundleOrderDetail)"
     },
     {
       "service": "gmall",
@@ -10327,21 +10355,21 @@
       "method": "GetBundleOrderSummary",
       "status": "codes.Internal",
       "template": "failed to get bundle order: %v",
-      "evidence": "gmall/server/grpc_server.go:1856 (GetBundleOrderSummary)"
+      "evidence": "gmall/server/grpc_server.go:1907 (GetBundleOrderSummary)"
     },
     {
       "service": "gmall",
       "method": "GetBundlePricingDetail",
       "status": "wrapped",
       "template": "failed to parse pricing_json: %w",
-      "evidence": "gmall/handlers/bundle_crud_logic.go:1478 (ResolveBundlePricingDetail)"
+      "evidence": "gmall/handlers/bundle_crud_logic.go:1487 (ResolveBundlePricingDetail)"
     },
     {
       "service": "gmall",
       "method": "GetBundlePricingDetail",
       "status": "wrapped",
       "template": "failed to marshal sanitized bundle pricing: %w",
-      "evidence": "gmall/handlers/bundle_crud_logic.go:1621 (ResolveBundlePricingDetail)"
+      "evidence": "gmall/handlers/bundle_crud_logic.go:1630 (ResolveBundlePricingDetail)"
     },
     {
       "service": "gmall",
@@ -10537,35 +10565,35 @@
       "method": "GetBundleThumbnailURL",
       "status": "codes.Internal",
       "template": "server context is not initialized",
-      "evidence": "gmall/server/grpc_server.go:2030 (GetBundleThumbnailURL)"
+      "evidence": "gmall/server/grpc_server.go:2081 (GetBundleThumbnailURL)"
     },
     {
       "service": "gmall",
       "method": "GetBundleThumbnailURL",
       "status": "codes.Internal",
       "template": "failed to check bundle: %v",
-      "evidence": "gmall/server/grpc_server.go:2036 (GetBundleThumbnailURL)"
+      "evidence": "gmall/server/grpc_server.go:2087 (GetBundleThumbnailURL)"
     },
     {
       "service": "gmall",
       "method": "GetBundleThumbnailURL",
       "status": "codes.NotFound",
       "template": "bundle %q not found",
-      "evidence": "gmall/server/grpc_server.go:2039 (GetBundleThumbnailURL)"
+      "evidence": "gmall/server/grpc_server.go:2090 (GetBundleThumbnailURL)"
     },
     {
       "service": "gmall",
       "method": "GetBundleThumbnailURL",
       "status": "codes.NotFound",
       "template": "bundle %q does not have a thumbnail uploaded",
-      "evidence": "gmall/server/grpc_server.go:2042 (GetBundleThumbnailURL)"
+      "evidence": "gmall/server/grpc_server.go:2093 (GetBundleThumbnailURL)"
     },
     {
       "service": "gmall",
       "method": "GetBundleThumbnailURL",
       "status": "codes.Internal",
       "template": "failed to get public URL: %v",
-      "evidence": "gmall/server/grpc_server.go:2048 (GetBundleThumbnailURL)"
+      "evidence": "gmall/server/grpc_server.go:2099 (GetBundleThumbnailURL)"
     },
     {
       "service": "gmall",
@@ -10872,442 +10900,449 @@
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.Internal",
-      "template": "gpay returned empty client secret for order %q",
-      "evidence": "gmall/handlers/payment_create_helper.go:108 (createPaymentCheckout)"
+      "template": "gpay returned no final bill",
+      "evidence": "gmall/handlers/payment_create_helper.go:105 (createBillingPayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.Internal",
       "template": "failed to begin transaction: %v",
-      "evidence": "gmall/handlers/payment_create_helper.go:115 (createPaymentCheckout)"
+      "evidence": "gmall/handlers/payment_create_helper.go:114 (createBillingPayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.Internal",
       "template": "failed to lock order row for update: %v",
-      "evidence": "gmall/handlers/payment_create_helper.go:121 (createPaymentCheckout)"
+      "evidence": "gmall/handlers/payment_create_helper.go:120 (createBillingPayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.NotFound",
       "template": "order %q not found for update",
-      "evidence": "gmall/handlers/payment_create_helper.go:124 (createPaymentCheckout)"
+      "evidence": "gmall/handlers/payment_create_helper.go:123 (createBillingPayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.Internal",
-      "template": "failed to persist client secret for order %q: %v",
-      "evidence": "gmall/handlers/payment_create_helper.go:128 (createPaymentCheckout)"
+      "template": "failed to persist invoice reference for order %q: %v",
+      "evidence": "gmall/handlers/payment_create_helper.go:130 (createBillingPayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.Internal",
       "template": "failed to commit transaction: %v",
-      "evidence": "gmall/handlers/payment_create_helper.go:132 (createPaymentCheckout)"
+      "evidence": "gmall/handlers/payment_create_helper.go:134 (createBillingPayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.InvalidArgument",
       "template": "input is required",
-      "evidence": "gmall/handlers/payment_create_helper.go:150 (enqueuePaymentNoticeMail)"
+      "evidence": "gmall/handlers/payment_create_helper.go:152 (enqueuePaymentNoticeMail)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.Internal",
       "template": "failed to marshal payment mail payload: %v",
-      "evidence": "gmall/handlers/payment_create_helper.go:157 (enqueuePaymentNoticeMail)"
+      "evidence": "gmall/handlers/payment_create_helper.go:159 (enqueuePaymentNoticeMail)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "wrapped",
       "template": "failed to query bundle order %q pricing snapshot: %w",
-      "evidence": "gmall/handlers/payment_create_helper.go:200 (getBundleOrderPricingSnapshotByBundleOrderULID)"
+      "evidence": "gmall/handlers/payment_create_helper.go:202 (getBundleOrderPricingSnapshotByBundleOrderULID)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "wrapped",
       "template": "failed to unmarshal pricing snapshot: %w",
-      "evidence": "gmall/handlers/payment_create_helper.go:204 (getBundleOrderPricingSnapshotByBundleOrderULID)"
+      "evidence": "gmall/handlers/payment_create_helper.go:206 (getBundleOrderPricingSnapshotByBundleOrderULID)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.NotFound",
       "template": "bundle order %q not found",
-      "evidence": "gmall/handlers/payment_create_helper.go:220 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:222 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.Internal",
       "template": "failed to parse pricing snapshot: %v",
-      "evidence": "gmall/handlers/payment_create_helper.go:224 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:226 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.Internal",
       "template": "failed to query child pipeline orders: %v",
-      "evidence": "gmall/handlers/payment_create_helper.go:230 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:232 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.Internal",
       "template": "failed to parse final exemptions JSON for pipeline order %s: %v",
-      "evidence": "gmall/handlers/payment_create_helper.go:238 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:240 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.NotFound",
       "template": "pipeline config %q not found",
-      "evidence": "gmall/handlers/payment_create_helper.go:273 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:275 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "wrapped",
       "template": "stage order %q not found",
-      "evidence": "gmall/handlers/payment_create_helper.go:356 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:358 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "wrapped",
       "template": "stage order %q does not have pipeline_order_ulid",
-      "evidence": "gmall/handlers/payment_create_helper.go:360 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:362 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "wrapped",
       "template": "failed to query bundle order for pipeline order %q: %w",
-      "evidence": "gmall/handlers/payment_create_helper.go:365 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:367 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.NotFound",
       "template": "bundle order %q not found",
-      "evidence": "gmall/handlers/payment_create_helper.go:371 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:373 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.NotFound",
       "template": "pipeline config %q not found",
-      "evidence": "gmall/handlers/payment_create_helper.go:383 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:385 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "wrapped",
       "template": "stage %q not found in pipeline %q",
-      "evidence": "gmall/handlers/payment_create_helper.go:393 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:395 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.Internal",
       "template": "failed to parse final exemptions JSON for stage order %s: %v",
-      "evidence": "gmall/handlers/payment_create_helper.go:400 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:402 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "wrapped",
       "template": "course retake order %q not found",
-      "evidence": "gmall/handlers/payment_create_helper.go:458 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:460 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.NotFound",
       "template": "bundle order %q not found",
-      "evidence": "gmall/handlers/payment_create_helper.go:464 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:466 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.FailedPrecondition",
       "template": "retake pricing is not configured in snapshot for course unit %q",
-      "evidence": "gmall/handlers/payment_create_helper.go:477 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:479 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "wrapped",
       "template": "credential application order %q not found",
-      "evidence": "gmall/handlers/payment_create_helper.go:496 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:498 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "wrapped",
       "template": "failed to unmarshal application items: %w",
-      "evidence": "gmall/handlers/payment_create_helper.go:500 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:502 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "wrapped",
       "template": "unsupported biz_type: %q",
-      "evidence": "gmall/handlers/payment_create_helper.go:517 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:519 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.InvalidArgument",
       "template": "input is required",
-      "evidence": "gmall/handlers/payment_create_helper.go:558 (resolveCoupons)"
+      "evidence": "gmall/handlers/payment_create_helper.go:560 (resolveCoupons)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.Internal",
       "template": "failed to parse pricing snapshot: %v",
-      "evidence": "gmall/handlers/payment_create_helper.go:604 (resolveCoupons)"
+      "evidence": "gmall/handlers/payment_create_helper.go:606 (resolveCoupons)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.InvalidArgument",
       "template": "order is required",
-      "evidence": "gmall/handlers/payment_create_helper.go:62 (createPaymentCheckout)"
+      "evidence": "gmall/handlers/payment_create_helper.go:61 (createBillingPayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.Internal",
       "template": "failed to call gmbr.AdminGetActiveMembershipCoupons: %v",
-      "evidence": "gmall/handlers/payment_create_helper.go:630 (resolveCoupons)"
+      "evidence": "gmall/handlers/payment_create_helper.go:632 (resolveCoupons)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.FailedPrecondition",
       "template": "course retake order %q status is %q, expected WAIT_RETAKE_PAYMENT",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:100 (HandleInitiatePayment)"
+      "evidence": "gmall/handlers/payment_initiate_logic.go:101 (HandleInitiatePayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.Internal",
       "template": "failed to query application order: %v",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:118 (HandleInitiatePayment)"
+      "evidence": "gmall/handlers/payment_initiate_logic.go:119 (HandleInitiatePayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.NotFound",
       "template": "credential application order %q not found",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:121 (HandleInitiatePayment)"
+      "evidence": "gmall/handlers/payment_initiate_logic.go:122 (HandleInitiatePayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.FailedPrecondition",
       "template": "credential application order %q status is %q, expected WAIT_REVIEW_FEE_PAYMENT",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:124 (HandleInitiatePayment)"
+      "evidence": "gmall/handlers/payment_initiate_logic.go:125 (HandleInitiatePayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.Internal",
       "template": "failed to query bundle order: %v",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:142 (HandleInitiatePayment)"
+      "evidence": "gmall/handlers/payment_initiate_logic.go:143 (HandleInitiatePayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.NotFound",
       "template": "bundle order %q not found",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:145 (HandleInitiatePayment)"
+      "evidence": "gmall/handlers/payment_initiate_logic.go:146 (HandleInitiatePayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.FailedPrecondition",
       "template": "bundle order %q status is %q, expected WAIT_BUNDLE_PAYMENT",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:148 (HandleInitiatePayment)"
+      "evidence": "gmall/handlers/payment_initiate_logic.go:149 (HandleInitiatePayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.InvalidArgument",
       "template": "invalid biz_type: %q",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:157 (HandleInitiatePayment)"
+      "evidence": "gmall/handlers/payment_initiate_logic.go:158 (HandleInitiatePayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.Internal",
       "template": "failed to check child pipeline existence: %v",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:164 (HandleInitiatePayment)"
+      "evidence": "gmall/handlers/payment_initiate_logic.go:165 (HandleInitiatePayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.FailedPrecondition",
       "template": "no billable items found for this payment order",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:190 (HandleInitiatePayment)"
-    },
-    {
-      "service": "gmall",
-      "method": "InitiatePayment",
-      "status": "codes.InvalidArgument",
-      "template": "invalid promo code %q: %s",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:216 (HandleInitiatePayment)"
-    },
-    {
-      "service": "gmall",
-      "method": "InitiatePayment",
-      "status": "codes.InvalidArgument",
-      "template": "invalid coupon code %q: %s",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:234 (HandleInitiatePayment)"
+      "evidence": "gmall/handlers/payment_initiate_logic.go:191 (HandleInitiatePayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.Internal",
       "template": "failed to query existing payment order: %v",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:255 (HandleInitiatePayment)"
+      "evidence": "gmall/handlers/payment_initiate_logic.go:211 (HandleInitiatePayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.FailedPrecondition",
       "template": "payment order %q is already paid",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:269 (HandleInitiatePayment)"
+      "evidence": "gmall/handlers/payment_initiate_logic.go:226 (HandleInitiatePayment)"
+    },
+    {
+      "service": "gmall",
+      "method": "InitiatePayment",
+      "status": "codes.InvalidArgument",
+      "template": "invalid promo code %q: %s",
+      "evidence": "gmall/handlers/payment_initiate_logic.go:292 (HandleInitiatePayment)"
+    },
+    {
+      "service": "gmall",
+      "method": "InitiatePayment",
+      "status": "codes.InvalidArgument",
+      "template": "invalid coupon code %q: %s",
+      "evidence": "gmall/handlers/payment_initiate_logic.go:310 (HandleInitiatePayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.Internal",
       "template": "failed to begin transaction: %v",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:328 (HandleInitiatePayment)"
+      "evidence": "gmall/handlers/payment_initiate_logic.go:337 (HandleInitiatePayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.Internal",
       "template": "failed to cancel old order: %v",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:335 (HandleInitiatePayment)"
+      "evidence": "gmall/handlers/payment_initiate_logic.go:344 (HandleInitiatePayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.Internal",
       "template": "failed to insert new payment order: %v",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:360 (HandleInitiatePayment)"
+      "evidence": "gmall/handlers/payment_initiate_logic.go:369 (HandleInitiatePayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.InvalidArgument",
       "template": "input is required",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:37 (HandleInitiatePayment)"
+      "evidence": "gmall/handlers/payment_initiate_logic.go:38 (HandleInitiatePayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.Internal",
       "template": "failed to commit transaction: %v",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:383 (HandleInitiatePayment)"
+      "evidence": "gmall/handlers/payment_initiate_logic.go:392 (HandleInitiatePayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.Internal",
       "template": "failed to begin transaction: %v",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:441 (HandleInitiatePayment)"
+      "evidence": "gmall/handlers/payment_initiate_logic.go:430 (HandleInitiatePayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.Internal",
       "template": "failed to insert payment order: %v",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:446 (HandleInitiatePayment)"
+      "evidence": "gmall/handlers/payment_initiate_logic.go:435 (HandleInitiatePayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.Internal",
       "template": "failed to commit transaction: %v",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:468 (HandleInitiatePayment)"
+      "evidence": "gmall/handlers/payment_initiate_logic.go:457 (HandleInitiatePayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.Internal",
       "template": "failed to query order by biz key: %v",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:514 (getOrderByBizTypeAndRef)"
+      "evidence": "gmall/handlers/payment_initiate_logic.go:507 (getOrderByBizTypeAndRef)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.Internal",
       "template": "failed to link stage pay order: %v",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:525 (updateStagePayOrderULID)"
+      "evidence": "gmall/handlers/payment_initiate_logic.go:518 (updateStagePayOrderULID)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.Internal",
       "template": "failed to update retake pay order link: %v",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:536 (updateCourseRetakePayOrderULID)"
+      "evidence": "gmall/handlers/payment_initiate_logic.go:529 (updateCourseRetakePayOrderULID)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.Internal",
       "template": "failed to query stage order: %v",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:70 (HandleInitiatePayment)"
+      "evidence": "gmall/handlers/payment_initiate_logic.go:71 (HandleInitiatePayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.NotFound",
       "template": "stage order %q not found",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:73 (HandleInitiatePayment)"
+      "evidence": "gmall/handlers/payment_initiate_logic.go:74 (HandleInitiatePayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.FailedPrecondition",
       "template": "stage order %q status is %q, expected WAIT_STAGE_PAYMENT",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:76 (HandleInitiatePayment)"
+      "evidence": "gmall/handlers/payment_initiate_logic.go:77 (HandleInitiatePayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.Internal",
       "template": "failed to query course retake order: %v",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:94 (HandleInitiatePayment)"
+      "evidence": "gmall/handlers/payment_initiate_logic.go:95 (HandleInitiatePayment)"
     },
     {
       "service": "gmall",
       "method": "InitiatePayment",
       "status": "codes.NotFound",
       "template": "course retake order %q not found",
-      "evidence": "gmall/handlers/payment_initiate_logic.go:97 (HandleInitiatePayment)"
+      "evidence": "gmall/handlers/payment_initiate_logic.go:98 (HandleInitiatePayment)"
+    },
+    {
+      "service": "gmall",
+      "method": "InitiatePayment",
+      "status": "codes.InvalidArgument",
+      "template": "stripe_invoice_id must be a Stripe invoice ID of at most 255 characters",
+      "evidence": "gmall/repo/order_update_repo.go:56 (validateStripeInvoiceID)"
     },
     {
       "service": "gmall",
       "method": "ListBundleOrders",
       "status": "codes.Internal",
       "template": "failed to list bundle orders: %v",
-      "evidence": "gmall/server/grpc_server.go:1904 (ListBundleOrders)"
+      "evidence": "gmall/server/grpc_server.go:1955 (ListBundleOrders)"
     },
     {
       "service": "gmall",
@@ -11391,35 +11426,35 @@
       "method": "PreviewMembershipUpgrade",
       "status": "wrapped",
       "template": "failed to query bundles for membership %s: %w",
-      "evidence": "gmall/handlers/membership_upgrade_handler.go:552 (resolveTargetMembershipStripePriceID)"
+      "evidence": "gmall/handlers/membership_upgrade_handler.go:545 (resolveTargetMembershipStripePriceID)"
     },
     {
       "service": "gmall",
       "method": "PreviewMembershipUpgrade",
       "status": "codes.NotFound",
       "template": "no active bundle found containing membership %s",
-      "evidence": "gmall/handlers/membership_upgrade_handler.go:555 (resolveTargetMembershipStripePriceID)"
+      "evidence": "gmall/handlers/membership_upgrade_handler.go:548 (resolveTargetMembershipStripePriceID)"
     },
     {
       "service": "gmall",
       "method": "PreviewMembershipUpgrade",
       "status": "codes.Internal",
       "template": "failed to unmarshal bundle pricing json: %v",
-      "evidence": "gmall/handlers/membership_upgrade_handler.go:562 (resolveTargetMembershipStripePriceID)"
+      "evidence": "gmall/handlers/membership_upgrade_handler.go:555 (resolveTargetMembershipStripePriceID)"
     },
     {
       "service": "gmall",
       "method": "PreviewMembershipUpgrade",
       "status": "codes.FailedPrecondition",
       "template": "conflicting stripe price ids found across active current bundles for membership %s: %s vs %s",
-      "evidence": "gmall/handlers/membership_upgrade_handler.go:567 (resolveTargetMembershipStripePriceID)"
+      "evidence": "gmall/handlers/membership_upgrade_handler.go:560 (resolveTargetMembershipStripePriceID)"
     },
     {
       "service": "gmall",
       "method": "PreviewMembershipUpgrade",
       "status": "codes.NotFound",
       "template": "stripe price id not found for membership %s",
-      "evidence": "gmall/handlers/membership_upgrade_handler.go:574 (resolveTargetMembershipStripePriceID)"
+      "evidence": "gmall/handlers/membership_upgrade_handler.go:567 (resolveTargetMembershipStripePriceID)"
     },
     {
       "service": "gmall",
@@ -11482,14 +11517,14 @@
       "method": "PreviewPayment",
       "status": "wrapped",
       "template": "failed to parse pricing_json: %w",
-      "evidence": "gmall/handlers/bundle_crud_logic.go:1478 (ResolveBundlePricingDetail)"
+      "evidence": "gmall/handlers/bundle_crud_logic.go:1487 (ResolveBundlePricingDetail)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "wrapped",
       "template": "failed to marshal sanitized bundle pricing: %w",
-      "evidence": "gmall/handlers/bundle_crud_logic.go:1621 (ResolveBundlePricingDetail)"
+      "evidence": "gmall/handlers/bundle_crud_logic.go:1630 (ResolveBundlePricingDetail)"
     },
     {
       "service": "gmall",
@@ -11566,161 +11601,161 @@
       "method": "PreviewPayment",
       "status": "wrapped",
       "template": "failed to query bundle order %q pricing snapshot: %w",
-      "evidence": "gmall/handlers/payment_create_helper.go:200 (getBundleOrderPricingSnapshotByBundleOrderULID)"
+      "evidence": "gmall/handlers/payment_create_helper.go:202 (getBundleOrderPricingSnapshotByBundleOrderULID)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "wrapped",
       "template": "failed to unmarshal pricing snapshot: %w",
-      "evidence": "gmall/handlers/payment_create_helper.go:204 (getBundleOrderPricingSnapshotByBundleOrderULID)"
+      "evidence": "gmall/handlers/payment_create_helper.go:206 (getBundleOrderPricingSnapshotByBundleOrderULID)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "codes.NotFound",
       "template": "bundle order %q not found",
-      "evidence": "gmall/handlers/payment_create_helper.go:220 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:222 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "codes.Internal",
       "template": "failed to parse pricing snapshot: %v",
-      "evidence": "gmall/handlers/payment_create_helper.go:224 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:226 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "codes.Internal",
       "template": "failed to query child pipeline orders: %v",
-      "evidence": "gmall/handlers/payment_create_helper.go:230 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:232 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "codes.Internal",
       "template": "failed to parse final exemptions JSON for pipeline order %s: %v",
-      "evidence": "gmall/handlers/payment_create_helper.go:238 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:240 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "codes.NotFound",
       "template": "pipeline config %q not found",
-      "evidence": "gmall/handlers/payment_create_helper.go:273 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:275 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "wrapped",
       "template": "stage order %q not found",
-      "evidence": "gmall/handlers/payment_create_helper.go:356 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:358 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "wrapped",
       "template": "stage order %q does not have pipeline_order_ulid",
-      "evidence": "gmall/handlers/payment_create_helper.go:360 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:362 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "wrapped",
       "template": "failed to query bundle order for pipeline order %q: %w",
-      "evidence": "gmall/handlers/payment_create_helper.go:365 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:367 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "codes.NotFound",
       "template": "bundle order %q not found",
-      "evidence": "gmall/handlers/payment_create_helper.go:371 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:373 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "codes.NotFound",
       "template": "pipeline config %q not found",
-      "evidence": "gmall/handlers/payment_create_helper.go:383 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:385 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "wrapped",
       "template": "stage %q not found in pipeline %q",
-      "evidence": "gmall/handlers/payment_create_helper.go:393 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:395 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "codes.Internal",
       "template": "failed to parse final exemptions JSON for stage order %s: %v",
-      "evidence": "gmall/handlers/payment_create_helper.go:400 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:402 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "wrapped",
       "template": "course retake order %q not found",
-      "evidence": "gmall/handlers/payment_create_helper.go:458 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:460 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "codes.NotFound",
       "template": "bundle order %q not found",
-      "evidence": "gmall/handlers/payment_create_helper.go:464 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:466 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "codes.FailedPrecondition",
       "template": "retake pricing is not configured in snapshot for course unit %q",
-      "evidence": "gmall/handlers/payment_create_helper.go:477 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:479 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "wrapped",
       "template": "credential application order %q not found",
-      "evidence": "gmall/handlers/payment_create_helper.go:496 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:498 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "wrapped",
       "template": "failed to unmarshal application items: %w",
-      "evidence": "gmall/handlers/payment_create_helper.go:500 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:502 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "wrapped",
       "template": "unsupported biz_type: %q",
-      "evidence": "gmall/handlers/payment_create_helper.go:517 (buildPaymentLineItems)"
+      "evidence": "gmall/handlers/payment_create_helper.go:519 (buildPaymentLineItems)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "codes.InvalidArgument",
       "template": "input is required",
-      "evidence": "gmall/handlers/payment_create_helper.go:558 (resolveCoupons)"
+      "evidence": "gmall/handlers/payment_create_helper.go:560 (resolveCoupons)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "codes.Internal",
       "template": "failed to parse pricing snapshot: %v",
-      "evidence": "gmall/handlers/payment_create_helper.go:604 (resolveCoupons)"
+      "evidence": "gmall/handlers/payment_create_helper.go:606 (resolveCoupons)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "codes.Internal",
       "template": "failed to call gmbr.AdminGetActiveMembershipCoupons: %v",
-      "evidence": "gmall/handlers/payment_create_helper.go:630 (resolveCoupons)"
+      "evidence": "gmall/handlers/payment_create_helper.go:632 (resolveCoupons)"
     },
     {
       "service": "gmall",
@@ -11972,14 +12007,14 @@
       "method": "SelectStageExemptions",
       "status": "wrapped",
       "template": "failed to query bundle order %q pricing snapshot: %w",
-      "evidence": "gmall/handlers/payment_create_helper.go:200 (getBundleOrderPricingSnapshotByBundleOrderULID)"
+      "evidence": "gmall/handlers/payment_create_helper.go:202 (getBundleOrderPricingSnapshotByBundleOrderULID)"
     },
     {
       "service": "gmall",
       "method": "SelectStageExemptions",
       "status": "wrapped",
       "template": "failed to unmarshal pricing snapshot: %w",
-      "evidence": "gmall/handlers/payment_create_helper.go:204 (getBundleOrderPricingSnapshotByBundleOrderULID)"
+      "evidence": "gmall/handlers/payment_create_helper.go:206 (getBundleOrderPricingSnapshotByBundleOrderULID)"
     },
     {
       "service": "gmall",
@@ -12236,163 +12271,163 @@
     {
       "service": "gmall",
       "method": "UpgradeMembership",
+      "status": "codes.Internal",
+      "template": "failed to record upgrade invoice: %v",
+      "evidence": "gmall/handlers/membership_upgrade_handler.go:217 (UpgradeMembership)"
+    },
+    {
+      "service": "gmall",
+      "method": "UpgradeMembership",
       "status": "codes.FailedPrecondition",
       "template": "candidate %s already has an in-progress membership order (%s) awaiting completion; cannot initiate a new membership upgrade",
-      "evidence": "gmall/handlers/membership_upgrade_handler.go:240 (UpgradeMembership)"
+      "evidence": "gmall/handlers/membership_upgrade_handler.go:238 (UpgradeMembership)"
     },
     {
       "service": "gmall",
       "method": "UpgradeMembership",
       "status": "codes.Internal",
       "template": "failed to fetch target membership details: %v",
-      "evidence": "gmall/handlers/membership_upgrade_handler.go:248 (UpgradeMembership)"
+      "evidence": "gmall/handlers/membership_upgrade_handler.go:246 (UpgradeMembership)"
     },
     {
       "service": "gmall",
       "method": "UpgradeMembership",
       "status": "codes.NotFound",
       "template": "target membership %s not found",
-      "evidence": "gmall/handlers/membership_upgrade_handler.go:251 (UpgradeMembership)"
+      "evidence": "gmall/handlers/membership_upgrade_handler.go:249 (UpgradeMembership)"
     },
     {
       "service": "gmall",
       "method": "UpgradeMembership",
       "status": "codes.Internal",
       "template": "failed to check candidate active membership: %v",
-      "evidence": "gmall/handlers/membership_upgrade_handler.go:259 (UpgradeMembership)"
+      "evidence": "gmall/handlers/membership_upgrade_handler.go:257 (UpgradeMembership)"
     },
     {
       "service": "gmall",
       "method": "UpgradeMembership",
       "status": "codes.FailedPrecondition",
       "template": "candidate does not have an active membership to upgrade",
-      "evidence": "gmall/handlers/membership_upgrade_handler.go:262 (UpgradeMembership)"
+      "evidence": "gmall/handlers/membership_upgrade_handler.go:260 (UpgradeMembership)"
     },
     {
       "service": "gmall",
       "method": "UpgradeMembership",
       "status": "codes.FailedPrecondition",
       "template": "current membership was not purchased via subscription, cannot perform subscription upgrade",
-      "evidence": "gmall/handlers/membership_upgrade_handler.go:267 (UpgradeMembership)"
+      "evidence": "gmall/handlers/membership_upgrade_handler.go:265 (UpgradeMembership)"
     },
     {
       "service": "gmall",
       "method": "UpgradeMembership",
       "status": "codes.Internal",
       "template": "failed to fetch current membership details: %v",
-      "evidence": "gmall/handlers/membership_upgrade_handler.go:275 (UpgradeMembership)"
+      "evidence": "gmall/handlers/membership_upgrade_handler.go:273 (UpgradeMembership)"
     },
     {
       "service": "gmall",
       "method": "UpgradeMembership",
       "status": "codes.FailedPrecondition",
       "template": "target tier level %d must be higher than current active tier level %d",
-      "evidence": "gmall/handlers/membership_upgrade_handler.go:278 (UpgradeMembership)"
+      "evidence": "gmall/handlers/membership_upgrade_handler.go:276 (UpgradeMembership)"
     },
     {
       "service": "gmall",
       "method": "UpgradeMembership",
       "status": "codes.Internal",
       "template": "failed to check prerequisite qualification %s: %v",
-      "evidence": "gmall/handlers/membership_upgrade_handler.go:288 (UpgradeMembership)"
+      "evidence": "gmall/handlers/membership_upgrade_handler.go:286 (UpgradeMembership)"
     },
     {
       "service": "gmall",
       "method": "UpgradeMembership",
       "status": "codes.FailedPrecondition",
       "template": "candidate does not satisfy prerequisite qualification %s for membership %s",
-      "evidence": "gmall/handlers/membership_upgrade_handler.go:291 (UpgradeMembership)"
+      "evidence": "gmall/handlers/membership_upgrade_handler.go:289 (UpgradeMembership)"
     },
     {
       "service": "gmall",
       "method": "UpgradeMembership",
       "status": "codes.Internal",
       "template": "failed to marshal upgrade order metadata: %v",
-      "evidence": "gmall/handlers/membership_upgrade_handler.go:312 (UpgradeMembership)"
+      "evidence": "gmall/handlers/membership_upgrade_handler.go:310 (UpgradeMembership)"
     },
     {
       "service": "gmall",
       "method": "UpgradeMembership",
       "status": "codes.Internal",
       "template": "failed to begin transaction: %v",
-      "evidence": "gmall/handlers/membership_upgrade_handler.go:333 (UpgradeMembership)"
+      "evidence": "gmall/handlers/membership_upgrade_handler.go:331 (UpgradeMembership)"
     },
     {
       "service": "gmall",
       "method": "UpgradeMembership",
       "status": "codes.Internal",
       "template": "failed to insert upgrade order: %v",
-      "evidence": "gmall/handlers/membership_upgrade_handler.go:338 (UpgradeMembership)"
+      "evidence": "gmall/handlers/membership_upgrade_handler.go:336 (UpgradeMembership)"
     },
     {
       "service": "gmall",
       "method": "UpgradeMembership",
       "status": "codes.Internal",
       "template": "failed to insert membership order for upgrade: %v",
-      "evidence": "gmall/handlers/membership_upgrade_handler.go:354 (UpgradeMembership)"
+      "evidence": "gmall/handlers/membership_upgrade_handler.go:352 (UpgradeMembership)"
     },
     {
       "service": "gmall",
       "method": "UpgradeMembership",
       "status": "codes.Internal",
       "template": "failed to commit upgrade order: %v",
-      "evidence": "gmall/handlers/membership_upgrade_handler.go:358 (UpgradeMembership)"
+      "evidence": "gmall/handlers/membership_upgrade_handler.go:356 (UpgradeMembership)"
     },
     {
       "service": "gmall",
       "method": "UpgradeMembership",
       "status": "codes.Internal",
       "template": "failed to upgrade subscription in gpay: %v",
-      "evidence": "gmall/handlers/membership_upgrade_handler.go:375 (UpgradeMembership)"
+      "evidence": "gmall/handlers/membership_upgrade_handler.go:373 (UpgradeMembership)"
     },
     {
       "service": "gmall",
       "method": "UpgradeMembership",
       "status": "codes.Internal",
-      "template": "failed to persist payment authentication key: %v",
-      "evidence": "gmall/handlers/membership_upgrade_handler.go:382 (UpgradeMembership)"
-    },
-    {
-      "service": "gmall",
-      "method": "UpgradeMembership",
-      "status": "codes.Internal",
-      "template": "failed to persist stripe invoice key on order: %v",
-      "evidence": "gmall/handlers/membership_upgrade_handler.go:400 (UpgradeMembership)"
+      "template": "failed to record upgrade invoice: %v",
+      "evidence": "gmall/handlers/membership_upgrade_handler.go:378 (UpgradeMembership)"
     },
     {
       "service": "gmall",
       "method": "UpgradeMembership",
       "status": "wrapped",
       "template": "failed to query bundles for membership %s: %w",
-      "evidence": "gmall/handlers/membership_upgrade_handler.go:552 (resolveTargetMembershipStripePriceID)"
+      "evidence": "gmall/handlers/membership_upgrade_handler.go:545 (resolveTargetMembershipStripePriceID)"
     },
     {
       "service": "gmall",
       "method": "UpgradeMembership",
       "status": "codes.NotFound",
       "template": "no active bundle found containing membership %s",
-      "evidence": "gmall/handlers/membership_upgrade_handler.go:555 (resolveTargetMembershipStripePriceID)"
+      "evidence": "gmall/handlers/membership_upgrade_handler.go:548 (resolveTargetMembershipStripePriceID)"
     },
     {
       "service": "gmall",
       "method": "UpgradeMembership",
       "status": "codes.Internal",
       "template": "failed to unmarshal bundle pricing json: %v",
-      "evidence": "gmall/handlers/membership_upgrade_handler.go:562 (resolveTargetMembershipStripePriceID)"
+      "evidence": "gmall/handlers/membership_upgrade_handler.go:555 (resolveTargetMembershipStripePriceID)"
     },
     {
       "service": "gmall",
       "method": "UpgradeMembership",
       "status": "codes.FailedPrecondition",
       "template": "conflicting stripe price ids found across active current bundles for membership %s: %s vs %s",
-      "evidence": "gmall/handlers/membership_upgrade_handler.go:567 (resolveTargetMembershipStripePriceID)"
+      "evidence": "gmall/handlers/membership_upgrade_handler.go:560 (resolveTargetMembershipStripePriceID)"
     },
     {
       "service": "gmall",
       "method": "UpgradeMembership",
       "status": "codes.NotFound",
       "template": "stripe price id not found for membership %s",
-      "evidence": "gmall/handlers/membership_upgrade_handler.go:574 (resolveTargetMembershipStripePriceID)"
+      "evidence": "gmall/handlers/membership_upgrade_handler.go:567 (resolveTargetMembershipStripePriceID)"
     },
     {
       "service": "gmall",
@@ -12400,6 +12435,13 @@
       "status": "codes.InvalidArgument",
       "template": "field %q is required but was empty",
       "evidence": "gmall/handlers/misc.go:26 (requireField)"
+    },
+    {
+      "service": "gmall",
+      "method": "UpgradeMembership",
+      "status": "codes.InvalidArgument",
+      "template": "stripe_invoice_id must be a Stripe invoice ID of at most 255 characters",
+      "evidence": "gmall/repo/order_update_repo.go:56 (validateStripeInvoiceID)"
     },
     {
       "service": "gmbr",
@@ -12978,58 +13020,30 @@
     {
       "service": "gpay",
       "method": "GetInvoice",
-      "status": "codes.FailedPrecondition",
-      "template": "%s lookup requires order status completed and payment_status paid",
-      "evidence": "gpay/server/grpc_invoice.go:109 (resolveStripeAnchorsForCompletedOrder)"
-    },
-    {
-      "service": "gpay",
-      "method": "GetInvoice",
       "status": "codes.InvalidArgument",
       "template": "order_id must be a valid ULID, got: %q",
-      "evidence": "gpay/server/grpc_invoice.go:24 (GetInvoice)"
+      "evidence": "gpay/server/grpc_invoice.go:23 (GetInvoice)"
     },
     {
       "service": "gpay",
       "method": "GetInvoice",
       "status": "codes.NotFound",
       "template": "invoice not found for order: %v",
-      "evidence": "gpay/server/grpc_invoice.go:38 (GetInvoice)"
+      "evidence": "gpay/server/grpc_invoice.go:37 (GetInvoice)"
     },
     {
       "service": "gpay",
       "method": "GetInvoice",
       "status": "codes.InvalidArgument",
       "template": "one lookup field is required",
-      "evidence": "gpay/server/grpc_invoice.go:46 (GetInvoice)"
+      "evidence": "gpay/server/grpc_invoice.go:45 (GetInvoice)"
     },
     {
       "service": "gpay",
       "method": "GetInvoice",
       "status": "codes.NotFound",
       "template": "stripe invoice get: %v",
-      "evidence": "gpay/server/grpc_invoice.go:53 (GetInvoice)"
-    },
-    {
-      "service": "gpay",
-      "method": "GetInvoice",
-      "status": "codes.ResourceExhausted",
-      "template": "Failed to acquire order lock. Please try again later: %s",
-      "evidence": "gpay/server/misc.go:46 (obtainLock)"
-    },
-    {
-      "service": "gpay",
-      "method": "GetInvoice",
-      "status": "codes.Internal",
-      "template": "Failed to acquire distributed lock: %v",
-      "evidence": "gpay/server/misc.go:50 (obtainLock)"
-    },
-    {
-      "service": "gpay",
-      "method": "GetInvoice",
-      "status": "wrapped",
-      "template": "lock obtain: %w",
-      "evidence": "gpay/webhook/lock.go:25 (ObtainLock)"
+      "evidence": "gpay/server/grpc_invoice.go:52 (GetInvoice)"
     },
     {
       "service": "gpay",

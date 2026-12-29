@@ -73,7 +73,7 @@ func TestCreateBundleOrderForwardsCandidateAndOrderContract(t *testing.T) {
 		createResp: &mallpb.CreateBundleOrderResponse{
 			BundleOrderUlid: bundleOrderID,
 			OrderStatus:     "WAIT_PAYMENT",
-			PaymentKey:      "payment-key",
+			StripeInvoiceId: "in_test",
 		},
 	}
 	handler := &Handler{Mall: client}

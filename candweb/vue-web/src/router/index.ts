@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from "vue-router"
+import { clearStripeReturnParameters } from "@/lib/billing"
 import { toast } from "vue-sonner"
 import { getErrorMessage } from "@/lib/errorCodes"
 import { preferredLanguage } from "@/lib/languagePreference"
@@ -103,6 +104,8 @@ function redirectResourcePackDetail(to: any) {
     const packId = firstRouteValue(to.query.id || to.params.packId)
     return packId ? { path: `/resource-packs/${encodeURIComponent(packId)}`, hash: to.hash } : { path: "/resource-packs", query: to.query, hash: to.hash }
 }
+
+clearStripeReturnParameters()
 
 export const router = createRouter({
     history: createWebHistory(),

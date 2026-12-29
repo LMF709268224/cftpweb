@@ -64,13 +64,14 @@ type bundleActiveOrderSummary struct {
 }
 
 type bundlePaymentPreviewSummary struct {
+	QuoteToken            string                         `json:"quote_token"`
 	Subtotal              int64                          `json:"subtotal"`
 	DiscountTotal         int64                          `json:"discount_total"`
 	TaxTotal              int64                          `json:"tax_total"`
 	Total                 int64                          `json:"total"`
 	Currency              string                         `json:"currency,omitempty"`
-	Breakdown             []bundleCouponDiscount         `json:"breakdown,omitempty"`
-	Invalid               []bundleInvalidCoupon          `json:"invalid,omitempty"`
+	Breakdown             []bundleCouponDiscount         `json:"breakdown"`
+	Invalid               []bundleInvalidCoupon          `json:"invalid"`
 	CanCheckout           bool                           `json:"can_checkout"`
 	CheckoutBlockerReason string                         `json:"checkout_blocker_reason,omitempty"`
 	PreviewPayAmount      int64                          `json:"preview_pay_amount"`
@@ -84,7 +85,7 @@ type bundleCouponDiscount struct {
 	Type        string  `json:"type,omitempty"`
 	PercentOff  float64 `json:"percent_off,omitempty"`
 	AmountOff   int64   `json:"amount_off,omitempty"`
-	Discount    int64   `json:"discount,omitempty"`
+	Discount    int64   `json:"discount"`
 	Description string  `json:"description,omitempty"`
 }
 
@@ -1108,6 +1109,9 @@ func toBundlePaymentPreviewSummary(resp *mallpb.PreviewPaymentResponse) *bundleP
 		return nil
 	}
 	out := &bundlePaymentPreviewSummary{
+		QuoteToken:            resp.GetQuoteToken(),
+		Breakdown:             make([]bundleCouponDiscount, 0, len(resp.GetBreakdown())),
+		Invalid:               make([]bundleInvalidCoupon, 0, len(resp.GetInvalid())),
 		Subtotal:              resp.GetSubtotal(),
 		DiscountTotal:         resp.GetDiscountTotal(),
 		TaxTotal:              resp.GetTaxTotal(),
@@ -1623,10 +1627,6 @@ func (h *Handler) CreateBundleOrder(w http.ResponseWriter, r *http.Request) {
 	WriteJSON(w, http.StatusCreated, resp)
 }
 
-func formatPaymentKey(paymentKey string) string {
-	return paymentKey
-}
-
 func toPipelineConfig(p *gccpb.PipelineConfig) PipelineConfig {
 	if p == nil {
 		return PipelineConfig{}
@@ -2072,14 +2072,6 @@ func compactStrings(values []string) []string {
 	return out
 }
 
-func compactPromoCodes(primary []string, legacy []string) []string {
-	codes := compactStrings(primary)
-	if len(codes) > 0 {
-		return codes
-	}
-	return compactStrings(legacy)
-}
-
 // PreviewPayment POST /api/mall/payments/preview
 func (h *Handler) PreviewPayment(w http.ResponseWriter, r *http.Request) {
 	candidateID := CandidateID(r)
@@ -2102,10 +2094,14 @@ func (h *Handler) PreviewPayment(w http.ResponseWriter, r *http.Request) {
 		CandidateUlid: candidateID,
 		BizType:       req.BizType,
 		BizRefUlid:    req.BizRefUlid,
-		PromoCodes:    compactPromoCodes(req.PromoCodes, req.CouponCodes),
+		PromoCodes:    req.PromoCodes,
 	})
 	if err != nil {
 		HandleGrpcError(w, err)
+		return
+	}
+	if resp == nil {
+		WriteError(w, http.StatusBadGateway, ErrorCode("UPSTREAM_RESPONSE_INVALID"), "missing payment preview response")
 		return
 	}
 	WriteJSON(w, http.StatusOK, toBundlePaymentPreviewSummary(resp))
@@ -2113,6 +2109,7 @@ func (h *Handler) PreviewPayment(w http.ResponseWriter, r *http.Request) {
 
 // InitiatePayment POST /api/mall/payments/initiate
 func (h *Handler) InitiatePayment(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	candidateID := CandidateID(r)
 	var req InitiatePaymentReq
 	if err := ReadJSON(r, &req); err != nil {
@@ -2124,28 +2121,25 @@ func (h *Handler) InitiatePayment(w http.ResponseWriter, r *http.Request) {
 	if !requireRequestField(w, req.BizType, "biz_type") || !requireRequestField(w, req.BizRefUlid, "biz_ref_ulid") {
 		return
 	}
-	req.SuccessUrl = strings.TrimSpace(req.SuccessUrl)
-	req.CancelUrl = strings.TrimSpace(req.CancelUrl)
-	if err := validatePaymentReturnURLs(r, req.SuccessUrl, req.CancelUrl); err != nil {
-		WriteError(w, http.StatusBadRequest, ErrInvalidRequest, err.Error())
-		return
-	}
 	if err := h.verifyCandidatePaymentBizRef(r.Context(), candidateID, req.BizType, req.BizRefUlid); err != nil {
 		writeCandidateAccessError(w, err)
 		return
 	}
 
 	resp, err := h.Mall.InitiatePayment(r.Context(), &mallpb.InitiatePaymentRequest{
-		BizType:    req.BizType,
-		BizRefUlid: req.BizRefUlid,
-		SuccessUrl: req.SuccessUrl,
-		CancelUrl:  req.CancelUrl,
-		PromoCodes: compactPromoCodes(req.PromoCodes, req.CouponCodes),
+		BizType:           req.BizType,
+		BizRefUlid:        req.BizRefUlid,
+		AcceptedBillToken: req.AcceptedBillToken,
+		PromoCodes:        req.PromoCodes,
 	})
 	if err != nil {
 		HandleGrpcError(w, err)
 		return
 	}
-	resp.PaymentKey = formatPaymentKey(resp.GetPaymentKey())
-	WriteJSON(w, http.StatusOK, resp)
+	out, err := billingPaymentResponse(resp)
+	if err != nil {
+		WriteError(w, http.StatusBadGateway, ErrorCode("UPSTREAM_RESPONSE_INVALID"), err.Error())
+		return
+	}
+	WriteJSON(w, http.StatusOK, out)
 }

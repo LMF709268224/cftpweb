@@ -113,37 +113,25 @@ export async function installCandidateApiMocks(page: Page, handler?: ApiMockHand
     })
 }
 
-export async function installStripeCheckoutMock(page: Page) {
-    await page.route("https://js.stripe.com/v3/**", async (route) => {
-        await route.fulfill({
-            status: 200,
-            contentType: "application/javascript; charset=utf-8",
-            body: `
-        window.Stripe = function () {
-          return {
-            initEmbeddedCheckout: async function (options) {
-              return {
-                mount: function (selector) {
-                  var container = document.querySelector(selector);
-                  if (!container) throw new Error("Stripe mount container not found");
-                  var button = document.createElement("button");
-                  button.type = "button";
-                  button.dataset.testid = "fake-stripe-complete";
-                  button.textContent = "完成测试支付";
-                  button.style.margin = "24px";
-                  button.style.padding = "12px 20px";
-                  button.addEventListener("click", function () {
-                    options.onComplete();
-                  });
-                  container.appendChild(button);
-                },
-                destroy: function () {},
-                unmount: function () {}
-              };
-            }
-          };
-        };
-      `,
+export async function installStripePaymentMock(page: Page) {
+    await page.addInitScript(() => {
+        ;(window as any).Stripe = () => ({
+            elements: () => ({ create: () => {
+                let ready: (() => void) | undefined
+                let container: Element | null = null
+                return {
+                    on: (event: string, handler: () => void) => { if (event === "ready") ready = handler },
+                    mount: (selector: string) => { container = document.querySelector(selector); if (container) container.textContent = "Payment Element"; ready?.() },
+                    destroy: () => { if (container) container.textContent = "" },
+                }
+            } }),
+            confirmPayment: async () => ({}),
+            confirmSetup: async () => ({}),
         })
     })
+}
+
+export function billingPaymentFixture() {
+    return { pay_order_ulid: "pay-billing-regression", next_action: "BILLING_ACTION_PAY", client_secret: "pi_test_secret",
+        bill: { invoice_id: "in_test", currency: "usd", total: 10000, amount_due: 10000, lines: [], discounts: [], review_token: "review-test" } }
 }

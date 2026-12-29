@@ -134,8 +134,6 @@ func (h *Handler) PrepareRetakePayment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	input.CourseUnitCcULID = strings.TrimSpace(input.CourseUnitCcULID)
-	input.SuccessURL = strings.TrimSpace(input.SuccessURL)
-	input.CancelURL = strings.TrimSpace(input.CancelURL)
 	input.BundleOrderUlid = strings.TrimSpace(input.BundleOrderUlid)
 	if !requireRequestFields(w, candidateID, "candidate_id", courseUnitUlid, "course_unit_ulid", input.CourseUnitCcULID, "course_unit_cc_ulid", input.BundleOrderUlid, "bundle_order_ulid") {
 		return
@@ -217,26 +215,10 @@ func (h *Handler) PrepareRetakePayment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	initResp, err := h.Mall.InitiatePayment(r.Context(), &mallpb.InitiatePaymentRequest{
-		BizType:    orderBizCourseRetakePayment,
-		BizRefUlid: payment.courseRetakeOrderUlid,
-		SuccessUrl: input.SuccessURL,
-		CancelUrl:  input.CancelURL,
-	})
-	if err != nil {
-		HandleGrpcError(w, err)
-		return
-	}
-	paymentKey := formatPaymentKey(initResp.GetPaymentKey())
-	if initResp.GetPayOrderUlid() != "" {
-		payment.payOrderUlid = initResp.GetPayOrderUlid()
-	}
-
 	WriteJSON(w, http.StatusOK, PrepareRetakePaymentRsp{
 		CourseRetakeOrderUlid: payment.courseRetakeOrderUlid,
 		OrderStatus:           payment.orderStatus,
 		PayOrderUlid:          payment.payOrderUlid,
-		PaymentKey:            paymentKey,
 		PaymentRequired:       true,
 		Paid:                  false,
 		ReusedExisting:        reusedExisting,

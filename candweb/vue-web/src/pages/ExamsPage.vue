@@ -38,7 +38,6 @@ const lastPageSize = ref(pageSize.value)
 const pageSizeOptions = [10, 30, 50, 100]
 let examsRequestId = 0
 const retakePaymentSession = ref<{
-  paymentKey?: string
   orderId?: string
   bizType: string
   bizRefUlid: string
@@ -353,20 +352,16 @@ async function handleApplyRetake(exam: any) {
   }
   retakeLoadingUnitId.value = exam.course_unit_ulid
   try {
-    const currentUrl = window.location.href
     const payment = await apiClient(`/api/exams/units/${encodeURIComponent(exam.course_unit_ulid)}/retake-payment`, {
       method: "POST",
       body: JSON.stringify({
         course_unit_cc_ulid: exam.course_unit_cc_ulid,
         bundle_order_ulid: exam.bundle_order_ulid,
         retried_count: retakeAttemptCount(exam),
-        success_url: currentUrl,
-        cancel_url: currentUrl,
       }),
     })
     if (payment?.payment_required && !payment?.paid) {
       retakePaymentSession.value = {
-        paymentKey: payment.payment_key,
         orderId: payment.course_retake_order_ulid,
         bizType: "COURSE_RETAKE_PAYMENT",
         bizRefUlid: payment.course_retake_order_ulid,
@@ -617,7 +612,6 @@ onBeforeUnmount(() => {
       v-model:open="retakePaymentDialogOpen"
       :title="t.examsPage.applyRetake"
       :subtitle="retakePaymentSession.orderId"
-      :payment-key="retakePaymentSession.paymentKey"
       :biz-type="retakePaymentSession.bizType"
       :biz-ref-ulid="retakePaymentSession.bizRefUlid"
       :order-id="retakePaymentSession.orderId"

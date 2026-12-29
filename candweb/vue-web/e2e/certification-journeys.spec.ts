@@ -3,7 +3,8 @@ import { apiErrorMessage, apiErrorResponse, ApiErrorCodes } from "./support/api-
 import {
     candidateUser,
     installCandidateApiMocks,
-    installStripeCheckoutMock,
+    installStripePaymentMock,
+    billingPaymentFixture,
     seedAuthenticatedCandidate,
 } from "./support/candidate"
 import { localizeApiErrorMessage } from "../src/lib/errorCodes"
@@ -49,6 +50,9 @@ const bundle = {
         eligibility: { can_purchase: true, can_unlock: false, blockers: [] },
         exemption_options: { stages: [] },
         payment_preview: {
+            quote_token: "quote-test",
+            breakdown: [],
+            invalid: [],
             can_checkout: true,
             subtotal: 10000,
             discount_total: 0,
@@ -2336,8 +2340,11 @@ test("分阶段购买可先申请免考资格并支付审核费", async ({ page 
         current_stage_status: "STAGE_STATUS_WAIT_CANDIDATE",
     }
 
-    await installStripeCheckoutMock(page)
+    await installStripePaymentMock(page)
     await installCandidateApiMocks(page, ({ pathname, method, body }) => {
+        if (pathname === "/api/orders") return { data: { orders: [], has_more: false } }
+        if (pathname === "/api/orders/pay-billing-regression") return { data: { summary: { payment_status: "PAID", order_status: "COMPLETED" } } }
+        if (pathname === "/api/mall/payments/preview") return { data: bundle.purchase_state.payment_preview }
         if (pathname === `/api/mall/pipelines/${pipelineID}/runtime`) return { data: runtime }
         if (pathname === "/api/credentials/qualifications") {
             return {
@@ -2365,7 +2372,7 @@ test("分阶段购买可先申请免考资格并支付审核费", async ({ page 
         }
         if (pathname === "/api/mall/payments/initiate" && method === "POST") {
             paymentInitiateBody = body
-            return { data: { payment_key: "cs_test_stage_exemption_review" } }
+            return { data: billingPaymentFixture() }
         }
         if (pathname === `/api/mall/pipelines/${pipelineID}/stages/${stageID}/purchase` && method === "POST") {
             stageOrderCreated = true
@@ -2394,14 +2401,15 @@ test("分阶段购买可先申请免考资格并支付审核费", async ({ page 
         bundle_ulid: bundleID,
         qual_ulids: [qualificationID],
     })
+    await page.getByRole("button", { name: "确认账单并继续" }).click()
     await expect.poll(() => paymentInitiateBody).toMatchObject({
         biz_type: "CREDENTIAL_APPLICATION",
         biz_ref_ulid: applicationOrderID,
     })
     expect(stageOrderCreated).toBe(false)
-    await expect(page.getByTestId("fake-stripe-complete")).toBeVisible()
+    await expect(page.getByRole("button", { name: "确认付款", exact: true })).toBeVisible()
 
-    await page.getByTestId("fake-stripe-complete").click()
+    await page.getByRole("button", { name: "确认付款", exact: true }).click()
     await expect(page).toHaveURL(new RegExp(`/credentials\\?.*qual_ulids=${qualificationID}`))
 })
 
@@ -2457,8 +2465,11 @@ test("分阶段购买全部放弃免考后进入阶段付款", async ({ page }) 
         current_stage_status: "STAGE_STATUS_WAIT_CANDIDATE",
     }
 
-    await installStripeCheckoutMock(page)
+    await installStripePaymentMock(page)
     await installCandidateApiMocks(page, ({ pathname, method, body }) => {
+        if (pathname === "/api/orders") return { data: { orders: [], has_more: false } }
+        if (pathname === "/api/orders/pay-billing-regression") return { data: { summary: { payment_status: "PAID", order_status: "COMPLETED" } } }
+        if (pathname === "/api/mall/payments/preview") return { data: bundle.purchase_state.payment_preview }
         if (pathname === `/api/mall/pipelines/${pipelineID}/runtime`) return { data: runtime }
         if (pathname === "/api/credentials/qualifications") return { data: { qualifications: [] } }
         if (pathname === `/api/mall/pipelines/${pipelineID}/stages/${stageID}/purchase` && method === "POST") {
@@ -2472,7 +2483,7 @@ test("分阶段购买全部放弃免考后进入阶段付款", async ({ page }) 
         }
         if (pathname === "/api/mall/payments/initiate" && method === "POST") {
             paymentInitiateBody = body
-            return { data: { payment_key: "cs_test_stage_all_waived" } }
+            return { data: billingPaymentFixture() }
         }
         return undefined
     })
@@ -2495,13 +2506,13 @@ test("分阶段购买全部放弃免考后进入阶段付款", async ({ page }) 
             waived_unit_cc_ulids: [firstUnitID, secondUnitID],
         }),
     })
+    await page.getByRole("button", { name: "确认账单并继续" }).click()
     await expect.poll(() => paymentInitiateBody).toMatchObject({
         biz_type: "STAGE_PAYMENT",
         biz_ref_ulid: stageOrderID,
     })
-    expect(paymentInitiateBody.success_url).toContain("payment_status=success")
-    expect(paymentInitiateBody.cancel_url).toContain("payment_status=cancelled")
-    await expect(page.getByTestId("fake-stripe-complete")).toBeVisible()
+    expect(paymentInitiateBody.accepted_bill_token).toBe("quote-test")
+    await expect(page.getByRole("button", { name: "确认付款", exact: true })).toBeVisible()
 })
 
 test("阶段付款因免考资料未完成被阻止时显示明确原因", async ({ page }) => {
@@ -2864,8 +2875,11 @@ test("认证从商城下单、Stripe 支付到已购认证完整闭环", async (
     let paid = false
     let purchaseBody: unknown
 
-    await installStripeCheckoutMock(page)
+    await installStripePaymentMock(page)
     await installCandidateApiMocks(page, ({ pathname, method, body }) => {
+        if (pathname === "/api/orders") return { data: { orders: [], has_more: false } }
+        if (pathname === "/api/orders/pay-billing-regression") return { data: { summary: { payment_status: "PAID", order_status: "COMPLETED" } } }
+        if (pathname === "/api/mall/payments/preview") return { data: bundle.purchase_state.payment_preview }
         if (pathname === "/api/mall/bundles" && method === "GET") return { data: { bundles: [bundle] } }
         if (pathname === `/api/mall/bundles/${bundleID}` && method === "GET") return { data: bundle }
         if (pathname === `/api/mall/bundles/${bundleID}/pricing-detail`) return { data: {} }
@@ -2885,7 +2899,7 @@ test("认证从商城下单、Stripe 支付到已购认证完整闭环", async (
             return { data: bundle.purchase_state.payment_preview }
         }
         if (pathname === "/api/mall/payments/initiate" && method === "POST") {
-            return { data: { payment_key: "cs_test_playwright_secret" } }
+            return { data: billingPaymentFixture() }
         }
         if (pathname === "/api/pipeline") return { data: paid ? pipelineList() : { list: [] } }
         return undefined
@@ -2907,10 +2921,11 @@ test("认证从商城下单、Stripe 支付到已购认证完整闭环", async (
     await expect(page.getByTestId("checkout-step-review")).toBeVisible()
     await page.getByTestId("checkout-confirm-pay").click()
     await expect(page.getByTestId("checkout-step-payment")).toBeVisible()
-    await expect(page.getByTestId("fake-stripe-complete")).toBeVisible()
+    await page.getByRole("button", { name: "确认账单并继续" }).click()
+    await expect(page.getByRole("button", { name: "确认付款", exact: true })).toBeVisible()
 
     paid = true
-    await page.getByTestId("fake-stripe-complete").click()
+    await page.getByRole("button", { name: "确认付款", exact: true }).click()
     await expect(page).toHaveURL(/\/checkout\/success\/order-regression/)
     await page.getByRole("link", { name: "查看我的专业认证" }).click()
 

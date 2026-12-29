@@ -463,7 +463,7 @@ func credentialApplicationOrderPayload(res *mallpb.CreateCredentialApplicationOr
 		"application_order_ulid": res.GetApplicationOrderUlid(),
 		"order_status":           res.GetOrderStatus(),
 		"pay_order_ulid":         res.GetPayOrderUlid(),
-		"payment_key":            formatPaymentKey(res.GetPaymentKey()),
+		"stripe_invoice_id":      res.GetStripeInvoiceId(),
 		"reused_existing":        res.GetReusedExisting(),
 		"message":                res.GetMessage(),
 	}

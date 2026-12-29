@@ -56,7 +56,6 @@ type OrderDetail = {
     }
   }
   gpay_order_ulid?: string
-  has_payment_key?: boolean
   paid_at?: string
   closed_at?: string
   last_reconciled_at?: string
@@ -249,13 +248,24 @@ useDialogAccessibility(() => orderDetailDialogOpen.value, orderDetailDialogRef, 
 
 function canContinuePayment(order: OrderItem) {
   if (!order.bizType || !order.bizRefUlid) return false
-  if (normalizedStatus(order.bizType) === "MEMBERSHIP_UPGRADE") return false
+  if (!["BUNDLE_PURCHASE", "STAGE_PAYMENT", "COURSE_RETAKE_PAYMENT", "CREDENTIAL_APPLICATION"].includes(normalizedStatus(order.bizType))) return false
   if (paymentSyncingOrderId.value === order.id || isPaidPaymentStatus(order.payment_status)) return false
   return actionableOrderStatuses.has(normalizedStatus(order.order_status))
 }
 
-function continueOrderPayment(order: OrderItem) {
+async function continueOrderPayment(order: OrderItem) {
   if (!canContinuePayment(order)) return
+  let existing: any
+  try {
+    existing = await apiClient(`/api/orders/${encodeURIComponent(order.id)}`)
+    if (typeof existing?.summary?.payment_status !== "string" || !existing.summary.payment_status) throw new Error("Missing payment status")
+    if (existing?.summary?.payment_status === "PAID") { await fetchOrders(); return }
+    if (["CLOSED", "CANCELLED"].includes(existing.summary.order_status)) { await fetchOrders(); return }
+    if (!Array.isArray(existing?.promo_codes)) throw new Error("Missing applied promotion codes")
+  } catch {
+    toast.error(t.value.billing.invalidResponse)
+    return
+  }
   selectedOrderDetail.value = null
   selectedOrderItem.value = null
   detailError.value = ""
@@ -265,7 +275,7 @@ function continueOrderPayment(order: OrderItem) {
     bizRefUlid: order.bizRefUlid,
     source: "orders",
     returnPath: "/orders",
-    couponCodes: [],
+    couponCodes: existing.promo_codes,
   }
   orderPaymentDialogOpen.value = true
 }

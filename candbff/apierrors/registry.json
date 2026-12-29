@@ -1,5 +1,44 @@
 [
   {
+    "code": 30353,
+    "key": "GMALL_30353",
+    "source": "gmall",
+    "methods": [
+      "InitiatePayment"
+    ],
+    "status": "Internal",
+    "template": "gpay returned no final bill",
+    "evidence": [
+      "gmall/handlers/payment_create_helper.go:105 (createBillingPayment)"
+    ]
+  },
+  {
+    "code": 30354,
+    "key": "GMALL_30354",
+    "source": "gmall",
+    "methods": [
+      "InitiatePayment"
+    ],
+    "status": "Internal",
+    "template": "failed to persist invoice reference for order %q: %v",
+    "evidence": [
+      "gmall/handlers/payment_create_helper.go:130 (createBillingPayment)"
+    ]
+  },
+  {
+    "code": 30355,
+    "key": "GMALL_30355",
+    "source": "gmall",
+    "methods": [
+      "InitiatePayment"
+    ],
+    "status": "InvalidArgument",
+    "template": "stripe_invoice_id must be a Stripe invoice ID of at most 255 characters",
+    "evidence": [
+      "gmall/repo/order_update_repo.go:56 (validateStripeInvoiceID)"
+    ]
+  },
+  {
     "code": 1000,
     "key": "INTERNAL_ERROR",
     "source": "candbff",

@@ -31,6 +31,27 @@ func TestRegistryRangesAndTranslations(t *testing.T) {
 	}
 }
 
+func TestBillingErrorMappingsStayScoped(t *testing.T) {
+	for _, tc := range []struct {
+		code    int
+		status  codes.Code
+		message string
+	}{
+		{30353, codes.Internal, "gpay returned no final bill"},
+		{30354, codes.Internal, `failed to persist invoice reference for order "order-123": database unavailable`},
+		{30355, codes.InvalidArgument, "stripe_invoice_id must be a Stripe invoice ID of at most 255 characters"},
+	} {
+		entry, ok := Resolve(Wrap("gmall", "InitiatePayment", status.Error(tc.status, tc.message)))
+		if !ok || entry.Code != tc.code {
+			t.Fatalf("wrong billing mapping: %+v", entry)
+		}
+		entry, ok = Resolve(Wrap("gmall", "PreviewPayment", status.Error(tc.status, tc.message)))
+		if !ok || entry.Key != "GMALL_UNMAPPED" {
+			t.Fatalf("guessed wrong operation: %+v", entry)
+		}
+	}
+}
+
 func TestMessageCatalogRejectsMissingExtraOrInvalidTranslations(t *testing.T) {
 	entries := []Entry{{Code: 1000}, {Code: 1001}}
 	for _, data := range []string{

@@ -57,6 +57,7 @@ func (h *Handler) ListOrders(w http.ResponseWriter, r *http.Request) {
 	req := &mallpb.ListOrdersRequest{
 		Filters: &mallpb.OrderFilters{
 			CandidateUlid: candidateID,
+			BizRefUlid:    strings.TrimSpace(r.URL.Query().Get("biz_ref_ulid")),
 			BizType:       bizType,
 			OrderStatus:   orderStatus,
 		},
@@ -68,6 +69,10 @@ func (h *Handler) ListOrders(w http.ResponseWriter, r *http.Request) {
 	resp, err := h.Mall.ListOrders(r.Context(), req)
 	if err != nil {
 		HandleGrpcError(w, err)
+		return
+	}
+	if resp == nil {
+		WriteError(w, http.StatusBadGateway, ErrorCode("UPSTREAM_RESPONSE_INVALID"), "missing orders response")
 		return
 	}
 	total, err := countCursorAll(r.Context(), func(ctx context.Context, cursor string, limit uint32) (uint32, string, error) {
@@ -218,6 +223,10 @@ func (h *Handler) GetOrder(w http.ResponseWriter, r *http.Request) {
 
 	out := h.orderDetailResponse(resp)
 	out.PriceDetail = detail.GetPriceDetail()
+	if price := detail.GetPriceDetail(); price != nil {
+		codes := append([]string{}, price.GetPromoCodes()...)
+		out.PromotionCodes = &codes
+	}
 	out.Items = items.GetItems()
 	WriteJSON(w, http.StatusOK, out)
 }
@@ -296,7 +305,7 @@ func (h *Handler) orderDetailResponse(resp *mallpb.GetOrderDetailResponse) Order
 			CreatedAt:     summary.GetCreatedAt(),
 		},
 		GpayOrderUlid:    strings.TrimSpace(detail.GetGpayOrderUlid()),
-		HasPaymentKey:    strings.TrimSpace(detail.GetPaymentKey()) != "",
+		StripeInvoiceID:  strings.TrimSpace(detail.GetStripeInvoiceId()),
 		PaidAt:           detail.GetPaidAt(),
 		ClosedAt:         detail.GetClosedAt(),
 		LastReconciledAt: detail.GetLastReconciledAt(),
@@ -311,7 +320,7 @@ func (h *Handler) orderDetailResponse(resp *mallpb.GetOrderDetailResponse) Order
 	out.Raw = map[string]any{
 		"summary":            out.Summary,
 		"gpay_order_ulid":    out.GpayOrderUlid,
-		"has_payment_key":    out.HasPaymentKey,
+		"stripe_invoice_id":  out.StripeInvoiceID,
 		"paid_at":            out.PaidAt,
 		"closed_at":          out.ClosedAt,
 		"last_reconciled_at": out.LastReconciledAt,
@@ -357,11 +366,7 @@ func (h *Handler) candidateBusinessOrderForBiz(ctx context.Context, bizType stri
 }
 
 func normalizePaymentBizType(raw string) string {
-	bizType := normalizeOrderBizType(raw)
-	if bizType == orderBizPipelinePayment {
-		return orderBizBundlePurchase
-	}
-	return bizType
+	return normalizeOrderBizType(raw)
 }
 
 func (h *Handler) candidateCommonOrderForBiz(ctx context.Context, candidateID, bizType, bizRefULID string) (*candidateCancelableOrder, error) {

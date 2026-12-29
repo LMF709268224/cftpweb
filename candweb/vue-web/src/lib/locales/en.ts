@@ -1,6 +1,27 @@
 import type { AppTranslations } from "./zh"
 
 export const en: AppTranslations = {
+    billing: {
+        confirmOrder: "Confirm bill and continue",
+        review: "Your bill has changed. Review the amounts below and confirm again.",
+        pay: "Confirm payment",
+        setup: "This period is free. Set up a payment method for renewal.",
+        confirmSetup: "Set up renewal payment",
+        settled: "Bill settled. Checking order status.",
+        processing: "Confirming payment. Your benefits will be available once the order is processed.",
+        checkStatus: "Check payment status",
+        total: "Bill total",
+        due: "Amount due this period",
+        quantity: "Quantity",
+        subtotal: "Subtotal",
+        discount: "Discount",
+        tax: "Tax",
+        invalidResponse: "Payment information is unavailable. Return to Purchase History to check your order.",
+        failed: "The action could not be completed. Check the order status before continuing.",
+        closed: "This order is closed or cancelled. Return to Purchase History for details.",
+        invalidPromo: "Correct or remove the invalid promotion code, apply it again and confirm the amount to continue.",
+        unappliedPromo: "Promotion codes have changed. Apply them and review the amount first.",
+    },
     common: {
         save: "Save Changes",
         cancel: "Cancel",
@@ -1541,8 +1562,6 @@ export const en: AppTranslations = {
         clearCoupon: "Remove promotion code",
         couponApplied: "Applied discounts",
         couponInvalidTitle: "Promotion codes not applied",
-        couponInvalidContinue: "Invalid promotion code. It has not been applied. You can continue paying the amount shown.",
-        couponPreviewUnchanged: "This change was not applied. Your previous amount and applied discounts are unchanged. You can continue paying.",
         paymentUnavailable: "Payment is currently unavailable for this order. Please refresh and try again.",
         couponUnknown: "Unknown promotion code",
         couponPreviewFailed: "Failed to preview discounts for the entered promotion codes. Please try again later.",

@@ -299,8 +299,8 @@ func TestGetOrderReturnsCandidateScopedOrderItems(t *testing.T) {
 					PaymentStatus: "PAID",
 					Meta:          &mallpb.OrderMeta{ProductName: "Membership Package"},
 				},
-				GpayOrderUlid: "pay-order-1",
-				PaymentKey:    "secret-value",
+				GpayOrderUlid:   "pay-order-1",
+				StripeInvoiceId: "in_test",
 				PriceDetail: &mallpb.OrderPriceDetail{
 					CurrencyCode:       "sgd",
 					SubtotalMinor:      70000,
@@ -344,7 +344,7 @@ func TestGetOrderReturnsCandidateScopedOrderItems(t *testing.T) {
 		response.Data.Summary.CandidateID != "candidate-1" ||
 		response.Data.Summary.Currency != "SGD" ||
 		response.Data.Summary.Amount != 630 ||
-		!response.Data.HasPaymentKey {
+		response.Data.StripeInvoiceID != "in_test" {
 		t.Fatalf("order detail response = %+v", response.Data)
 	}
 	price := response.Data.PriceDetail

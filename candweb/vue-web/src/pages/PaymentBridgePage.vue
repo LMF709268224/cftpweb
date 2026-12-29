@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue"
+import { computed, onMounted, onBeforeUnmount, ref } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { ArrowLeft, Wallet } from "lucide-vue-next"
-import PaymentSessionPanel from "@/components/PaymentSessionPanel.vue"
-import { clearPendingPaymentSession, readPendingPaymentSession, sanitizePaymentReturnPath, type PendingPaymentSession } from "@/lib/payment"
+import CheckoutPaymentPanel from "@/components/CheckoutPaymentPanel.vue"
+import { apiClient } from "@/lib/apiClient"
+import { sanitizePaymentReturnPath, type PendingPaymentSession } from "@/lib/payment"
 import { useTranslation } from "@/lib/language"
 
 const route = useRoute()
@@ -11,25 +12,56 @@ const router = useRouter()
 const { t } = useTranslation()
 const session = ref<PendingPaymentSession>({})
 const ready = ref(false)
+const resultMessage = ref("")
+const resultError = ref(false)
+const promoCodes = ref<string[]>([])
+let timer: ReturnType<typeof setTimeout> | undefined
+let disposed = false
+let checks = 0
 
 const copy = computed(() => t.value.paymentBridge)
 
 const orderLabel = computed(() => session.value.orderId || session.value.bizRefUlid || session.value.bizType || copy.value.loading)
 
-function hydrateSession() {
-  const stored = readPendingPaymentSession()
-  clearPendingPaymentSession()
-  const returnPath = sanitizePaymentReturnPath(route.query.returnPath) || sanitizePaymentReturnPath(stored?.returnPath)
+async function hydrateSession() {
+  const returnPath = sanitizePaymentReturnPath(route.query.returnPath)
   session.value = {
-    paymentKey: String(route.query.paymentKey || stored?.paymentKey || "").trim(),
-    bizType: String(route.query.bizType || stored?.bizType || "").trim(),
-    bizRefUlid: String(route.query.bizRefUlid || stored?.bizRefUlid || "").trim(),
-    orderId: String(route.query.orderId || stored?.orderId || stored?.bizRefUlid || "").trim(),
-    source: String(route.query.source || stored?.source || "").trim(),
+    bizType: String(route.query.bizType || "").trim(),
+    bizRefUlid: String(route.query.bizRefUlid || "").trim(),
+    orderId: String(route.query.orderId || "").trim(),
+    source: String(route.query.source || "").trim(),
     returnPath,
   }
-  ready.value = true
+  if (session.value.orderId) await loadOrder()
+  else {
+    ready.value = Boolean(session.value.bizType && session.value.bizRefUlid)
+    if (!ready.value) { resultError.value = true; resultMessage.value = t.value.billing.invalidResponse }
+  }
 }
+
+async function loadOrder() {
+  clearTimeout(timer)
+  try {
+    const order = await apiClient(`/api/orders/${encodeURIComponent(session.value.orderId!)}`)
+    if (disposed) return
+    const summary = order?.summary
+    if (typeof summary?.payment_status !== "string" || !summary.payment_status) throw new Error("Missing payment status")
+    resultError.value = false
+    if (summary.payment_status === "PAID") { resultMessage.value = t.value.billing.settled; return }
+    if (["CLOSED", "CANCELLED"].includes(summary.order_status)) { resultMessage.value = t.value.billing.closed; return }
+    if (route.query.result === "1") {
+      resultMessage.value = t.value.billing.processing
+      if (checks++ < 24) timer = setTimeout(() => void loadOrder(), 5000)
+      return
+    }
+    if (!summary.biz_type || !summary.biz_ref_ulid || !Array.isArray(order.promo_codes)) throw new Error("Missing order payment context")
+    session.value.bizType = summary.biz_type
+    session.value.bizRefUlid = summary.biz_ref_ulid
+    promoCodes.value = order.promo_codes
+    ready.value = true
+  } catch { if (!disposed) { resultError.value = true; resultMessage.value = t.value.billing.invalidResponse } }
+}
+onBeforeUnmount(() => { disposed = true; clearTimeout(timer) })
 
 function goBack() {
   if (session.value.returnPath) {
@@ -63,14 +95,19 @@ onMounted(hydrateSession)
       </div>
 
       <div class="p-3 sm:p-4 md:p-6">
-        <div v-if="!ready" class="flex min-h-[64vh] items-center justify-center text-sm text-slate-500">
+        <div v-if="resultMessage" class="space-y-4" :role="resultError ? 'alert' : 'status'">
+          <p>{{ resultMessage }}</p>
+          <button class="btn btn-outline" @click="loadOrder">{{ t.billing.checkStatus }}</button>
+          <button class="btn btn-primary" @click="router.push('/orders')">{{ t.paymentBridge.back }}</button>
+        </div>
+        <div v-else-if="!ready" class="flex min-h-[64vh] items-center justify-center text-sm text-slate-500">
           {{ copy.loading }}
         </div>
-        <PaymentSessionPanel
+        <CheckoutPaymentPanel
           v-else
-          :payment-key="session.paymentKey"
-          :biz-type="session.bizType"
-          :biz-ref-ulid="session.bizRefUlid"
+          :biz-type="session.bizType!"
+          :biz-ref-ulid="session.bizRefUlid!"
+          :initial-coupon-codes="promoCodes"
           :order-id="session.orderId"
           :source="session.source"
           :return-path="session.returnPath"

@@ -20,6 +20,10 @@
             <span class="font-medium">-{{ formatMoney(paymentPreview.discount_total, paymentPreview.currency) }}</span>
           </div>
         </template>
+        <div class="flex justify-between">
+          <span>{{ t.billing.tax }}</span>
+          <span>{{ formatMoney(paymentPreview.tax_total, paymentPreview.currency) }}</span>
+        </div>
         <div class="mt-2 flex justify-between border-t border-border pt-2">
           <span class="font-semibold text-foreground">{{ t.checkoutWizard.total }}</span>
           <span class="text-lg font-bold text-foreground">{{ paymentPreview.pay_amount_label || formatMoney(paymentPreview.total, paymentPreview.currency) }}</span>
@@ -31,7 +35,7 @@
     <CouponInputBlock
       :model-value="couponInput"
       :active-coupon-codes="activeCouponCodes"
-      :loading="couponPreviewLoading"
+      :loading="couponPreviewLoading || paymentBusy"
       :error="couponError"
       :notice="couponNotice"
       :cannot-pay-reason="cannotPayReason"
@@ -40,10 +44,10 @@
       @clear="clearCouponCodes"
     />
 
-    <!-- Stripe Embedded Checkout -->
+    <!-- Billing confirmation only; previews never create a Stripe invoice. -->
     <div :class="paymentBlocked ? 'pointer-events-none opacity-60' : ''" :inert="paymentBlocked || undefined" :aria-busy="couponPreviewLoading">
       <PaymentSessionPanel
-        v-if="bizRefUlid && paymentPreview && checkoutAllowed === true"
+        v-if="bizRefUlid && paymentPreview && checkoutAllowed === true && !paymentBlocked"
         :biz-type="bizType"
         :biz-ref-ulid="bizRefUlid"
         :order-id="orderId"
@@ -51,9 +55,10 @@
         :return-path="returnPath"
         :extra-return-params="extraReturnParams"
         :redirect-on-complete="redirectOnComplete"
-        :auto-start="autoStart"
+        :quote-token="paymentPreview.quote_token"
         :min-height-class="minHeightClass"
         :coupon-codes="activeCouponCodes"
+        @busy="paymentBusy = $event"
         @complete="emit('complete')"
         @error="emit('error', $event)"
         @status-change="emit('status-change', $event)"
@@ -79,12 +84,10 @@ const props = withDefaults(defineProps<{
   returnPath?: string
   extraReturnParams?: Record<string, any>
   redirectOnComplete?: boolean
-  autoStart?: boolean
   minHeightClass?: string
   initialCouponCodes?: string[]
 }>(), {
   redirectOnComplete: true,
-  autoStart: true,
   minHeightClass: "min-h-[60vh]",
   initialCouponCodes: () => [],
 })
@@ -98,6 +101,7 @@ const emit = defineEmits<{
 const { t } = useTranslation()
 
 const paymentPreview = ref<any>(null)
+const paymentBusy = ref(false)
 const couponInput = ref(normalizeCouponCodes(props.initialCouponCodes).join(", "))
 const activeCouponCodes = ref<string[]>([])
 const couponPreviewLoading = ref(false)
@@ -108,7 +112,7 @@ const checkoutBlockerReason = ref("")
 let paymentPreviewRequestToken = 0
 let couponToastId: string | number | undefined
 
-const paymentBlocked = computed(() => couponPreviewLoading.value || !paymentPreview.value || checkoutAllowed.value !== true)
+const paymentBlocked = computed(() => couponPreviewLoading.value || !paymentPreview.value || checkoutAllowed.value !== true || couponErrorKind.value !== "" || !sameCouponCodes(couponInputCodes(), activeCouponCodes.value))
 const couponError = computed(() => {
   if (couponErrorKind.value === "invalid") return invalidCouponMessage(invalidCoupons.value)
   if (couponErrorKind.value === "preview") return t.value.purchaseDialog.couponPreviewFailed
@@ -116,8 +120,8 @@ const couponError = computed(() => {
 })
 const couponNotice = computed(() => {
   if (!paymentPreview.value || checkoutAllowed.value !== true) return ""
-  if (couponErrorKind.value === "invalid") return t.value.purchaseDialog.couponInvalidContinue
-  if (couponErrorKind.value === "preview") return t.value.purchaseDialog.couponPreviewUnchanged
+  if (couponErrorKind.value === "invalid") return t.value.billing.invalidPromo
+  if (!sameCouponCodes(couponInputCodes(), activeCouponCodes.value)) return t.value.billing.unappliedPromo
   return ""
 })
 const cannotPayReason = computed(() => checkoutAllowed.value === false
@@ -135,7 +139,7 @@ function getDiscountLabel(item: any) {
 }
 
 function normalizeCouponCodes(codes: string[]) {
-  return Array.from(new Set(codes.map((c) => String(c || "").trim()).filter(Boolean)))
+  return codes.map((c) => c.trim()).filter(Boolean)
 }
 
 function couponInputCodes() {
@@ -169,12 +173,13 @@ function invalidCouponMessage(invalid: any[]) {
 function validatePaymentPreview(value: any) {
   if (!value || !Number.isSafeInteger(value.subtotal) || value.subtotal < 0
     || !Number.isSafeInteger(value.total) || value.total < 0
+    || !Number.isSafeInteger(value.tax_total) || !Number.isSafeInteger(value.discount_total)
     || typeof value.currency !== "string" || !value.currency.trim()
     || typeof value.can_checkout !== "boolean"
-    || (value.invalid !== undefined && !Array.isArray(value.invalid))) {
+    || !Array.isArray(value.invalid) || !Array.isArray(value.breakdown)
+    || typeof value.quote_token !== "string" || (value.can_checkout && value.invalid.length === 0 && !value.quote_token)) {
     throw new Error("Payment preview is incomplete")
   }
-  // The BFF omits the invalid list when the API returns no invalid codes.
   return value
 }
 
@@ -207,6 +212,7 @@ function dismissCouponToast() {
 }
 
 async function refreshPaymentPreviewWithCoupons(codes: string[]) {
+  if (paymentBusy.value) return false
   if (!props.bizType || !props.bizRefUlid) return false
   const normalizedCodes = normalizeCouponCodes(codes)
   const requestToken = ++paymentPreviewRequestToken
@@ -219,21 +225,13 @@ async function refreshPaymentPreviewWithCoupons(codes: string[]) {
     if (requestToken !== paymentPreviewRequestToken) return false
     const res = validatePaymentPreview(response)
     updateCheckoutPermission(res)
-    const invalid = res.invalid || []
+    const invalid = res.invalid
     if (invalid.length > 0) {
-      // Rejected input never replaces the confirmed price or applied codes.
-      // If there is no confirmed session yet, obtain a real preview without the rejected codes.
-      if (!paymentPreview.value && normalizedCodes.length > 0) {
-        const responseWithoutCodes = await requestPaymentPreview([])
-        if (requestToken !== paymentPreviewRequestToken) return false
-        const previewWithoutCodes = validatePaymentPreview(responseWithoutCodes)
-        updateCheckoutPermission(previewWithoutCodes)
-        if (previewWithoutCodes.invalid?.length) throw new Error("Payment preview without promotion codes is invalid")
-        acceptPaymentPreview(previewWithoutCodes, [])
-      }
+      paymentPreview.value = null
+      activeCouponCodes.value = []
       invalidCoupons.value = invalid
       couponErrorKind.value = "invalid"
-      couponToastId = toast.error(t.value.purchaseDialog.couponInvalidTitle, { description: couponNotice.value || couponError.value })
+      couponToastId = toast.error(t.value.purchaseDialog.couponInvalidTitle, { description: couponError.value, duration: 20_000, closeButton: true })
       return false
     }
     acceptPaymentPreview(res, normalizedCodes)
@@ -257,15 +255,16 @@ async function applyCouponCodes() {
 }
 
 async function clearCouponCodes() {
+  if (paymentBusy.value) return
   dismissCouponToast()
   couponInput.value = ""
   couponErrorKind.value = ""
   invalidCoupons.value = []
-  if (activeCouponCodes.value.length === 0 && paymentPreview.value && checkoutAllowed.value === true) return
   await refreshPaymentPreviewWithCoupons([])
 }
 
 function updateCouponInput(value: string) {
+  if (paymentBusy.value) return
   const hadInput = couponInputCodes().length > 0
   couponInput.value = value
   if (hadInput && couponInputCodes().length === 0) void clearCouponCodes()

@@ -9,7 +9,6 @@ const props = withDefaults(defineProps<{
   open: boolean
   title: string
   subtitle?: string
-  paymentKey?: string
   bizType?: string
   bizRefUlid?: string
   orderId?: string

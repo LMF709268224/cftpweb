@@ -1,304 +1,218 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
-import { AlertTriangle, ExternalLink, Loader2 } from "lucide-vue-next"
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
 import { apiClient } from "@/lib/apiClient"
-import { sanitizePaymentReturnPath, stripeCheckoutUrl, stripeEmbeddedClientSecret } from "@/lib/payment"
+import { ApiErrorCodes } from "@/lib/apiErrorCodes.generated"
+import { sanitizePaymentReturnPath } from "@/lib/payment"
+import { validateBillingPayment, type BillingPayment } from "@/lib/billing"
 import { useTranslation } from "@/lib/language"
+import { formatCurrencyMinorAmount } from "@/lib/display"
 import { loadStripeFactory } from "@/lib/stripe"
 
 const props = withDefaults(defineProps<{
-  paymentKey?: string
-  bizType?: string
-  bizRefUlid?: string
-  orderId?: string
-  source?: string
-  returnPath?: string
+  bizType: string; bizRefUlid: string; quoteToken: string; orderId?: string; source?: string; returnPath?: string
   extraReturnParams?: Record<string, string | number | boolean | null | undefined>
-  couponCodes?: string[]
-  autoStart?: boolean
-  minHeightClass?: string
-  redirectOnComplete?: boolean
-}>(), {
-  couponCodes: () => [],
-  autoStart: true,
-  minHeightClass: "min-h-[60vh]",
-  redirectOnComplete: true,
-})
-
+  couponCodes?: string[]; minHeightClass?: string; redirectOnComplete?: boolean
+}>(), { couponCodes: () => [], redirectOnComplete: true })
 const emit = defineEmits<{
   "status-change": [status: "loading" | "redirecting" | "embedded" | "error"]
-  error: [message: string]
-  complete: []
+  error: [message: string]; complete: []; busy: [value: boolean]
 }>()
-
 const { t, lang } = useTranslation()
-const status = ref<"loading" | "redirecting" | "embedded" | "error">("loading")
+const copy = computed(() => t.value.billing)
+const payment = ref<BillingPayment | null>(null)
+const busy = ref(false)
+const ready = ref(false)
 const errorMessage = ref("")
-const checkoutUrl = ref("")
-const clientSecret = ref("")
-const embeddedLoading = ref(false)
-const showStripeConnectionHint = ref(false)
-const checkoutContainerId = `stripe-checkout-${Math.random().toString(36).slice(2)}`
-let stripeCheckoutInstance: any = null
-let stripeCheckoutMountToken = 0
-let paymentStartToken = 0
-let paymentCompletionHandled = false
+const processing = ref(false)
+const paid = ref(false)
+const closed = ref(false)
+const protocolError = ref(false)
+const payOrderId = ref("")
+const containerId = `payment-element-${Math.random().toString(36).slice(2)}`
+let stripe: any = null
+let elements: any = null
+let element: any = null
+let generation = 0
+let pollTimer: ReturnType<typeof setTimeout> | undefined
+let pollCount = 0
+const action = computed(() => payment.value?.next_action)
+const money = (n: number, currency: string) => formatCurrencyMinorAmount(n, currency)
+watch(busy, value => emit("busy", value), { flush: "sync" })
 
-const copy = computed(() => t.value.paymentSession)
-const couponCodesKey = computed(() => normalizedCouponCodes().join("\u001f"))
-
-function setStatus(nextStatus: typeof status.value) {
-  status.value = nextStatus
-  emit("status-change", nextStatus)
+function destroyElement() {
+  ready.value = false
+  element?.destroy()
+  element = null
+  elements = null
+  stripe = null
 }
-
-function clearCheckoutContainer() {
-  const container = document.getElementById(checkoutContainerId)
-  if (container) container.innerHTML = ""
-}
-
-function destroyStripeCheckout(clearSecret = false) {
-  stripeCheckoutMountToken += 1
-  showStripeConnectionHint.value = false
-  const checkout = stripeCheckoutInstance
-  stripeCheckoutInstance = null
-  if (checkout) {
-    try {
-      if (typeof checkout.destroy === "function") checkout.destroy()
-      else if (typeof checkout.unmount === "function") checkout.unmount()
-    } catch (error) {
-      console.error("Failed to destroy Stripe embedded checkout", error)
-    }
-  }
-  clearCheckoutContainer()
-  if (clearSecret) {
-    clientSecret.value = ""
-    embeddedLoading.value = false
-  }
-}
-
-function paymentReturnUrl(paymentStatus: "success" | "cancelled") {
-  const returnPath = sanitizePaymentReturnPath(props.returnPath, "/orders") || "/orders"
-  const returnUrl = new URL(returnPath, window.location.origin)
-  returnUrl.searchParams.set("payment_status", paymentStatus)
-  returnUrl.searchParams.set("payment_action", props.source || "payment")
-  returnUrl.searchParams.set("order_id", props.orderId || props.bizRefUlid || "")
-  Object.entries(props.extraReturnParams || {}).forEach(([key, value]) => {
-    if (value !== null && value !== undefined && String(value).trim() !== "") {
-      returnUrl.searchParams.set(key, String(value))
-    }
-  })
-  return returnUrl.toString()
-}
-
-function fail(message?: string) {
-  const finalMessage = message || copy.value.failed
-  errorMessage.value = finalMessage
-  setStatus("error")
-  emit("error", finalMessage)
-}
-
-function normalizedCouponCodes() {
-  return Array.from(new Set(
-    props.couponCodes
-      .map((code) => String(code || "").trim())
-      .filter(Boolean),
-  ))
-}
-
-function isCurrentPaymentStart(token: number) {
-  return token === paymentStartToken
-}
-
-function handleCheckoutComplete() {
-  if (paymentCompletionHandled) return
-  paymentCompletionHandled = true
-  if (props.redirectOnComplete) {
-    window.location.replace(paymentReturnUrl("success"))
-    return
-  }
-  emit("complete")
-}
-
-async function mountStripeCheckout(secret: string, paymentToken: number) {
-  destroyStripeCheckout(false)
-  embeddedLoading.value = true
-  showStripeConnectionHint.value = false
-  const mountToken = stripeCheckoutMountToken
-  let mounted = false
-  try {
-    const [configRes, stripeFactory] = await Promise.all([
-      apiClient("/api/public/config"),
-      loadStripeFactory(),
-    ])
-    const pk = configRes.stripe_publishable_key
-    if (!pk) throw new Error("Missing Stripe publishable key")
-
-    await nextTick()
-    const stripe = stripeFactory(pk, { locale: lang.value === "zh" ? "zh" : "en" })
-    const checkout = await stripe.initEmbeddedCheckout({
-      fetchClientSecret: async () => secret,
-      onComplete: handleCheckoutComplete,
-    })
-    if (mountToken !== stripeCheckoutMountToken) {
-      if (typeof checkout.destroy === "function") checkout.destroy()
-      return
-    }
-    stripeCheckoutInstance = checkout
-    checkout.mount(`#${checkoutContainerId}`)
-    mounted = true
-    window.setTimeout(() => {
-      if (mountToken === stripeCheckoutMountToken) embeddedLoading.value = false
-    }, 500)
-    window.setTimeout(() => {
-      if (mountToken === stripeCheckoutMountToken && status.value === "embedded") showStripeConnectionHint.value = true
-    }, 2500)
-  } catch (error: any) {
-    if (!isCurrentPaymentStart(paymentToken)) return
-    console.error(error)
-    fail(copy.value.stripeConnectionFailed)
-  } finally {
-    if (!mounted && mountToken === stripeCheckoutMountToken) embeddedLoading.value = false
-  }
-}
-
-async function startPayment(forceInitiate = false) {
-  const startToken = ++paymentStartToken
-  destroyStripeCheckout(true)
-  paymentCompletionHandled = false
+function reset() {
+  generation++
+  clearTimeout(pollTimer)
+  destroyElement()
+  payment.value = null
+  processing.value = false
+  closed.value = false
+  protocolError.value = false
+  paid.value = false
+  payOrderId.value = ""
   errorMessage.value = ""
-  checkoutUrl.value = ""
-  clientSecret.value = ""
-  showStripeConnectionHint.value = false
-  setStatus("loading")
-
-  const paymentKey = forceInitiate ? "" : String(props.paymentKey || "").trim()
-  const bizType = String(props.bizType || "").trim()
-  const bizRefUlid = String(props.bizRefUlid || "").trim()
-
-  if (!paymentKey && (!bizType || !bizRefUlid)) {
-    if (isCurrentPaymentStart(startToken)) fail(copy.value.missing)
-    return
-  }
-
-  const hosted = stripeCheckoutUrl(paymentKey)
-  if (hosted) {
-    checkoutUrl.value = hosted
-    setStatus("redirecting")
-    window.setTimeout(() => {
-      if (isCurrentPaymentStart(startToken)) window.location.assign(hosted)
-    }, 600)
-    return
-  }
-
-  const secret = stripeEmbeddedClientSecret(paymentKey)
-  if (secret) {
-    clientSecret.value = secret
-    setStatus("embedded")
-    await mountStripeCheckout(secret, startToken)
-    return
-  }
-
-  try {
-    const res = await apiClient("/api/mall/payments/initiate", {
-      method: "POST",
-      body: JSON.stringify({
-        biz_type: bizType,
-        biz_ref_ulid: bizRefUlid,
-        success_url: paymentReturnUrl("success"),
-        cancel_url: paymentReturnUrl("cancelled"),
-        promo_codes: normalizedCouponCodes(),
-      }),
-    })
-    if (!isCurrentPaymentStart(startToken)) return
-    const nextKey = String(res?.payment_key || "").trim()
-    if (!nextKey) throw new Error("payment_key is empty")
-
-    const nextHosted = stripeCheckoutUrl(nextKey)
-    if (nextHosted) {
-      checkoutUrl.value = nextHosted
-      setStatus("redirecting")
-      window.setTimeout(() => {
-        if (isCurrentPaymentStart(startToken)) window.location.assign(nextHosted)
-      }, 600)
-      return
-    }
-
-    const nextSecret = stripeEmbeddedClientSecret(nextKey)
-    if (nextSecret) {
-      clientSecret.value = nextSecret
-      setStatus("embedded")
-      await mountStripeCheckout(nextSecret, startToken)
-      return
-    }
-
-    throw new Error("unsupported payment key")
-  } catch (error: any) {
-    if (!isCurrentPaymentStart(startToken)) return
-    console.error(error)
-    fail(copy.value.failed)
-  }
+  busy.value = false
+  pollCount = 0
 }
+watch(() => [props.bizType, props.bizRefUlid, props.quoteToken, JSON.stringify(props.couponCodes)], reset)
+onBeforeUnmount(reset)
 
-watch(
-  () => [props.paymentKey, props.bizType, props.bizRefUlid, props.orderId, props.returnPath, props.source, props.extraReturnParams, couponCodesKey.value] as const,
-  (next, previous) => {
-    if (props.autoStart) {
-      const couponCodesChanged = Boolean(previous && next[7] !== previous[7])
-      void startPayment(couponCodesChanged)
+function returnURL() {
+  const url = new URL("/payment-bridge", window.location.origin)
+  url.searchParams.set("orderId", payOrderId.value)
+  url.searchParams.set("result", "1")
+  url.searchParams.set("returnPath", sanitizePaymentReturnPath(props.returnPath, "/orders"))
+  return url.toString()
+}
+function finish() {
+  if (paid.value) return
+  paid.value = true
+  processing.value = false
+  clearTimeout(pollTimer)
+  destroyElement()
+  if (props.redirectOnComplete) {
+    const url = new URL(sanitizePaymentReturnPath(props.returnPath, "/orders"), window.location.origin)
+    Object.entries(props.extraReturnParams || {}).forEach(([key, value]) => { if (value != null) url.searchParams.set(key, String(value)) })
+    url.searchParams.set("payment_status", "success")
+    url.searchParams.set("payment_action", props.source || "payment")
+    url.searchParams.set("order_id", payOrderId.value)
+    window.location.assign(url.toString())
+  } else emit("complete")
+}
+async function checkStatus(auto = false) {
+  if (!payOrderId.value) return false
+  const current = generation
+  clearTimeout(pollTimer)
+  const order = await apiClient(`/api/orders/${encodeURIComponent(payOrderId.value)}`, { suppressErrorToast: true })
+  if (current !== generation) return true
+  if (typeof order?.summary?.payment_status !== "string" || !order.summary.payment_status) throw new Error("Missing payment status")
+  if (order.summary.payment_status === "PAID") { finish(); return true }
+  if (["CLOSED", "CANCELLED"].includes(order.summary.order_status)) {
+    closed.value = true; processing.value = false; destroyElement(); errorMessage.value = copy.value.closed; return true
+  }
+  if (auto && pollCount++ < 24) pollTimer = setTimeout(() => void manualCheck(true), 5000)
+  return false
+}
+async function recoverOrder() {
+  if (payOrderId.value) return checkStatus()
+  const current = generation
+  const query = new URLSearchParams({ biz_type: props.bizType, biz_ref_ulid: props.bizRefUlid })
+  const response = await apiClient(`/api/orders?${query}`, { suppressErrorToast: true })
+  if (current !== generation) return true
+  if (!Array.isArray(response?.orders) || response.has_more !== false) throw new Error("Incomplete payment recovery response")
+  const matches = response.orders.filter((order: any) => order.biz_type === props.bizType && order.biz_ref_ulid === props.bizRefUlid)
+  const paidOrder = matches.find((order: any) => order.payment_status === "PAID")
+  const active = matches.filter((order: any) => !["CLOSED", "CANCELLED"].includes(order.order_status))
+  if (active.length > 1 && !paidOrder) throw new Error("Ambiguous active payment order")
+  const order = paidOrder || active[0]
+  if (!order) return false
+  if (typeof order.order_id !== "string" || !order.order_id) throw new Error("Missing payment order ID")
+  payOrderId.value = order.order_id
+  return checkStatus()
+}
+async function manualCheck(auto = false) {
+  try { await checkStatus(auto) } catch { errorMessage.value = copy.value.failed }
+}
+async function startPolling() {
+  processing.value = true
+  pollCount = 0
+  await manualCheck(true)
+}
+async function initiate() {
+  if (busy.value || closed.value || paid.value || protocolError.value) return
+  const current = generation
+  busy.value = true
+  errorMessage.value = ""
+  emit("status-change", "loading")
+  try {
+    if (await recoverOrder()) return
+    if (current !== generation) return
+    const token = action.value === "BILLING_ACTION_REVIEW" ? payment.value!.bill!.review_token : props.quoteToken
+    if (!token) throw new Error("Missing accepted bill token")
+    const response = await apiClient("/api/mall/payments/initiate", {
+      method: "POST", suppressErrorToast: true,
+      body: JSON.stringify({ biz_type: props.bizType, biz_ref_ulid: props.bizRefUlid, promo_codes: props.couponCodes, accepted_bill_token: token }),
+    })
+    if (current !== generation) return
+    let validated: BillingPayment
+    try { validated = validateBillingPayment(response) } catch {
+      protocolError.value = true
+      throw new Error("Invalid billing response")
     }
-  },
-)
-
-onMounted(() => {
-  if (props.autoStart) void startPayment()
-})
-
-onBeforeUnmount(() => {
-  paymentStartToken += 1
-  destroyStripeCheckout(true)
-})
+    destroyElement()
+    payment.value = validated
+    payOrderId.value = validated.pay_order_ulid
+    processing.value = false
+    if (action.value === "BILLING_ACTION_PAY" || action.value === "BILLING_ACTION_SETUP") {
+      const [config, factory] = await Promise.all([apiClient("/api/public/config"), loadStripeFactory()])
+      if (current !== generation) return
+      if (!config?.stripe_publishable_key) throw new Error("Missing publishable key")
+      stripe = factory(config.stripe_publishable_key, { locale: lang.value === "zh" ? "zh" : "en" })
+      elements = stripe.elements({ clientSecret: validated.client_secret })
+      element = elements.create("payment")
+      element.on("ready", () => { if (current === generation) ready.value = true })
+      element.on("loaderror", () => { if (current === generation) errorMessage.value = copy.value.failed })
+      await nextTick()
+      if (current !== generation) return
+      element.mount(`#${containerId}`)
+      emit("status-change", "embedded")
+    } else if (action.value !== "BILLING_ACTION_REVIEW") await startPolling()
+  } catch (error: any) {
+    if (current !== generation) return
+    if (error?.errorCode === ApiErrorCodes.UPSTREAM_RESPONSE_INVALID) protocolError.value = true
+    errorMessage.value = error?.name === "ApiClientError" ? error.message : copy.value.invalidResponse
+    emit("status-change", "error")
+    emit("error", errorMessage.value)
+    try { await recoverOrder() } catch { /* Do not reinitiate until a successful status lookup. */ }
+  } finally { if (current === generation) busy.value = false }
+}
+async function confirm() {
+  if (busy.value || !ready.value || !elements) return
+  const current = generation
+  busy.value = true
+  errorMessage.value = ""
+  try {
+    const options = { elements, confirmParams: { return_url: returnURL() }, redirect: "if_required" }
+    const result = action.value === "BILLING_ACTION_SETUP" ? await stripe.confirmSetup(options) : await stripe.confirmPayment(options)
+    if (current !== generation) return
+    if (result.error) { errorMessage.value = result.error.message || copy.value.failed; return }
+    destroyElement()
+    await startPolling()
+  } catch {
+    if (current === generation) { errorMessage.value = copy.value.failed; await startPolling() }
+  } finally { if (current === generation) busy.value = false }
+}
 </script>
 
 <template>
-  <div>
-    <div v-if="status === 'loading'" :class="['flex flex-col items-center justify-center gap-4 text-center text-slate-600', minHeightClass]">
-      <Loader2 class="h-8 w-8 animate-spin text-emerald-500" />
-      <p>{{ copy.loading }}</p>
-    </div>
-
-    <div v-else-if="status === 'redirecting'" :class="['flex flex-col items-center justify-center gap-4 text-center text-slate-600', minHeightClass]">
-      <Loader2 class="h-8 w-8 animate-spin text-emerald-500" />
-      <p>{{ copy.redirecting }}</p>
-      <a
-        v-if="checkoutUrl"
-        :href="checkoutUrl"
-        class="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600"
-        rel="noopener noreferrer"
-      >
-        <ExternalLink class="h-4 w-4" />
-        {{ copy.openNow }}
-      </a>
-    </div>
-
-    <div v-else-if="status === 'embedded'" class="space-y-4">
-      <div v-if="embeddedLoading" class="flex items-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-        <Loader2 class="h-4 w-4 animate-spin" />
-        {{ copy.loadingCheckout }}
+  <div class="space-y-4" :aria-busy="busy">
+    <div v-if="payment?.bill" class="space-y-3 rounded-lg border p-4" data-testid="billing-bill">
+      <p v-if="action === 'BILLING_ACTION_REVIEW'" role="status" class="text-amber-800">{{ copy.review }}</p>
+      <div v-for="(line, i) in payment.bill.lines" :key="i" class="border-b pb-2 text-sm">
+        <p class="font-semibold">{{ line.description }}</p>
+        <p>{{ copy.quantity }}: {{ line.quantity }} · {{ copy.subtotal }}: {{ money(line.subtotal, payment.bill.currency) }}</p>
+        <p>{{ copy.discount }}: {{ money(line.discount, payment.bill.currency) }} · {{ copy.tax }}: {{ money(line.tax, payment.bill.currency) }}</p>
       </div>
-
-      <div :id="checkoutContainerId" :class="['rounded-2xl border border-slate-200 bg-white', minHeightClass]" />
-    </div>
-
-    <div v-else :class="['flex flex-col items-center justify-center gap-4 text-center text-slate-600', minHeightClass]">
-      <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-rose-50 text-rose-500">
-        <AlertTriangle class="h-8 w-8" />
+      <div v-for="(discount, i) in payment.bill.discounts" :key="i" class="flex justify-between text-sm">
+        <span>{{ discount.name }} <span v-if="discount.code">({{ discount.code }})</span></span>
+        <span>-{{ money(discount.discount, payment.bill.currency) }}</span>
       </div>
-      <p class="max-w-lg text-sm leading-6 text-slate-600">{{ errorMessage || copy.failed }}</p>
-      <button class="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-600" @click="startPayment(false)">
-        <Loader2 class="h-4 w-4" />
-        {{ copy.retry }}
-      </button>
+      <p>{{ copy.total }}: {{ money(payment.bill.total, payment.bill.currency) }}</p>
+      <p class="font-semibold">{{ copy.due }}: {{ money(payment.bill.amount_due, payment.bill.currency) }}</p>
     </div>
+    <p v-if="errorMessage" role="alert" class="text-red-700">{{ errorMessage }}</p>
+    <p v-if="action === 'BILLING_ACTION_SETUP'">{{ copy.setup }}</p>
+    <p v-if="processing || paid" role="status">{{ action === 'BILLING_ACTION_SETTLED' || paid ? copy.settled : copy.processing }}</p>
+    <div v-if="!processing && (action === 'BILLING_ACTION_PAY' || action === 'BILLING_ACTION_SETUP')" :id="containerId" />
+    <button v-if="!protocolError && !closed && !paid && !processing && (!payment || action === 'BILLING_ACTION_REVIEW')" class="btn btn-primary" :disabled="busy || !quoteToken" @click="initiate">{{ copy.confirmOrder }}</button>
+    <button v-if="!closed && !paid && !processing && (action === 'BILLING_ACTION_PAY' || action === 'BILLING_ACTION_SETUP')" class="btn btn-primary" :disabled="busy || !ready" @click="confirm">{{ action === 'BILLING_ACTION_SETUP' ? copy.confirmSetup : copy.pay }}</button>
+    <button v-if="payOrderId && !paid" class="btn btn-outline" :disabled="busy" @click="manualCheck()">{{ copy.checkStatus }}</button>
+    <button v-if="!protocolError && errorMessage && payOrderId && !closed && !paid && !busy" class="btn btn-outline" @click="initiate">{{ t.paymentSession.retry }}</button>
   </div>
 </template>

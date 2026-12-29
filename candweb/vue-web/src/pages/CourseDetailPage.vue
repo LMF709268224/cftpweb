@@ -169,7 +169,6 @@ const certificateLoading = ref(false)
 const finalQualificationLoading = ref(false)
 const finalQualificationPaymentOpen = ref(false)
 const finalQualificationPaymentSession = ref<{
-  paymentKey?: string
   orderId?: string
   bizType: string
   bizRefUlid: string
@@ -179,7 +178,6 @@ const finalQualificationPaymentSession = ref<{
 } | null>(null)
 
 const stagePaymentSession = ref<{
-  paymentKey?: string
   orderId?: string
   stageId: string
   bizType: string
@@ -829,9 +827,8 @@ async function handleFinalQualificationApplication() {
       openFinalQualificationUpload([targetQualId])
       return
     }
-    if (isCredentialApplicationPaymentStatus(orderStatus) || order?.payment_key) {
+    if (isCredentialApplicationPaymentStatus(orderStatus)) {
       finalQualificationPaymentSession.value = {
-        paymentKey: order?.payment_key,
         orderId,
         bizType: "CREDENTIAL_APPLICATION",
         bizRefUlid: orderId,
@@ -911,26 +908,7 @@ async function createStageOrder(
 async function openStagePayment(stageOrderId: string, stage: StageConfig) {
   const returnPath = `${window.location.pathname}${window.location.search}${window.location.hash}`
   const stageId = firstString(stage.stage_id)
-  const paymentReturnUrl = (paymentStatus: "success" | "cancelled") => {
-    const returnUrl = new URL(returnPath, window.location.origin)
-    returnUrl.searchParams.set("payment_status", paymentStatus)
-    returnUrl.searchParams.set("payment_action", "stage")
-    returnUrl.searchParams.set("order_id", stageOrderId)
-    if (stageId) returnUrl.searchParams.set("stage_id", stageId)
-    return returnUrl.toString()
-  }
-  const initResp = await apiClient("/api/mall/payments/initiate", {
-    method: "POST",
-    body: JSON.stringify({
-      biz_type: "STAGE_PAYMENT",
-      biz_ref_ulid: stageOrderId,
-      success_url: paymentReturnUrl("success"),
-      cancel_url: paymentReturnUrl("cancelled"),
-    }),
-  })
-
   stagePaymentSession.value = {
-    paymentKey: initResp?.payment_key,
     orderId: stageOrderId,
     stageId,
     bizType: "STAGE_PAYMENT",
@@ -1539,7 +1517,6 @@ watch(lang, async () => {
         v-model:open="finalQualificationPaymentOpen"
         :title="t.learning.finalQualificationPaymentTitle"
         :subtitle="finalQualificationPaymentSession.orderId"
-        :payment-key="finalQualificationPaymentSession.paymentKey"
         :biz-type="finalQualificationPaymentSession.bizType"
         :biz-ref-ulid="finalQualificationPaymentSession.bizRefUlid"
         :order-id="finalQualificationPaymentSession.orderId"
@@ -1563,7 +1540,6 @@ watch(lang, async () => {
         v-model:open="stagePaymentDialogOpen"
         :title="t.learning.actionWaitCandidate"
         :subtitle="stagePaymentSession.orderId"
-        :payment-key="stagePaymentSession.paymentKey"
         :biz-type="stagePaymentSession.bizType"
         :biz-ref-ulid="stagePaymentSession.bizRefUlid"
         :order-id="stagePaymentSession.orderId"

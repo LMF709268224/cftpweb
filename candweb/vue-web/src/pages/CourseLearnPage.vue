@@ -229,7 +229,6 @@ const courseExamsLoading = ref(false)
 const courseExamsLoaded = ref(false)
 const courseExams = ref<any[]>([])
 const retakePaymentSession = ref<{
-	paymentKey?: string
 	orderId?: string
 	bizType: string
 	bizRefUlid: string
@@ -240,7 +239,6 @@ const retakePaymentSession = ref<{
 const retakePaymentDialogOpen = ref(false)
 
 const stagePaymentSession = ref<{
-	paymentKey?: string
 	orderId?: string
 	stageId: string
 	bizType: string
@@ -1313,19 +1311,7 @@ async function createStageOrder(
 
 async function openStagePayment(stageOrderId: string, stage: StagePaymentConfig) {
   const returnPath = `${window.location.pathname}${window.location.search}${window.location.hash}`
-  const returnUrl = new URL(returnPath, window.location.origin).toString()
-  const initResp = await apiClient("/api/mall/payments/initiate", {
-    method: "POST",
-    body: JSON.stringify({
-      biz_type: "STAGE_PAYMENT",
-      biz_ref_ulid: stageOrderId,
-      success_url: returnUrl,
-      cancel_url: returnUrl,
-    }),
-  })
-
   stagePaymentSession.value = {
-    paymentKey: initResp?.payment_key,
     orderId: stageOrderId,
     stageId: firstString(stage.stage_id, stage.stage_cc_ulid),
     bizType: "STAGE_PAYMENT",
@@ -1523,20 +1509,16 @@ async function handleInlineApplyRetake(exam: any) {
   }
   retakeLoadingUnitId.value = exam.course_unit_ulid
   try {
-    const currentUrl = window.location.href
     const payment = await apiClient(`/api/exams/units/${encodeURIComponent(exam.course_unit_ulid)}/retake-payment`, {
       method: "POST",
       body: JSON.stringify({
         course_unit_cc_ulid: exam.course_unit_cc_ulid,
         bundle_order_ulid: exam.bundle_order_ulid,
         retried_count: retakeAttemptCount(exam),
-        success_url: currentUrl,
-        cancel_url: currentUrl,
       }),
     })
     if (payment?.payment_required && !payment?.paid) {
       retakePaymentSession.value = {
-        paymentKey: payment.payment_key,
         orderId: payment.course_retake_order_ulid,
         bizType: "COURSE_RETAKE_PAYMENT",
         bizRefUlid: payment.course_retake_order_ulid,
@@ -2540,7 +2522,6 @@ watch(selectedMaterial, () => {
       v-model:open="retakePaymentDialogOpen"
       :title="paymentDialogTitle"
       :subtitle="retakePaymentSession.orderId"
-      :payment-key="retakePaymentSession.paymentKey"
       :biz-type="retakePaymentSession.bizType"
       :biz-ref-ulid="retakePaymentSession.bizRefUlid"
       :order-id="retakePaymentSession.orderId"
@@ -2561,7 +2542,6 @@ watch(selectedMaterial, () => {
         v-model:open="stagePaymentDialogOpen"
         :title="t.learning.actionWaitCandidate"
         :subtitle="stagePaymentSession.orderId"
-        :payment-key="stagePaymentSession.paymentKey"
         :biz-type="stagePaymentSession.bizType"
         :biz-ref-ulid="stagePaymentSession.bizRefUlid"
         :order-id="stagePaymentSession.orderId"

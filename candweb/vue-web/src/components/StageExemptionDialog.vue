@@ -543,7 +543,7 @@ async function confirmQualificationApplication() {
       openQualificationUpload(target.qualificationId)
       return
     }
-    if (orderNeedsReviewFeePayment(orderStatus) || order?.payment_key) {
+    if (orderNeedsReviewFeePayment(orderStatus)) {
       if (!orderId) throw new Error(t.value.checkoutWizard.qualificationApplicationFailed)
       credentialPaymentSession.value = {
         orderId,

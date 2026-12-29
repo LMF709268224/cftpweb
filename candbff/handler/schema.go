@@ -349,8 +349,6 @@ type ApplyRetakeInput struct {
 type PrepareRetakePaymentInput struct {
 	CourseUnitCcULID string `json:"course_unit_cc_ulid"`
 	RetriedCount     uint32 `json:"retried_count"`
-	SuccessURL       string `json:"success_url"`
-	CancelURL        string `json:"cancel_url"`
 	BundleOrderUlid  string `json:"bundle_order_ulid"`
 }
 
@@ -360,7 +358,6 @@ type PrepareRetakePaymentRsp struct {
 	CourseUnitStatus      string `json:"course_unit_status,omitempty"`
 	OrderStatus           string `json:"order_status,omitempty"`
 	PayOrderUlid          string `json:"pay_order_ulid,omitempty"`
-	PaymentKey            string `json:"payment_key,omitempty"`
 	PaymentRequired       bool   `json:"payment_required"`
 	Paid                  bool   `json:"paid"`
 	ReusedExisting        bool   `json:"reused_existing,omitempty"`
@@ -696,25 +693,21 @@ type PurchasePipelineRsp struct {
 	ReviewOrderUlid      string `json:"review_order_ulid"`
 	PipelinePayOrderUlid string `json:"pipeline_pay_order_ulid"`
 	PaymentUrl           string `json:"payment_url"`
-	PaymentKey           string `json:"payment_key,omitempty"`
 	ReusedExisting       bool   `json:"reused_existing"`
 	Message              string `json:"message,omitempty"`
 }
 
 type InitiatePaymentReq struct {
-	BizType     string   `json:"biz_type"`
-	BizRefUlid  string   `json:"biz_ref_ulid"`
-	SuccessUrl  string   `json:"success_url"`
-	CancelUrl   string   `json:"cancel_url"`
-	PromoCodes  []string `json:"promo_codes"`
-	CouponCodes []string `json:"coupon_codes"` // legacy name, accepted for cached older clients
+	BizType           string   `json:"biz_type"`
+	BizRefUlid        string   `json:"biz_ref_ulid"`
+	AcceptedBillToken string   `json:"accepted_bill_token"`
+	PromoCodes        []string `json:"promo_codes"`
 }
 
 type PreviewPaymentReq struct {
-	BizType     string   `json:"biz_type"`
-	BizRefUlid  string   `json:"biz_ref_ulid"`
-	PromoCodes  []string `json:"promo_codes"`
-	CouponCodes []string `json:"coupon_codes"` // legacy name, accepted for cached older clients
+	BizType    string   `json:"biz_type"`
+	BizRefUlid string   `json:"biz_ref_ulid"`
+	PromoCodes []string `json:"promo_codes"`
 }
 
 type OrderListRsp struct {
@@ -756,7 +749,8 @@ type OrderDetailRsp struct {
 	PriceDetail      *mallpb.OrderPriceDetail   `json:"price_detail,omitempty"`
 	Items            []*gpaypb.OrderItemSummary `json:"items,omitempty"`
 	GpayOrderUlid    string                     `json:"gpay_order_ulid,omitempty"`
-	HasPaymentKey    bool                       `json:"has_payment_key"`
+	StripeInvoiceID  string                     `json:"stripe_invoice_id,omitempty"`
+	PromotionCodes   *[]string                  `json:"promo_codes,omitempty"`
 	PaidAt           string                     `json:"paid_at,omitempty"`
 	ClosedAt         string                     `json:"closed_at,omitempty"`
 	LastReconciledAt string                     `json:"last_reconciled_at,omitempty"`

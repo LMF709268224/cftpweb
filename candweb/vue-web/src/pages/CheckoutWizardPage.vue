@@ -1752,7 +1752,7 @@ async function startSelectedQualificationApplications() {
       await loadPurchaseReadyBundleInfo()
       return
     }
-    if (isCredentialApplicationPaymentStatus(orderStatus) || order?.payment_key) {
+    if (isCredentialApplicationPaymentStatus(orderStatus)) {
       if (!orderId) {
         throw new Error(t.value.checkoutWizard.qualificationApplicationFailed)
       }
