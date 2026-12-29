@@ -1,6 +1,6 @@
 # Cand Stripe Billing 接入
 
-依据用户提供的 `stripe-billing-bff.md`；仅修改 CandBFF / CandWeb，不修改微服务、Casdoor，不部署。
+依据用户提供的 `stripe-billing-bff.md`；仅修改 CandBFF / CandWeb，不修改微服务、Casdoor。初次实施未部署，后续部署状态见末尾。
 
 ## 客户端与接口
 
@@ -44,3 +44,14 @@ Stripe.js 参数核对：[confirmPayment](https://docs.stripe.com/js/payment_int
 - Billing 浏览器回归 8 项通过；订单页 5 项、认证购买/阶段付款/免考审核费付款 3 项通过（均为模拟接口和 Stripe.js）。
 - 扩大 grep 时额外选中的“已购认证进入课程、完成课件并通过测验完整闭环”未通过：等待“测验服务暂时繁忙，请稍后重试。”提示超时。失败点是测验错误文案断言，本次未修改该业务路径，未将此项计入通过项。
 - 本机默认 Node 16 不符合项目要求，前端检查使用临时 Node 22 执行，未修改系统 Node。
+
+## 部署核对与 dev 发布
+
+用户确认已推送代码，并授权在上游已部署的环境同步更新门户。核对机器 `13.212.15.51` 后，仅更新 dev：
+
+- dev gmall / gpay 运行二进制的 VCS 版本均为 `31af1bf5bf6c5df222e466002642958d865ad3ab`，含 `accepted_bill_token`、`BILLING_ACTION_REVIEW`、`BILLING_ACTION_SETUP`。gRPC 反射未开启；使用明确 proto 调用空 PreviewPayment，返回预期 InvalidArgument，未创建订单。
+- prod gmall 为 `2023493b5062905970a458a7de44ed18073465d7`，gpay 为 `f17576242f6ce535abbc31ca6b037236d738f818`；二进制均未包含上述 Billing 字段。未更新 prod 门户或任何上游服务。
+- dev candbff / candweb 已部署 `1100cb32d953d9206d1d826f84176933e93fecc1`，均 healthy，运行二进制与本次构建产物逐字节一致。candbff 的 cftp 依赖为文档要求的新版本。
+- 公网 `https://cand.devcftp.llwan.top/` 和 public config 返回 200；Stripe publishable key 确认为沙盒类型（未记录完整值）。页面引用 `/assets/index-DdgSh8Bz.js` 与服务器 dist 内容一致。preview/initiate 未登录请求均返回 401。
+- 旧 dev 镜像已保留为 `localhost/candbff:rollback-billing-1100cb32-dev` 和 `localhost/candweb:rollback-billing-1100cb32-dev`。发布日志与旧镜像记录位于服务器 `/home/ubuntu/cftp-deployments/20261229T041213Z-billing-1100cb32-dev/`。
+- 本次检查未使用真实考生执行付款、绑卡或促销码核销。专用沙盒业务联验仍待进行。
