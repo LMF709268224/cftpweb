@@ -37,6 +37,7 @@ import AppShell from "@/components/AppShell.vue"
 import LoadingState from "@/components/LoadingState.vue"
 import PageFeedback from "@/components/PageFeedback.vue"
 import PaymentSessionDialog from "@/components/PaymentSessionDialog.vue"
+import ExamScheduleDialog, { type ExamScheduleURLType } from "@/components/ExamScheduleDialog.vue"
 import StageExemptionDialog from "@/components/StageExemptionDialog.vue"
 import { ApiClientError, apiClient } from "@/lib/apiClient"
 import {
@@ -219,6 +220,7 @@ const openingTokenLesson = ref(false)
 const activeMaterialGroup = ref<MaterialGroupKey>("all")
 const runtime = ref<any>(null)
 const scheduleLoading = ref(false)
+const scheduleExam = ref<any | null>(null)
 const retakeLoadingUnitId = ref<string | null>(null)
 const lessonContentExpanded = ref(true)
 const courseDescriptionExpanded = ref(false)
@@ -1226,18 +1228,23 @@ async function startQuiz(quizId: string) {
   }
 }
 
-async function handleInlineScheduleExam(exam: any) {
-  if (!canScheduleExam(exam) || scheduleLoading.value) return
+function openScheduleDialog(exam: any) {
+  if (canScheduleExam(exam) && !scheduleLoading.value) scheduleExam.value = exam
+}
+
+async function handleInlineScheduleExam(urlType: ExamScheduleURLType) {
+  const exam = scheduleExam.value
+  if (!exam || !canScheduleExam(exam) || scheduleLoading.value) return
   scheduleLoading.value = true
   try {
-    const termUrlBase = window.location.origin + "/api/public/webhooks/exams/callback"
-    const params = new URLSearchParams({ url_type: "schd", term_url_base: termUrlBase })
+    const params = new URLSearchParams({ url_type: urlType })
     if (runtime.value?.instance?.pipeline_ulid) params.set("pipeline_ulid", runtime.value.instance.pipeline_ulid)
     if (exam.course_unit_ulid || courseRuntimeUnitUlid.value) params.set("course_ulid", exam.course_unit_ulid || courseRuntimeUnitUlid.value)
     const res = await apiClient(`/api/exams/${encodeURIComponent(exam.exam_id)}/schedule-url?${params.toString()}`)
     if (res?.url) {
       toast.info(t.value.examsPage.scheduleRedirecting)
       window.open(res.url, "_blank", "noopener,noreferrer")
+      scheduleExam.value = null
     } else {
       toast.error(t.value.examsPage.scheduleURLMissing)
     }
@@ -2120,7 +2127,7 @@ watch(selectedMaterial, () => {
                     <RefreshCw v-else class="h-4 w-4" />
                     {{ retakeButtonLabel(exam) }}
                   </button>
-                  <button v-if="canScheduleExam(exam)" class="btn btn-primary rounded-lg" :disabled="scheduleLoading" @click="handleInlineScheduleExam(exam)">
+                  <button v-if="canScheduleExam(exam)" class="btn btn-primary rounded-lg" :disabled="scheduleLoading" @click="openScheduleDialog(exam)">
                     <Loader2 v-if="scheduleLoading" class="h-4 w-4 animate-spin" />
                     <ExternalLink v-else class="h-4 w-4" />
                     {{ t.learning.actionScheduleExam }}
@@ -2517,6 +2524,12 @@ watch(selectedMaterial, () => {
         </div>
       </section>
     </div>
+    <ExamScheduleDialog
+      :open="!!scheduleExam"
+      :loading="scheduleLoading"
+      @update:open="scheduleExam = null"
+      @confirm="handleInlineScheduleExam"
+    />
     <PaymentSessionDialog
       v-if="retakePaymentSession"
       v-model:open="retakePaymentDialogOpen"
