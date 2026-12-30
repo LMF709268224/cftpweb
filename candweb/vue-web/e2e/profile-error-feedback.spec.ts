@@ -18,7 +18,7 @@ for (const language of ["zh", "en"] as const) {
       })
       await page.goto("/settings")
       await expect(page.getByRole("combobox", { name: /^\* (国家|Country)$/ })).toHaveValue("SG")
-      const firstName = page.getByLabel(language === "zh" ? "* 名 (First Name)" : "* First Name", { exact: true })
+      const firstName = page.getByLabel(language === "zh" ? "* 名" : "* First Name", { exact: true })
       await firstName.fill("Changed")
       await page.locator("form.settings-form").first().getByRole("button", { name: language === "zh" ? "保存更改" : "Save Changes" }).click()
       const text = reason

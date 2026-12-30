@@ -124,7 +124,7 @@ for (const scenario of [
     await openProfile(page)
     const type = page.getByTestId("settings-identity-type")
     const last4 = page.getByTestId("settings-id-card-last4")
-    await expect(page.getByLabel("* 名 (First Name)", { exact: true })).toHaveValue(candidateUser.first_name)
+    await expect(page.getByLabel("* 名", { exact: true })).toHaveValue(candidateUser.first_name)
     if (scenario.identity.id_card_type === undefined) {
       await expect(type).toBeDisabled()
       await expect(last4).toBeDisabled()
@@ -134,7 +134,7 @@ for (const scenario of [
       await expect(type).toHaveValue(scenario.identity.id_card_type)
       await expect(last4).toHaveValue(scenario.identity.id_card_last4!)
     }
-    await page.getByLabel("* 名 (First Name)", { exact: true }).fill("Updated")
+    await page.getByLabel("* 名", { exact: true }).fill("Updated")
     await page.locator("form.settings-form").first().getByRole("button", { name: "保存更改" }).click()
     await expect(page.getByText("个人资料修改成功", { exact: true })).toBeVisible()
     expect(writes).toHaveLength(1)
