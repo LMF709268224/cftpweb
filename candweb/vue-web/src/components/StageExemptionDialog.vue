@@ -64,7 +64,7 @@ type QualificationApplicationTarget = {
   qualificationName: string
 }
 
-type QualificationApplicationState = "none" | "pending_upload" | "resubmit" | "pending" | "approved" | "rejected"
+type QualificationApplicationState = "none" | "pending_upload" | "resubmit" | "pending" | "approved" | "rejected" | "withdrawn"
 
 const exemptionDecisions = ref<Record<string, ExemptionDecision>>({})
 const selectedQualificationIds = ref<Record<string, string>>({})
@@ -366,6 +366,7 @@ function qualificationApplicationState(unit: StageExemptionUnit): QualificationA
   if (applicationIsPending(status)) return "pending"
   if (applicationIsApproved(status)) return "approved"
   if (applicationIsRejected(status)) return "rejected"
+  if (status === "Withdrawn") return "withdrawn"
   return "none"
 }
 
@@ -377,6 +378,7 @@ function qualificationStatusLabel(unit: StageExemptionUnit) {
     case "pending": return t.value.learning.stageExemptionUnderReview
     case "approved": return t.value.learning.stageExemptionApproved
     case "rejected": return t.value.learning.stageExemptionRejected
+    case "withdrawn": return t.value.credentialsPage.appStatusWithdrawn
     default: return t.value.learning.stageExemptionUnavailable
   }
 }
@@ -402,6 +404,7 @@ function qualificationActionLabel(unit: StageExemptionUnit) {
     case "pending": return t.value.learning.stageExemptionViewReview
     case "approved": return t.value.learning.stageExemptionRecheck
     case "rejected": return t.value.learning.stageExemptionReapply
+    case "withdrawn": return t.value.learning.stageExemptionReapply
     default: return t.value.checkoutWizard.applyThisExemption
   }
 }

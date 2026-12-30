@@ -1,5 +1,204 @@
 [
   {
+    "code": 30356,
+    "key": "GMALL_30356",
+    "source": "gmall",
+    "methods": [
+      "CreateBundleOrder",
+      "CreateStageOrder",
+      "GetBundlePricingDetail",
+      "PreviewPayment",
+      "SelectStageExemptions"
+    ],
+    "status": "FailedPrecondition",
+    "template": "your exemption application for course unit %q was withdrawn; please waive exemption to purchase at standard price or submit a new application",
+    "evidence": [
+      "gmall/handlers/exemption_helper.go:417 @99f6823b"
+    ]
+  },
+  {
+    "code": 30357,
+    "key": "GMALL_30357",
+    "source": "gmall",
+    "methods": [
+      "CreateCredentialApplicationOrder"
+    ],
+    "status": "FailedPrecondition",
+    "template": "qualification %q is already in an in-progress credential application order %q (status: %s); please complete, withdraw, or wait for its review",
+    "evidence": [
+      "gmall/handlers/credential_application_order_create_logic.go:127 @99f6823b"
+    ]
+  },
+  {
+    "code": 30358,
+    "key": "GMALL_30358",
+    "source": "gmall",
+    "methods": [
+      "CreateCredentialApplicationOrder"
+    ],
+    "status": "FailedPrecondition",
+    "template": "qualification %q has an unresolved in-progress credential application order %q; please contact support or wait for reconciliation",
+    "evidence": [
+      "gmall/handlers/credential_application_order_create_logic.go:134 @99f6823b"
+    ]
+  },
+  {
+    "code": 30359,
+    "key": "GMALL_30359",
+    "source": "gmall",
+    "methods": [
+      "CreateCredentialApplicationOrder"
+    ],
+    "status": "FailedPrecondition",
+    "template": "qualification %q already has an active application %q (status: %s); please complete, withdraw, or wait for its review before creating a new order",
+    "evidence": [
+      "gmall/handlers/credential_application_order_create_logic.go:239 @99f6823b"
+    ]
+  },
+  {
+    "code": 30360,
+    "key": "GMALL_30360",
+    "source": "gmall",
+    "methods": [
+      "CreateCredentialApplicationOrder"
+    ],
+    "status": "FailedPrecondition",
+    "template": "qualification %q is already in an unpaid credential application order %q; please complete payment or cancel it first",
+    "evidence": [
+      "gmall/handlers/credential_application_order_create_logic.go:87 @99f6823b"
+    ]
+  },
+  {
+    "code": 60171,
+    "key": "GCREDS_60171",
+    "source": "gcreds",
+    "methods": [
+      "WithdrawApplication"
+    ],
+    "status": "Internal",
+    "template": "lock application: %v",
+    "evidence": [
+      "gcreds/server/grpc_application.go:1069 (WithdrawApplication, 99f6823b)"
+    ]
+  },
+  {
+    "code": 60172,
+    "key": "GCREDS_60172",
+    "source": "gcreds",
+    "methods": [
+      "WithdrawApplication"
+    ],
+    "status": "Internal",
+    "template": "get withdrawn application: %v",
+    "evidence": [
+      "gcreds/server/grpc_application.go:1082 (WithdrawApplication, 99f6823b)"
+    ]
+  },
+  {
+    "code": 60173,
+    "key": "GCREDS_60173",
+    "source": "gcreds",
+    "methods": [
+      "WithdrawApplication"
+    ],
+    "status": "Internal",
+    "template": "withdraw application: %v",
+    "evidence": [
+      "gcreds/server/grpc_application.go:1095 (WithdrawApplication, 99f6823b)"
+    ]
+  },
+  {
+    "code": 60174,
+    "key": "GCREDS_60174",
+    "source": "gcreds",
+    "methods": [
+      "WithdrawApplication"
+    ],
+    "status": "FailedPrecondition",
+    "template": "application %q can no longer be withdrawn",
+    "evidence": [
+      "gcreds/server/grpc_application.go:1100 (WithdrawApplication, 99f6823b)"
+    ]
+  },
+  {
+    "code": 60175,
+    "key": "GCREDS_60175",
+    "source": "gcreds",
+    "methods": [
+      "WithdrawApplication"
+    ],
+    "status": "FailedPrecondition",
+    "template": "cannot withdraw application %q in status %q",
+    "evidence": [
+      "gcreds/server/grpc_application.go:1130 (WithdrawApplication, 99f6823b)"
+    ]
+  },
+  {
+    "code": 60176,
+    "key": "GCREDS_60176",
+    "source": "gcreds",
+    "methods": [
+      "SubmitApplication"
+    ],
+    "status": "Internal",
+    "template": "get application failed: %v",
+    "evidence": [
+      "gcreds/server/grpc_application.go:504 (SubmitApplication, 99f6823b)"
+    ]
+  },
+  {
+    "code": 60177,
+    "key": "GCREDS_60177",
+    "source": "gcreds",
+    "methods": [
+      "SubmitApplication"
+    ],
+    "status": "PermissionDenied",
+    "template": "application %q does not belong to candidate %q and definition %q",
+    "evidence": [
+      "gcreds/server/grpc_application.go:514 (SubmitApplication, 99f6823b)"
+    ]
+  },
+  {
+    "code": 60178,
+    "key": "GCREDS_60178",
+    "source": "gcreds",
+    "methods": [
+      "RequestUploadUrl"
+    ],
+    "status": "InvalidArgument",
+    "template": "app_id must be a valid ULID, got: %q",
+    "evidence": [
+      "gcreds/server/grpc_application.go:1508 (RequestUploadUrl, 99f6823b)"
+    ]
+  },
+  {
+    "code": 60179,
+    "key": "GCREDS_60179",
+    "source": "gcreds",
+    "methods": [
+      "RequestUploadUrl"
+    ],
+    "status": "PermissionDenied",
+    "template": "application %q does not belong to candidate %q and credential definition %q",
+    "evidence": [
+      "gcreds/server/grpc_application.go:1558 (RequestUploadUrl, 99f6823b)"
+    ]
+  },
+  {
+    "code": 60180,
+    "key": "GCREDS_60180",
+    "source": "gcreds",
+    "methods": [
+      "RequestUploadUrl"
+    ],
+    "status": "FailedPrecondition",
+    "template": "application %q status is %q, expected PendingUpload or Reupload",
+    "evidence": [
+      "gcreds/server/grpc_application.go:1566 (RequestUploadUrl, 99f6823b)"
+    ]
+  },
+  {
     "code": 70159,
     "key": "GPROG_70159",
     "source": "gprog",
@@ -1186,12 +1385,14 @@
     "key": "GCREDS_60103",
     "source": "gcreds",
     "methods": [
-      "UpdateApplication"
+      "UpdateApplication",
+      "SubmitApplication"
     ],
     "status": "FailedPrecondition",
     "template": "application %q status is %q, expected %q",
     "evidence": [
-      "gcreds/server/grpc_application.go:585 (UpdateApplication)"
+      "gcreds/server/grpc_application.go:585 (UpdateApplication)",
+      "gcreds/server/grpc_application.go @99f6823b (WithdrawApplication, SubmitApplication, RequestUploadUrl); gcreds/server/misc.go (obtainCandidateDefinitionLock)"
     ]
   },
   {
@@ -1241,13 +1442,15 @@
     "source": "gcreds",
     "methods": [
       "SubmitApplication",
-      "UpdateApplication"
+      "UpdateApplication",
+      "WithdrawApplication"
     ],
     "status": "Internal",
     "template": "begin tx: %v",
     "evidence": [
       "gcreds/server/grpc_application.go:457 (SubmitApplication)",
-      "gcreds/server/grpc_application.go:743 (UpdateApplication)"
+      "gcreds/server/grpc_application.go:743 (UpdateApplication)",
+      "gcreds/server/grpc_application.go @99f6823b (WithdrawApplication, SubmitApplication, RequestUploadUrl); gcreds/server/misc.go (obtainCandidateDefinitionLock)"
     ]
   },
   {
@@ -1308,13 +1511,15 @@
     "source": "gcreds",
     "methods": [
       "SubmitApplication",
-      "UpdateApplication"
+      "UpdateApplication",
+      "WithdrawApplication"
     ],
     "status": "Internal",
     "template": "commit: %v",
     "evidence": [
       "gcreds/server/grpc_application.go:502 (SubmitApplication)",
-      "gcreds/server/grpc_application.go:797 (UpdateApplication)"
+      "gcreds/server/grpc_application.go:797 (UpdateApplication)",
+      "gcreds/server/grpc_application.go @99f6823b (WithdrawApplication, SubmitApplication, RequestUploadUrl); gcreds/server/misc.go (obtainCandidateDefinitionLock)"
     ]
   },
   {
@@ -1336,12 +1541,14 @@
     "source": "gcreds",
     "methods": [
       "SubmitApplication",
-      "UpdateApplication"
+      "UpdateApplication",
+      "WithdrawApplication"
     ],
     "status": "Internal",
     "template": "failed to acquire distributed lock %q: %v",
     "evidence": [
-      "gcreds/server/misc.go:54 (obtainLockByKey)"
+      "gcreds/server/misc.go:54 (obtainLockByKey)",
+      "gcreds/server/grpc_application.go @99f6823b (WithdrawApplication, SubmitApplication, RequestUploadUrl); gcreds/server/misc.go (obtainCandidateDefinitionLock)"
     ]
   },
   {
@@ -1415,13 +1622,15 @@
     "source": "gcreds",
     "methods": [
       "GetApplicationDetail",
-      "UpdateApplication"
+      "UpdateApplication",
+      "WithdrawApplication"
     ],
     "status": "Internal",
     "template": "get application: %v",
     "evidence": [
       "gcreds/server/grpc_application.go:1383 (GetApplicationDetail)",
-      "gcreds/server/grpc_application.go:566 (UpdateApplication)"
+      "gcreds/server/grpc_application.go:566 (UpdateApplication)",
+      "gcreds/server/grpc_application.go @99f6823b (WithdrawApplication, SubmitApplication, RequestUploadUrl); gcreds/server/misc.go (obtainCandidateDefinitionLock)"
     ]
   },
   {
@@ -1633,6 +1842,9 @@
     "source": "gcreds",
     "methods": [
       "CheckCandidateQualification",
+      "GetApplicationCount",
+      "ListCandidateApplications",
+      "RequestUploadUrl",
       "SubmitApplication",
       "UpdateApplication"
     ],
@@ -1648,13 +1860,16 @@
     "source": "gcreds",
     "methods": [
       "GetApplicationDetail",
-      "UpdateApplication"
+      "UpdateApplication",
+      "WithdrawApplication",
+      "SubmitApplication"
     ],
     "status": "InvalidArgument",
     "template": "app_id must be a valid ULID (26 chars, 0-7 start), got: %q",
     "evidence": [
       "gcreds/server/grpc_application.go:1375 (GetApplicationDetail)",
-      "gcreds/server/grpc_application.go:546 (UpdateApplication)"
+      "gcreds/server/grpc_application.go:546 (UpdateApplication)",
+      "gcreds/server/grpc_application.go @99f6823b (WithdrawApplication, SubmitApplication, RequestUploadUrl); gcreds/server/misc.go (obtainCandidateDefinitionLock)"
     ]
   },
   {
@@ -1668,7 +1883,8 @@
       "ListCandidateApplications",
       "ListCandidateCredentials",
       "SubmitApplication",
-      "UpdateApplication"
+      "UpdateApplication",
+      "WithdrawApplication"
     ],
     "status": "InvalidArgument",
     "template": "candidate_id must be a valid ULID (26 chars, 0-7 start), got: %q",
@@ -1679,7 +1895,8 @@
       "gcreds/server/grpc_application.go:62 (ListCandidateApplications)",
       "gcreds/server/grpc_candidate_view.go:33 (ListCandidateCredentials)",
       "gcreds/server/grpc_candidate_view.go:95 (GetCandidateCredentialCount)",
-      "gcreds/server/grpc_credential.go:240 (CheckCandidateQualification)"
+      "gcreds/server/grpc_credential.go:240 (CheckCandidateQualification)",
+      "gcreds/server/grpc_application.go @99f6823b (WithdrawApplication, SubmitApplication, RequestUploadUrl); gcreds/server/misc.go (obtainCandidateDefinitionLock)"
     ]
   },
   {
@@ -1773,12 +1990,14 @@
       "ListCandidateCredentials",
       "RequestUploadUrl",
       "SubmitApplication",
-      "UpdateApplication"
+      "UpdateApplication",
+      "WithdrawApplication"
     ],
     "status": "InvalidArgument",
     "template": "field %q is required but was empty",
     "evidence": [
-      "gcreds/server/grpc_server.go:48 (requireField)"
+      "gcreds/server/grpc_server.go:48 (requireField)",
+      "gcreds/server/grpc_application.go @99f6823b (WithdrawApplication, SubmitApplication, RequestUploadUrl); gcreds/server/misc.go (obtainCandidateDefinitionLock)"
     ]
   },
   {
@@ -2021,14 +2240,18 @@
     "source": "gcreds",
     "methods": [
       "GetApplicationDetail",
-      "UpdateApplication"
+      "UpdateApplication",
+      "WithdrawApplication",
+      "SubmitApplication",
+      "RequestUploadUrl"
     ],
     "status": "NotFound",
     "template": "application %q not found",
     "evidence": [
       "gcreds/server/grpc_application.go:1388 (GetApplicationDetail)",
       "gcreds/server/grpc_application.go:571 (UpdateApplication)",
-      "gcreds/server/grpc_application.go:717 (UpdateApplication)"
+      "gcreds/server/grpc_application.go:717 (UpdateApplication)",
+      "gcreds/server/grpc_application.go @99f6823b (WithdrawApplication, SubmitApplication, RequestUploadUrl); gcreds/server/misc.go (obtainCandidateDefinitionLock)"
     ]
   },
   {
@@ -2118,12 +2341,14 @@
     "key": "GCREDS_60169",
     "source": "gcreds",
     "methods": [
-      "UpdateApplication"
+      "UpdateApplication",
+      "WithdrawApplication"
     ],
     "status": "PermissionDenied",
     "template": "candidate %q does not own application %q",
     "evidence": [
-      "gcreds/server/grpc_application.go:578 (UpdateApplication)"
+      "gcreds/server/grpc_application.go:578 (UpdateApplication)",
+      "gcreds/server/grpc_application.go @99f6823b (WithdrawApplication, SubmitApplication, RequestUploadUrl); gcreds/server/misc.go (obtainCandidateDefinitionLock)"
     ]
   },
   {
@@ -2132,12 +2357,14 @@
     "source": "gcreds",
     "methods": [
       "SubmitApplication",
-      "UpdateApplication"
+      "UpdateApplication",
+      "WithdrawApplication"
     ],
     "status": "ResourceExhausted",
     "template": "failed to acquire lock %q, please try again later",
     "evidence": [
-      "gcreds/server/misc.go:50 (obtainLockByKey)"
+      "gcreds/server/misc.go:50 (obtainLockByKey)",
+      "gcreds/server/grpc_application.go @99f6823b (WithdrawApplication, SubmitApplication, RequestUploadUrl); gcreds/server/misc.go (obtainCandidateDefinitionLock)"
     ]
   },
   {
@@ -11841,7 +12068,8 @@
     "key": "UPSTREAM_RESPONSE_INVALID",
     "source": "candbff",
     "evidence": [
-      "candbff/handler/casdoor_error.go"
+      "candbff/handler/casdoor_error.go",
+      "candbff/handler/credentials.go (WithdrawApplication)"
     ]
   },
   {

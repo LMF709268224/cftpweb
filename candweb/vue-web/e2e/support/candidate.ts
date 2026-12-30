@@ -73,6 +73,10 @@ function defaultApiResponse(pathname: string): ApiMockResponse {
             return { data: { unread_count: 0 } }
         case "/api/credentials/actionable-count":
             return { data: { actionable_count: 0 } }
+        case "/api/credentials/applications":
+            return { data: { applications: [], total: 0, total_pages: 1, has_more: false } }
+        case "/api/credentials/application-orders":
+            return { data: { orders: [] } }
         case "/api/public/config":
             return { data: { stripe_publishable_key: "pk_test_playwright" } }
         case "/api/public/config/organization":

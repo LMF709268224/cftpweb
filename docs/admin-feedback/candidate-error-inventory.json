@@ -37,7 +37,8 @@
       "ListCandidateCredentials",
       "RequestUploadUrl",
       "SubmitApplication",
-      "UpdateApplication"
+      "UpdateApplication",
+      "WithdrawApplication"
     ],
     "gexam": [
       "GetExamCount",
@@ -3936,70 +3937,77 @@
       "method": "GetApplicationCount",
       "status": "codes.InvalidArgument",
       "template": "limit must be between 1 and 1000, got: %d",
-      "evidence": "gcreds/server/grpc_application.go:1305 (GetApplicationCount)"
+      "evidence": "gcreds/server/grpc_application.go:1675 (GetApplicationCount)"
     },
     {
       "service": "gcreds",
       "method": "GetApplicationCount",
       "status": "codes.InvalidArgument",
       "template": "candidate_id must be a valid ULID (26 chars, 0-7 start), got: %q",
-      "evidence": "gcreds/server/grpc_application.go:1317 (GetApplicationCount)"
+      "evidence": "gcreds/server/grpc_application.go:1687 (GetApplicationCount)"
     },
     {
       "service": "gcreds",
       "method": "GetApplicationCount",
       "status": "codes.InvalidArgument",
       "template": "cred_def_id must be a valid ULID (26 chars, 0-7 start), got: %q",
-      "evidence": "gcreds/server/grpc_application.go:1323 (GetApplicationCount)"
+      "evidence": "gcreds/server/grpc_application.go:1693 (GetApplicationCount)"
     },
     {
       "service": "gcreds",
       "method": "GetApplicationCount",
       "status": "codes.Internal",
       "template": "get application count: %v",
-      "evidence": "gcreds/server/grpc_application.go:1345 (GetApplicationCount)"
+      "evidence": "gcreds/server/grpc_application.go:1721 (GetApplicationCount)"
     },
     {
       "service": "gcreds",
       "method": "GetApplicationCount",
       "status": "codes.InvalidArgument",
       "template": "invalid application status: %q",
-      "evidence": "gcreds/server/grpc_application.go:35 (validateApplicationStatuses)"
+      "evidence": "gcreds/server/grpc_application.go:36 (validateApplicationStatuses)"
+    },
+    {
+      "service": "gcreds",
+      "method": "GetApplicationCount",
+      "status": "codes.InvalidArgument",
+      "template": "%s must be at most %d characters",
+      "evidence": "gcreds/server/grpc_server.go:56 (requireMaxRunes)"
     },
     {
       "service": "gcreds",
       "method": "GetApplicationDetail",
       "status": "codes.InvalidArgument",
       "template": "app_id must be a valid ULID (26 chars, 0-7 start), got: %q",
-      "evidence": "gcreds/server/grpc_application.go:1375 (GetApplicationDetail)"
+      "evidence": "gcreds/server/grpc_application.go:1751 (GetApplicationDetail)"
     },
     {
       "service": "gcreds",
       "method": "GetApplicationDetail",
       "status": "codes.Internal",
       "template": "get application: %v",
-      "evidence": "gcreds/server/grpc_application.go:1383 (GetApplicationDetail)"
+      "evidence": "gcreds/server/grpc_application.go:1759 (GetApplicationDetail)"
     },
     {
       "service": "gcreds",
       "method": "GetApplicationDetail",
       "status": "codes.NotFound",
       "template": "application %q not found",
-      "evidence": "gcreds/server/grpc_application.go:1388 (GetApplicationDetail)"
+      "evidence": "gcreds/server/grpc_application.go:1764 (GetApplicationDetail)"
     },
     {
       "service": "gcreds",
       "method": "GetApplicationDetail",
       "status": "codes.Internal",
       "template": "list application files: %v",
-      "evidence": "gcreds/server/grpc_application.go:1395 (GetApplicationDetail)"
+      "evidence": "gcreds/server/grpc_application.go:1771 (GetApplicationDetail)"
     },
     {
       "service": "gcreds",
       "method": "GetApplicationDetail",
       "status": "codes.Internal",
       "template": "generate view url for file %q: %v",
-      "evidence": "gcreds/server/grpc_application.go:1404 (GetApplicationDetail)"
+      "evidence": "gcreds/server/grpc_application.go:1780 (GetApplicationDetail)"
     },
     {
       "service": "gcreds",
@@ -4013,14 +4021,14 @@
       "method": "GetApplicationDetail",
       "status": "wrapped",
       "template": "invalid object key prefix for S3 path: %s",
-      "evidence": "gcreds/server/s3_store.go:166 (CreateViewURL)"
+      "evidence": "gcreds/server/s3_store.go:178 (CreateViewURL)"
     },
     {
       "service": "gcreds",
       "method": "GetApplicationDetail",
       "status": "wrapped",
       "template": "failed to generate S3 presigned download URL: %w",
-      "evidence": "gcreds/server/s3_store.go:175 (CreateViewURL)"
+      "evidence": "gcreds/server/s3_store.go:187 (CreateViewURL)"
     },
     {
       "service": "gcreds",
@@ -4111,14 +4119,14 @@
       "method": "GetCredentialDefinitionDetail",
       "status": "wrapped",
       "template": "invalid object key prefix for S3 path: %s",
-      "evidence": "gcreds/server/s3_store.go:166 (CreateViewURL)"
+      "evidence": "gcreds/server/s3_store.go:178 (CreateViewURL)"
     },
     {
       "service": "gcreds",
       "method": "GetCredentialDefinitionDetail",
       "status": "wrapped",
       "template": "failed to generate S3 presigned download URL: %w",
-      "evidence": "gcreds/server/s3_store.go:175 (CreateViewURL)"
+      "evidence": "gcreds/server/s3_store.go:187 (CreateViewURL)"
     },
     {
       "service": "gcreds",
@@ -4167,14 +4175,14 @@
       "method": "GetCredentialDetail",
       "status": "wrapped",
       "template": "invalid object key prefix for S3 path: %s",
-      "evidence": "gcreds/server/s3_store.go:166 (CreateViewURL)"
+      "evidence": "gcreds/server/s3_store.go:178 (CreateViewURL)"
     },
     {
       "service": "gcreds",
       "method": "GetCredentialDetail",
       "status": "wrapped",
       "template": "failed to generate S3 presigned download URL: %w",
-      "evidence": "gcreds/server/s3_store.go:175 (CreateViewURL)"
+      "evidence": "gcreds/server/s3_store.go:187 (CreateViewURL)"
     },
     {
       "service": "gcreds",
@@ -4208,29 +4216,29 @@
       "service": "gcreds",
       "method": "ListCandidateApplications",
       "status": "codes.InvalidArgument",
-      "template": "invalid application status: %q",
-      "evidence": "gcreds/server/grpc_application.go:35 (validateApplicationStatuses)"
-    },
-    {
-      "service": "gcreds",
-      "method": "ListCandidateApplications",
-      "status": "codes.InvalidArgument",
       "template": "candidate_id must be a valid ULID (26 chars, 0-7 start), got: %q",
-      "evidence": "gcreds/server/grpc_application.go:62 (ListCandidateApplications)"
+      "evidence": "gcreds/server/grpc_application.go:110 (ListCandidateApplications)"
     },
     {
       "service": "gcreds",
       "method": "ListCandidateApplications",
       "status": "codes.InvalidArgument",
       "template": "cred_def_id must be a valid ULID (26 chars, 0-7 start), got: %q",
-      "evidence": "gcreds/server/grpc_application.go:68 (ListCandidateApplications)"
+      "evidence": "gcreds/server/grpc_application.go:116 (ListCandidateApplications)"
     },
     {
       "service": "gcreds",
       "method": "ListCandidateApplications",
       "status": "codes.Internal",
       "template": "list candidate applications: %v",
-      "evidence": "gcreds/server/grpc_application.go:91 (ListCandidateApplications)"
+      "evidence": "gcreds/server/grpc_application.go:145 (ListCandidateApplications)"
+    },
+    {
+      "service": "gcreds",
+      "method": "ListCandidateApplications",
+      "status": "codes.InvalidArgument",
+      "template": "invalid application status: %q",
+      "evidence": "gcreds/server/grpc_application.go:36 (validateApplicationStatuses)"
     },
     {
       "service": "gcreds",
@@ -4238,6 +4246,13 @@
       "status": "codes.InvalidArgument",
       "template": "field %q is required but was empty",
       "evidence": "gcreds/server/grpc_server.go:48 (requireField)"
+    },
+    {
+      "service": "gcreds",
+      "method": "ListCandidateApplications",
+      "status": "codes.InvalidArgument",
+      "template": "%s must be at most %d characters",
+      "evidence": "gcreds/server/grpc_server.go:56 (requireMaxRunes)"
     },
     {
       "service": "gcreds",
@@ -4264,50 +4279,71 @@
       "service": "gcreds",
       "method": "RequestUploadUrl",
       "status": "codes.InvalidArgument",
+      "template": "app_id must be a valid ULID, got: %q",
+      "evidence": "gcreds/server/grpc_application.go:1508 (RequestUploadUrl)"
+    },
+    {
+      "service": "gcreds",
+      "method": "RequestUploadUrl",
+      "status": "codes.InvalidArgument",
       "template": "candidate_id must be a valid ULID, got: %q",
-      "evidence": "gcreds/server/grpc_application.go:1158 (RequestUploadUrl)"
+      "evidence": "gcreds/server/grpc_application.go:1513 (RequestUploadUrl)"
     },
     {
       "service": "gcreds",
       "method": "RequestUploadUrl",
       "status": "codes.InvalidArgument",
       "template": "cred_def_id must be a valid ULID, got: %q",
-      "evidence": "gcreds/server/grpc_application.go:1163 (RequestUploadUrl)"
+      "evidence": "gcreds/server/grpc_application.go:1518 (RequestUploadUrl)"
     },
     {
       "service": "gcreds",
       "method": "RequestUploadUrl",
       "status": "codes.InvalidArgument",
       "template": "file_hash must be exactly 64 hex characters, got: %q",
-      "evidence": "gcreds/server/grpc_application.go:1170 (RequestUploadUrl)"
+      "evidence": "gcreds/server/grpc_application.go:1533 (RequestUploadUrl)"
     },
     {
       "service": "gcreds",
       "method": "RequestUploadUrl",
       "status": "codes.InvalidArgument",
       "template": "file_hash must contain only lowercase hex characters, got: %q",
-      "evidence": "gcreds/server/grpc_application.go:1176 (RequestUploadUrl)"
+      "evidence": "gcreds/server/grpc_application.go:1539 (RequestUploadUrl)"
     },
     {
       "service": "gcreds",
       "method": "RequestUploadUrl",
       "status": "codes.Internal",
       "template": "check application status: %v",
-      "evidence": "gcreds/server/grpc_application.go:1185 (RequestUploadUrl)"
+      "evidence": "gcreds/server/grpc_application.go:1548 (RequestUploadUrl)"
+    },
+    {
+      "service": "gcreds",
+      "method": "RequestUploadUrl",
+      "status": "codes.NotFound",
+      "template": "application %q not found",
+      "evidence": "gcreds/server/grpc_application.go:1553 (RequestUploadUrl)"
     },
     {
       "service": "gcreds",
       "method": "RequestUploadUrl",
       "status": "codes.PermissionDenied",
-      "template": "candidate %q does not have an active uploadable application for credential definition %q",
-      "evidence": "gcreds/server/grpc_application.go:1190 (RequestUploadUrl)"
+      "template": "application %q does not belong to candidate %q and credential definition %q",
+      "evidence": "gcreds/server/grpc_application.go:1558 (RequestUploadUrl)"
+    },
+    {
+      "service": "gcreds",
+      "method": "RequestUploadUrl",
+      "status": "codes.FailedPrecondition",
+      "template": "application %q status is %q, expected PendingUpload or Reupload",
+      "evidence": "gcreds/server/grpc_application.go:1566 (RequestUploadUrl)"
     },
     {
       "service": "gcreds",
       "method": "RequestUploadUrl",
       "status": "codes.Internal",
       "template": "request upload url: %v",
-      "evidence": "gcreds/server/grpc_application.go:1206 (RequestUploadUrl)"
+      "evidence": "gcreds/server/grpc_application.go:1583 (RequestUploadUrl)"
     },
     {
       "service": "gcreds",
@@ -4319,177 +4355,198 @@
     {
       "service": "gcreds",
       "method": "RequestUploadUrl",
+      "status": "codes.InvalidArgument",
+      "template": "%s must be at most %d characters",
+      "evidence": "gcreds/server/grpc_server.go:56 (requireMaxRunes)"
+    },
+    {
+      "service": "gcreds",
+      "method": "RequestUploadUrl",
+      "status": "wrapped",
+      "template": "app id cannot be empty",
+      "evidence": "gcreds/server/s3_store.go:128 (RequestUploadURL)"
+    },
+    {
+      "service": "gcreds",
+      "method": "RequestUploadUrl",
       "status": "wrapped",
       "template": "file hash must be a valid 64-character hex string",
-      "evidence": "gcreds/server/s3_store.go:122 (RequestUploadURL)"
+      "evidence": "gcreds/server/s3_store.go:134 (RequestUploadURL)"
     },
     {
       "service": "gcreds",
       "method": "RequestUploadUrl",
       "status": "wrapped",
       "template": "invalid hex file hash: %w",
-      "evidence": "gcreds/server/s3_store.go:127 (RequestUploadURL)"
+      "evidence": "gcreds/server/s3_store.go:139 (RequestUploadURL)"
     },
     {
       "service": "gcreds",
       "method": "RequestUploadUrl",
       "status": "wrapped",
       "template": "failed to generate S3 presigned upload URL: %w",
-      "evidence": "gcreds/server/s3_store.go:145 (RequestUploadURL)"
+      "evidence": "gcreds/server/s3_store.go:157 (RequestUploadURL)"
+    },
+    {
+      "service": "gcreds",
+      "method": "SubmitApplication",
+      "status": "codes.InvalidArgument",
+      "template": "app_id must be a valid ULID (26 chars, 0-7 start), got: %q",
+      "evidence": "gcreds/server/grpc_application.go:440 (SubmitApplication)"
     },
     {
       "service": "gcreds",
       "method": "SubmitApplication",
       "status": "codes.InvalidArgument",
       "template": "candidate_id must be a valid ULID (26 chars, 0-7 start), got: %q",
-      "evidence": "gcreds/server/grpc_application.go:304 (SubmitApplication)"
+      "evidence": "gcreds/server/grpc_application.go:446 (SubmitApplication)"
     },
     {
       "service": "gcreds",
       "method": "SubmitApplication",
       "status": "codes.InvalidArgument",
       "template": "cred_def_id must be a valid ULID (26 chars, 0-7 start), got: %q",
-      "evidence": "gcreds/server/grpc_application.go:310 (SubmitApplication)"
+      "evidence": "gcreds/server/grpc_application.go:452 (SubmitApplication)"
     },
     {
       "service": "gcreds",
       "method": "SubmitApplication",
       "status": "codes.InvalidArgument",
       "template": "files must not be empty",
-      "evidence": "gcreds/server/grpc_application.go:316 (SubmitApplication)"
+      "evidence": "gcreds/server/grpc_application.go:458 (SubmitApplication)"
     },
     {
       "service": "gcreds",
       "method": "SubmitApplication",
       "status": "codes.InvalidArgument",
       "template": "files[%d].file_hash must be 64 hex chars, got %d chars: %q",
-      "evidence": "gcreds/server/grpc_application.go:324 (SubmitApplication)"
+      "evidence": "gcreds/server/grpc_application.go:466 (SubmitApplication)"
     },
     {
       "service": "gcreds",
       "method": "SubmitApplication",
       "status": "codes.InvalidArgument",
       "template": "files[%d].file_hash contains non-hex character %q",
-      "evidence": "gcreds/server/grpc_application.go:343 (SubmitApplication)"
+      "evidence": "gcreds/server/grpc_application.go:485 (SubmitApplication)"
     },
     {
       "service": "gcreds",
       "method": "SubmitApplication",
       "status": "codes.Internal",
-      "template": "check latest application failed: %v",
-      "evidence": "gcreds/server/grpc_application.go:362 (SubmitApplication)"
+      "template": "get application failed: %v",
+      "evidence": "gcreds/server/grpc_application.go:504 (SubmitApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "SubmitApplication",
+      "status": "codes.NotFound",
+      "template": "application %q not found",
+      "evidence": "gcreds/server/grpc_application.go:509 (SubmitApplication)"
     },
     {
       "service": "gcreds",
       "method": "SubmitApplication",
       "status": "codes.PermissionDenied",
-      "template": "candidate %q does not have an initialized application for credential definition %q",
-      "evidence": "gcreds/server/grpc_application.go:367 (SubmitApplication)"
+      "template": "application %q does not belong to candidate %q and definition %q",
+      "evidence": "gcreds/server/grpc_application.go:514 (SubmitApplication)"
     },
     {
       "service": "gcreds",
       "method": "SubmitApplication",
       "status": "codes.FailedPrecondition",
-      "template": "candidate already has an active application %q under review for credential definition %q",
-      "evidence": "gcreds/server/grpc_application.go:372 (SubmitApplication)"
-    },
-    {
-      "service": "gcreds",
-      "method": "SubmitApplication",
-      "status": "codes.PermissionDenied",
-      "template": "candidate %q cannot submit application with status %q for credential definition %q",
-      "evidence": "gcreds/server/grpc_application.go:377 (SubmitApplication)"
+      "template": "application %q status is %q, expected %q",
+      "evidence": "gcreds/server/grpc_application.go:522 (SubmitApplication)"
     },
     {
       "service": "gcreds",
       "method": "SubmitApplication",
       "status": "codes.Internal",
       "template": "get definition: %v",
-      "evidence": "gcreds/server/grpc_application.go:386 (SubmitApplication)"
+      "evidence": "gcreds/server/grpc_application.go:533 (SubmitApplication)"
     },
     {
       "service": "gcreds",
       "method": "SubmitApplication",
       "status": "codes.NotFound",
       "template": "credential definition %q not found",
-      "evidence": "gcreds/server/grpc_application.go:391 (SubmitApplication)"
+      "evidence": "gcreds/server/grpc_application.go:538 (SubmitApplication)"
     },
     {
       "service": "gcreds",
       "method": "SubmitApplication",
       "status": "codes.Internal",
       "template": "parse definition constraints: %v",
-      "evidence": "gcreds/server/grpc_application.go:398 (SubmitApplication)"
+      "evidence": "gcreds/server/grpc_application.go:545 (SubmitApplication)"
     },
     {
       "service": "gcreds",
       "method": "SubmitApplication",
       "status": "codes.InvalidArgument",
       "template": "files[%d].file_usage %q is not defined in definition constraints",
-      "evidence": "gcreds/server/grpc_application.go:412 (SubmitApplication)"
+      "evidence": "gcreds/server/grpc_application.go:559 (SubmitApplication)"
     },
     {
       "service": "gcreds",
       "method": "SubmitApplication",
       "status": "codes.InvalidArgument",
       "template": "files[%d].file_usage %q expects type %v, got %v",
-      "evidence": "gcreds/server/grpc_application.go:418 (SubmitApplication)"
+      "evidence": "gcreds/server/grpc_application.go:565 (SubmitApplication)"
     },
     {
       "service": "gcreds",
       "method": "SubmitApplication",
       "status": "codes.InvalidArgument",
       "template": "required file %q (type %v) is missing from submission",
-      "evidence": "gcreds/server/grpc_application.go:428 (SubmitApplication)"
+      "evidence": "gcreds/server/grpc_application.go:575 (SubmitApplication)"
     },
     {
       "service": "gcreds",
       "method": "SubmitApplication",
       "status": "codes.FailedPrecondition",
       "template": "file verification failed on S3: %v",
-      "evidence": "gcreds/server/grpc_application.go:448 (SubmitApplication)"
+      "evidence": "gcreds/server/grpc_application.go:596 (SubmitApplication)"
     },
     {
       "service": "gcreds",
       "method": "SubmitApplication",
       "status": "codes.Internal",
       "template": "begin tx: %v",
-      "evidence": "gcreds/server/grpc_application.go:457 (SubmitApplication)"
+      "evidence": "gcreds/server/grpc_application.go:605 (SubmitApplication)"
     },
     {
       "service": "gcreds",
       "method": "SubmitApplication",
       "status": "codes.Internal",
       "template": "update application: %v",
-      "evidence": "gcreds/server/grpc_application.go:465 (SubmitApplication)"
+      "evidence": "gcreds/server/grpc_application.go:613 (SubmitApplication)"
     },
     {
       "service": "gcreds",
       "method": "SubmitApplication",
       "status": "codes.FailedPrecondition",
       "template": "application %q is no longer in PendingUpload status",
-      "evidence": "gcreds/server/grpc_application.go:470 (SubmitApplication)"
+      "evidence": "gcreds/server/grpc_application.go:618 (SubmitApplication)"
     },
     {
       "service": "gcreds",
       "method": "SubmitApplication",
       "status": "codes.InvalidArgument",
       "template": "s3key exceeds maximum length of 1024 characters: %q",
-      "evidence": "gcreds/server/grpc_application.go:481 (SubmitApplication)"
+      "evidence": "gcreds/server/grpc_application.go:627 (SubmitApplication)"
     },
     {
       "service": "gcreds",
       "method": "SubmitApplication",
       "status": "codes.Internal",
       "template": "link file %q to application: %v",
-      "evidence": "gcreds/server/grpc_application.go:495 (SubmitApplication)"
+      "evidence": "gcreds/server/grpc_application.go:641 (SubmitApplication)"
     },
     {
       "service": "gcreds",
       "method": "SubmitApplication",
       "status": "codes.Internal",
       "template": "commit: %v",
-      "evidence": "gcreds/server/grpc_application.go:502 (SubmitApplication)"
+      "evidence": "gcreds/server/grpc_application.go:648 (SubmitApplication)"
     },
     {
       "service": "gcreds",
@@ -4524,238 +4581,252 @@
       "method": "SubmitApplication",
       "status": "wrapped",
       "template": "failed to marshal NATS application status event: %w",
-      "evidence": "gcreds/server/nats_notify.go:143 (publishApplicationStatusUpdate)"
+      "evidence": "gcreds/server/nats_notify.go:155 (publishApplicationStatusUpdate)"
     },
     {
       "service": "gcreds",
       "method": "SubmitApplication",
       "status": "wrapped",
       "template": "failed to marshal NATS message: %w",
-      "evidence": "gcreds/server/nats_notify.go:153 (publishApplicationStatusUpdate)"
+      "evidence": "gcreds/server/nats_notify.go:165 (publishApplicationStatusUpdate)"
     },
     {
       "service": "gcreds",
       "method": "SubmitApplication",
       "status": "wrapped",
       "template": "file hash must be a valid 64-character hex string",
-      "evidence": "gcreds/server/s3_store.go:381 (ValidateFileExists)"
+      "evidence": "gcreds/server/s3_store.go:397 (ValidateFileExists)"
+    },
+    {
+      "service": "gcreds",
+      "method": "SubmitApplication",
+      "status": "wrapped",
+      "template": "app id cannot be empty",
+      "evidence": "gcreds/server/s3_store.go:401 (ValidateFileExists)"
     },
     {
       "service": "gcreds",
       "method": "SubmitApplication",
       "status": "wrapped",
       "template": "file verification failed on S3 bucket %q for key %q: %w",
-      "evidence": "gcreds/server/s3_store.go:394 (ValidateFileExists)"
+      "evidence": "gcreds/server/s3_store.go:412 (ValidateFileExists)"
     },
     {
       "service": "gcreds",
       "method": "SubmitApplication",
       "status": "wrapped",
       "template": "file size mismatch on S3: expected %d bytes, got %d bytes",
-      "evidence": "gcreds/server/s3_store.go:398 (ValidateFileExists)"
+      "evidence": "gcreds/server/s3_store.go:416 (ValidateFileExists)"
     },
     {
       "service": "gcreds",
       "method": "SubmitApplication",
       "status": "wrapped",
       "template": "invalid expected hex file hash: %w",
-      "evidence": "gcreds/server/s3_store.go:403 (ValidateFileExists)"
+      "evidence": "gcreds/server/s3_store.go:421 (ValidateFileExists)"
     },
     {
       "service": "gcreds",
       "method": "SubmitApplication",
       "status": "wrapped",
       "template": "missing SHA256 checksum on S3 object metadata",
-      "evidence": "gcreds/server/s3_store.go:408 (ValidateFileExists)"
+      "evidence": "gcreds/server/s3_store.go:426 (ValidateFileExists)"
     },
     {
       "service": "gcreds",
       "method": "SubmitApplication",
       "status": "wrapped",
       "template": "checksum mismatch on S3: expected %q, got %q",
-      "evidence": "gcreds/server/s3_store.go:411 (ValidateFileExists)"
+      "evidence": "gcreds/server/s3_store.go:429 (ValidateFileExists)"
     },
     {
       "service": "gcreds",
       "method": "UpdateApplication",
       "status": "codes.InvalidArgument",
       "template": "app_id must be a valid ULID (26 chars, 0-7 start), got: %q",
-      "evidence": "gcreds/server/grpc_application.go:546 (UpdateApplication)"
+      "evidence": "gcreds/server/grpc_application.go:704 (UpdateApplication)"
     },
     {
       "service": "gcreds",
       "method": "UpdateApplication",
       "status": "codes.InvalidArgument",
       "template": "candidate_id must be a valid ULID (26 chars, 0-7 start), got: %q",
-      "evidence": "gcreds/server/grpc_application.go:552 (UpdateApplication)"
+      "evidence": "gcreds/server/grpc_application.go:710 (UpdateApplication)"
     },
     {
       "service": "gcreds",
       "method": "UpdateApplication",
       "status": "codes.InvalidArgument",
       "template": "files must not be empty",
-      "evidence": "gcreds/server/grpc_application.go:558 (UpdateApplication)"
+      "evidence": "gcreds/server/grpc_application.go:716 (UpdateApplication)"
     },
     {
       "service": "gcreds",
       "method": "UpdateApplication",
       "status": "codes.Internal",
       "template": "get application: %v",
-      "evidence": "gcreds/server/grpc_application.go:566 (UpdateApplication)"
+      "evidence": "gcreds/server/grpc_application.go:724 (UpdateApplication)"
     },
     {
       "service": "gcreds",
       "method": "UpdateApplication",
       "status": "codes.NotFound",
       "template": "application %q not found",
-      "evidence": "gcreds/server/grpc_application.go:571 (UpdateApplication)"
+      "evidence": "gcreds/server/grpc_application.go:729 (UpdateApplication)"
     },
     {
       "service": "gcreds",
       "method": "UpdateApplication",
       "status": "codes.PermissionDenied",
       "template": "candidate %q does not own application %q",
-      "evidence": "gcreds/server/grpc_application.go:578 (UpdateApplication)"
+      "evidence": "gcreds/server/grpc_application.go:736 (UpdateApplication)"
     },
     {
       "service": "gcreds",
       "method": "UpdateApplication",
       "status": "codes.FailedPrecondition",
       "template": "application %q status is %q, expected %q",
-      "evidence": "gcreds/server/grpc_application.go:585 (UpdateApplication)"
+      "evidence": "gcreds/server/grpc_application.go:743 (UpdateApplication)"
     },
     {
       "service": "gcreds",
       "method": "UpdateApplication",
       "status": "codes.InvalidArgument",
       "template": "files[%d].file_hash must be 64 hex chars, got %d chars: %q",
-      "evidence": "gcreds/server/grpc_application.go:593 (UpdateApplication)"
-    },
-    {
-      "service": "gcreds",
-      "method": "UpdateApplication",
-      "status": "codes.InvalidArgument",
-      "template": "files[%d].file_hash contains non-hex character %q",
-      "evidence": "gcreds/server/grpc_application.go:612 (UpdateApplication)"
-    },
-    {
-      "service": "gcreds",
-      "method": "UpdateApplication",
-      "status": "codes.Internal",
-      "template": "list application files: %v",
-      "evidence": "gcreds/server/grpc_application.go:623 (UpdateApplication)"
-    },
-    {
-      "service": "gcreds",
-      "method": "UpdateApplication",
-      "status": "codes.Internal",
-      "template": "get definition: %v",
-      "evidence": "gcreds/server/grpc_application.go:655 (UpdateApplication)"
-    },
-    {
-      "service": "gcreds",
-      "method": "UpdateApplication",
-      "status": "codes.NotFound",
-      "template": "credential definition %q not found",
-      "evidence": "gcreds/server/grpc_application.go:660 (UpdateApplication)"
-    },
-    {
-      "service": "gcreds",
-      "method": "UpdateApplication",
-      "status": "codes.Internal",
-      "template": "parse definition constraints: %v",
-      "evidence": "gcreds/server/grpc_application.go:667 (UpdateApplication)"
-    },
-    {
-      "service": "gcreds",
-      "method": "UpdateApplication",
-      "status": "codes.InvalidArgument",
-      "template": "merged files: file_usage %q is not defined in definition constraints",
-      "evidence": "gcreds/server/grpc_application.go:681 (UpdateApplication)"
-    },
-    {
-      "service": "gcreds",
-      "method": "UpdateApplication",
-      "status": "codes.InvalidArgument",
-      "template": "merged files: file_usage %q expects type %v, got %v",
-      "evidence": "gcreds/server/grpc_application.go:687 (UpdateApplication)"
-    },
-    {
-      "service": "gcreds",
-      "method": "UpdateApplication",
-      "status": "codes.InvalidArgument",
-      "template": "required file %q (type %v) is missing from merged list",
-      "evidence": "gcreds/server/grpc_application.go:697 (UpdateApplication)"
-    },
-    {
-      "service": "gcreds",
-      "method": "UpdateApplication",
-      "status": "codes.NotFound",
-      "template": "application %q not found",
-      "evidence": "gcreds/server/grpc_application.go:717 (UpdateApplication)"
-    },
-    {
-      "service": "gcreds",
-      "method": "UpdateApplication",
-      "status": "codes.FailedPrecondition",
-      "template": "application state changed concurrently to %q",
-      "evidence": "gcreds/server/grpc_application.go:720 (UpdateApplication)"
-    },
-    {
-      "service": "gcreds",
-      "method": "UpdateApplication",
-      "status": "codes.FailedPrecondition",
-      "template": "file verification failed on S3: %v",
-      "evidence": "gcreds/server/grpc_application.go:734 (UpdateApplication)"
-    },
-    {
-      "service": "gcreds",
-      "method": "UpdateApplication",
-      "status": "codes.Internal",
-      "template": "begin tx: %v",
-      "evidence": "gcreds/server/grpc_application.go:743 (UpdateApplication)"
-    },
-    {
-      "service": "gcreds",
-      "method": "UpdateApplication",
-      "status": "codes.Internal",
-      "template": "delete old files: %v",
       "evidence": "gcreds/server/grpc_application.go:751 (UpdateApplication)"
     },
     {
       "service": "gcreds",
       "method": "UpdateApplication",
       "status": "codes.InvalidArgument",
+      "template": "files[%d].file_hash contains non-hex character %q",
+      "evidence": "gcreds/server/grpc_application.go:770 (UpdateApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "UpdateApplication",
+      "status": "codes.Internal",
+      "template": "list application files: %v",
+      "evidence": "gcreds/server/grpc_application.go:781 (UpdateApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "UpdateApplication",
+      "status": "codes.Internal",
+      "template": "get definition: %v",
+      "evidence": "gcreds/server/grpc_application.go:817 (UpdateApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "UpdateApplication",
+      "status": "codes.NotFound",
+      "template": "credential definition %q not found",
+      "evidence": "gcreds/server/grpc_application.go:822 (UpdateApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "UpdateApplication",
+      "status": "codes.Internal",
+      "template": "parse definition constraints: %v",
+      "evidence": "gcreds/server/grpc_application.go:829 (UpdateApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "UpdateApplication",
+      "status": "codes.InvalidArgument",
+      "template": "merged files: file_usage %q is not defined in definition constraints",
+      "evidence": "gcreds/server/grpc_application.go:843 (UpdateApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "UpdateApplication",
+      "status": "codes.InvalidArgument",
+      "template": "merged files: file_usage %q expects type %v, got %v",
+      "evidence": "gcreds/server/grpc_application.go:849 (UpdateApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "UpdateApplication",
+      "status": "codes.InvalidArgument",
+      "template": "required file %q (type %v) is missing from merged list",
+      "evidence": "gcreds/server/grpc_application.go:859 (UpdateApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "UpdateApplication",
+      "status": "codes.NotFound",
+      "template": "application %q not found",
+      "evidence": "gcreds/server/grpc_application.go:879 (UpdateApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "UpdateApplication",
+      "status": "codes.FailedPrecondition",
+      "template": "application state changed concurrently to %q",
+      "evidence": "gcreds/server/grpc_application.go:882 (UpdateApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "UpdateApplication",
+      "status": "codes.Internal",
+      "template": "list application files: %v",
+      "evidence": "gcreds/server/grpc_application.go:888 (UpdateApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "UpdateApplication",
+      "status": "codes.FailedPrecondition",
+      "template": "file verification failed on S3: %v",
+      "evidence": "gcreds/server/grpc_application.go:907 (UpdateApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "UpdateApplication",
+      "status": "codes.Internal",
+      "template": "begin tx: %v",
+      "evidence": "gcreds/server/grpc_application.go:916 (UpdateApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "UpdateApplication",
+      "status": "codes.Internal",
+      "template": "delete old files: %v",
+      "evidence": "gcreds/server/grpc_application.go:924 (UpdateApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "UpdateApplication",
+      "status": "codes.InvalidArgument",
       "template": "s3key exceeds maximum length of 1024 characters: %q",
-      "evidence": "gcreds/server/grpc_application.go:763 (UpdateApplication)"
+      "evidence": "gcreds/server/grpc_application.go:937 (UpdateApplication)"
     },
     {
       "service": "gcreds",
       "method": "UpdateApplication",
       "status": "codes.Internal",
       "template": "link file %q: %v",
-      "evidence": "gcreds/server/grpc_application.go:777 (UpdateApplication)"
+      "evidence": "gcreds/server/grpc_application.go:951 (UpdateApplication)"
     },
     {
       "service": "gcreds",
       "method": "UpdateApplication",
       "status": "codes.Internal",
       "template": "update application: %v",
-      "evidence": "gcreds/server/grpc_application.go:786 (UpdateApplication)"
+      "evidence": "gcreds/server/grpc_application.go:960 (UpdateApplication)"
     },
     {
       "service": "gcreds",
       "method": "UpdateApplication",
       "status": "codes.FailedPrecondition",
       "template": "application %q is no longer in Reupload status",
-      "evidence": "gcreds/server/grpc_application.go:791 (UpdateApplication)"
+      "evidence": "gcreds/server/grpc_application.go:965 (UpdateApplication)"
     },
     {
       "service": "gcreds",
       "method": "UpdateApplication",
       "status": "codes.Internal",
       "template": "commit: %v",
-      "evidence": "gcreds/server/grpc_application.go:797 (UpdateApplication)"
+      "evidence": "gcreds/server/grpc_application.go:971 (UpdateApplication)"
     },
     {
       "service": "gcreds",
@@ -4790,56 +4861,196 @@
       "method": "UpdateApplication",
       "status": "wrapped",
       "template": "failed to marshal NATS application status event: %w",
-      "evidence": "gcreds/server/nats_notify.go:143 (publishApplicationStatusUpdate)"
+      "evidence": "gcreds/server/nats_notify.go:155 (publishApplicationStatusUpdate)"
     },
     {
       "service": "gcreds",
       "method": "UpdateApplication",
       "status": "wrapped",
       "template": "failed to marshal NATS message: %w",
-      "evidence": "gcreds/server/nats_notify.go:153 (publishApplicationStatusUpdate)"
+      "evidence": "gcreds/server/nats_notify.go:165 (publishApplicationStatusUpdate)"
     },
     {
       "service": "gcreds",
       "method": "UpdateApplication",
       "status": "wrapped",
       "template": "file hash must be a valid 64-character hex string",
-      "evidence": "gcreds/server/s3_store.go:381 (ValidateFileExists)"
+      "evidence": "gcreds/server/s3_store.go:397 (ValidateFileExists)"
+    },
+    {
+      "service": "gcreds",
+      "method": "UpdateApplication",
+      "status": "wrapped",
+      "template": "app id cannot be empty",
+      "evidence": "gcreds/server/s3_store.go:401 (ValidateFileExists)"
     },
     {
       "service": "gcreds",
       "method": "UpdateApplication",
       "status": "wrapped",
       "template": "file verification failed on S3 bucket %q for key %q: %w",
-      "evidence": "gcreds/server/s3_store.go:394 (ValidateFileExists)"
+      "evidence": "gcreds/server/s3_store.go:412 (ValidateFileExists)"
     },
     {
       "service": "gcreds",
       "method": "UpdateApplication",
       "status": "wrapped",
       "template": "file size mismatch on S3: expected %d bytes, got %d bytes",
-      "evidence": "gcreds/server/s3_store.go:398 (ValidateFileExists)"
+      "evidence": "gcreds/server/s3_store.go:416 (ValidateFileExists)"
     },
     {
       "service": "gcreds",
       "method": "UpdateApplication",
       "status": "wrapped",
       "template": "invalid expected hex file hash: %w",
-      "evidence": "gcreds/server/s3_store.go:403 (ValidateFileExists)"
+      "evidence": "gcreds/server/s3_store.go:421 (ValidateFileExists)"
     },
     {
       "service": "gcreds",
       "method": "UpdateApplication",
       "status": "wrapped",
       "template": "missing SHA256 checksum on S3 object metadata",
-      "evidence": "gcreds/server/s3_store.go:408 (ValidateFileExists)"
+      "evidence": "gcreds/server/s3_store.go:426 (ValidateFileExists)"
     },
     {
       "service": "gcreds",
       "method": "UpdateApplication",
       "status": "wrapped",
       "template": "checksum mismatch on S3: expected %q, got %q",
-      "evidence": "gcreds/server/s3_store.go:411 (ValidateFileExists)"
+      "evidence": "gcreds/server/s3_store.go:429 (ValidateFileExists)"
+    },
+    {
+      "service": "gcreds",
+      "method": "WithdrawApplication",
+      "status": "codes.InvalidArgument",
+      "template": "app_id must be a valid ULID (26 chars, 0-7 start), got: %q",
+      "evidence": "gcreds/server/grpc_application.go:1024 (WithdrawApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "WithdrawApplication",
+      "status": "codes.InvalidArgument",
+      "template": "candidate_id must be a valid ULID (26 chars, 0-7 start), got: %q",
+      "evidence": "gcreds/server/grpc_application.go:1030 (WithdrawApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "WithdrawApplication",
+      "status": "codes.Internal",
+      "template": "get application: %v",
+      "evidence": "gcreds/server/grpc_application.go:1038 (WithdrawApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "WithdrawApplication",
+      "status": "codes.NotFound",
+      "template": "application %q not found",
+      "evidence": "gcreds/server/grpc_application.go:1043 (WithdrawApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "WithdrawApplication",
+      "status": "codes.PermissionDenied",
+      "template": "candidate %q does not own application %q",
+      "evidence": "gcreds/server/grpc_application.go:1048 (WithdrawApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "WithdrawApplication",
+      "status": "codes.Internal",
+      "template": "begin tx: %v",
+      "evidence": "gcreds/server/grpc_application.go:1061 (WithdrawApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "WithdrawApplication",
+      "status": "codes.Internal",
+      "template": "lock application: %v",
+      "evidence": "gcreds/server/grpc_application.go:1069 (WithdrawApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "WithdrawApplication",
+      "status": "codes.NotFound",
+      "template": "application %q not found",
+      "evidence": "gcreds/server/grpc_application.go:1074 (WithdrawApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "WithdrawApplication",
+      "status": "codes.Internal",
+      "template": "get withdrawn application: %v",
+      "evidence": "gcreds/server/grpc_application.go:1082 (WithdrawApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "WithdrawApplication",
+      "status": "codes.NotFound",
+      "template": "application %q not found",
+      "evidence": "gcreds/server/grpc_application.go:1085 (WithdrawApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "WithdrawApplication",
+      "status": "codes.Internal",
+      "template": "withdraw application: %v",
+      "evidence": "gcreds/server/grpc_application.go:1095 (WithdrawApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "WithdrawApplication",
+      "status": "codes.FailedPrecondition",
+      "template": "application %q can no longer be withdrawn",
+      "evidence": "gcreds/server/grpc_application.go:1100 (WithdrawApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "WithdrawApplication",
+      "status": "codes.Internal",
+      "template": "commit: %v",
+      "evidence": "gcreds/server/grpc_application.go:1103 (WithdrawApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "WithdrawApplication",
+      "status": "codes.FailedPrecondition",
+      "template": "cannot withdraw application %q in status %q",
+      "evidence": "gcreds/server/grpc_application.go:1130 (WithdrawApplication)"
+    },
+    {
+      "service": "gcreds",
+      "method": "WithdrawApplication",
+      "status": "codes.InvalidArgument",
+      "template": "field %q is required but was empty",
+      "evidence": "gcreds/server/grpc_server.go:48 (requireField)"
+    },
+    {
+      "service": "gcreds",
+      "method": "WithdrawApplication",
+      "status": "codes.ResourceExhausted",
+      "template": "failed to acquire lock %q, please try again later",
+      "evidence": "gcreds/server/misc.go:50 (obtainLockByKey)"
+    },
+    {
+      "service": "gcreds",
+      "method": "WithdrawApplication",
+      "status": "codes.Internal",
+      "template": "failed to acquire distributed lock %q: %v",
+      "evidence": "gcreds/server/misc.go:54 (obtainLockByKey)"
+    },
+    {
+      "service": "gcreds",
+      "method": "WithdrawApplication",
+      "status": "wrapped",
+      "template": "failed to marshal NATS application status event: %w",
+      "evidence": "gcreds/server/nats_notify.go:155 (publishApplicationStatusUpdate)"
+    },
+    {
+      "service": "gcreds",
+      "method": "WithdrawApplication",
+      "status": "wrapped",
+      "template": "failed to marshal NATS message: %w",
+      "evidence": "gcreds/server/nats_notify.go:165 (publishApplicationStatusUpdate)"
     },
     {
       "service": "gexam",
@@ -9186,63 +9397,70 @@
       "method": "CreateBundleOrder",
       "status": "codes.InvalidArgument",
       "template": "course unit %q does not exist in stage %q or does not support exemption",
-      "evidence": "gmall/handlers/exemption_helper.go:205 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:239 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "codes.InvalidArgument",
       "template": "course unit %q does not exist in stage %q or does not support exemption",
-      "evidence": "gmall/handlers/exemption_helper.go:210 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:244 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "codes.InvalidArgument",
       "template": "course unit %q cannot be both exempted and waived in stage %q",
-      "evidence": "gmall/handlers/exemption_helper.go:218 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:252 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "codes.FailedPrecondition",
       "template": "your exemption application for course unit %q is currently under review; please wait patiently for the review result before purchasing to enjoy the exemption discount",
-      "evidence": "gmall/handlers/exemption_helper.go:297 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:339 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "codes.FailedPrecondition",
       "template": "you have an in-progress exemption application for course unit %q; to protect you from unnecessary charges, please wait patiently for the review result before purchasing",
-      "evidence": "gmall/handlers/exemption_helper.go:300 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:342 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "codes.FailedPrecondition",
       "template": "exemption review permission is active for course unit %q, but required documents have not been uploaded yet; please upload your documents in Credential Center and wait for the review result before purchasing",
-      "evidence": "gmall/handlers/exemption_helper.go:326 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:369 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "codes.InvalidArgument",
       "template": "exemption decision required for course unit %q; please explicitly choose to apply for exemption or confirm waiving the exemption",
-      "evidence": "gmall/handlers/exemption_helper.go:344 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:387 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "codes.FailedPrecondition",
       "template": "your exemption application for course unit %q was rejected; please re-apply with new materials or waive exemption to purchase at standard price",
-      "evidence": "gmall/handlers/exemption_helper.go:361 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:405 (EvaluateStageExemptionDecision)"
+    },
+    {
+      "service": "gmall",
+      "method": "CreateBundleOrder",
+      "status": "codes.FailedPrecondition",
+      "template": "your exemption application for course unit %q was withdrawn; please waive exemption to purchase at standard price or submit a new application",
+      "evidence": "gmall/handlers/exemption_helper.go:417 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "CreateBundleOrder",
       "status": "codes.FailedPrecondition",
       "template": "you selected exemption for course unit %q but have not submitted the qualification documents yet; please apply for exemption first",
-      "evidence": "gmall/handlers/exemption_helper.go:373 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:429 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
@@ -9786,177 +10004,205 @@
     {
       "service": "gmall",
       "method": "CreateCredentialApplicationOrder",
-      "status": "codes.AlreadyExists",
-      "template": "candidate already satisfies active credentials for all requested qualifications",
-      "evidence": "gmall/handlers/credential_application_order_create_logic.go:106 (HandleCreateCredentialApplicationOrder)"
-    },
-    {
-      "service": "gmall",
-      "method": "CreateCredentialApplicationOrder",
-      "status": "codes.Internal",
-      "template": "failed to load bundle: %v",
-      "evidence": "gmall/handlers/credential_application_order_create_logic.go:111 (HandleCreateCredentialApplicationOrder)"
-    },
-    {
-      "service": "gmall",
-      "method": "CreateCredentialApplicationOrder",
-      "status": "codes.NotFound",
-      "template": "bundle %q not found",
-      "evidence": "gmall/handlers/credential_application_order_create_logic.go:114 (HandleCreateCredentialApplicationOrder)"
-    },
-    {
-      "service": "gmall",
-      "method": "CreateCredentialApplicationOrder",
-      "status": "codes.Internal",
-      "template": "failed to parse bundle items: %v",
-      "evidence": "gmall/handlers/credential_application_order_create_logic.go:119 (HandleCreateCredentialApplicationOrder)"
+      "status": "codes.FailedPrecondition",
+      "template": "qualification %q is already in an in-progress credential application order %q (status: %s); please complete, withdraw, or wait for its review",
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:127 (evaluateInProgressOrderConflicts)"
     },
     {
       "service": "gmall",
       "method": "CreateCredentialApplicationOrder",
       "status": "codes.FailedPrecondition",
-      "template": "bundle %q does not contain pipeline %q (gpath %q)",
-      "evidence": "gmall/handlers/credential_application_order_create_logic.go:129 (HandleCreateCredentialApplicationOrder)"
-    },
-    {
-      "service": "gmall",
-      "method": "CreateCredentialApplicationOrder",
-      "status": "codes.Internal",
-      "template": "failed to parse pricing snapshot from bundle: %v",
-      "evidence": "gmall/handlers/credential_application_order_create_logic.go:134 (HandleCreateCredentialApplicationOrder)"
-    },
-    {
-      "service": "gmall",
-      "method": "CreateCredentialApplicationOrder",
-      "status": "codes.Internal",
-      "template": "failed to marshal application items JSON: %v",
-      "evidence": "gmall/handlers/credential_application_order_create_logic.go:167 (HandleCreateCredentialApplicationOrder)"
-    },
-    {
-      "service": "gmall",
-      "method": "CreateCredentialApplicationOrder",
-      "status": "codes.Internal",
-      "template": "failed to begin transaction: %v",
-      "evidence": "gmall/handlers/credential_application_order_create_logic.go:182 (HandleCreateCredentialApplicationOrder)"
-    },
-    {
-      "service": "gmall",
-      "method": "CreateCredentialApplicationOrder",
-      "status": "codes.AlreadyExists",
-      "template": "an active credential application already exists for this candidate",
-      "evidence": "gmall/handlers/credential_application_order_create_logic.go:198 (HandleCreateCredentialApplicationOrder)"
-    },
-    {
-      "service": "gmall",
-      "method": "CreateCredentialApplicationOrder",
-      "status": "codes.Internal",
-      "template": "failed to insert application order: %v",
-      "evidence": "gmall/handlers/credential_application_order_create_logic.go:200 (HandleCreateCredentialApplicationOrder)"
-    },
-    {
-      "service": "gmall",
-      "method": "CreateCredentialApplicationOrder",
-      "status": "codes.Internal",
-      "template": "failed to commit transaction: %v",
-      "evidence": "gmall/handlers/credential_application_order_create_logic.go:216 (HandleCreateCredentialApplicationOrder)"
-    },
-    {
-      "service": "gmall",
-      "method": "CreateCredentialApplicationOrder",
-      "status": "codes.InvalidArgument",
-      "template": "field %q is required",
-      "evidence": "gmall/handlers/credential_application_order_create_logic.go:235 (validateCreateCredentialApplicationOrderInput)"
-    },
-    {
-      "service": "gmall",
-      "method": "CreateCredentialApplicationOrder",
-      "status": "codes.InvalidArgument",
-      "template": "field %q must be a valid ULID",
-      "evidence": "gmall/handlers/credential_application_order_create_logic.go:238 (validateCreateCredentialApplicationOrderInput)"
-    },
-    {
-      "service": "gmall",
-      "method": "CreateCredentialApplicationOrder",
-      "status": "codes.InvalidArgument",
-      "template": "field %q is required",
-      "evidence": "gmall/handlers/credential_application_order_create_logic.go:241 (validateCreateCredentialApplicationOrderInput)"
-    },
-    {
-      "service": "gmall",
-      "method": "CreateCredentialApplicationOrder",
-      "status": "codes.InvalidArgument",
-      "template": "field %q must be a valid ULID",
-      "evidence": "gmall/handlers/credential_application_order_create_logic.go:244 (validateCreateCredentialApplicationOrderInput)"
-    },
-    {
-      "service": "gmall",
-      "method": "CreateCredentialApplicationOrder",
-      "status": "codes.InvalidArgument",
-      "template": "field %q is required",
-      "evidence": "gmall/handlers/credential_application_order_create_logic.go:247 (validateCreateCredentialApplicationOrderInput)"
-    },
-    {
-      "service": "gmall",
-      "method": "CreateCredentialApplicationOrder",
-      "status": "codes.InvalidArgument",
-      "template": "field %q must be a valid ULID",
-      "evidence": "gmall/handlers/credential_application_order_create_logic.go:250 (validateCreateCredentialApplicationOrderInput)"
-    },
-    {
-      "service": "gmall",
-      "method": "CreateCredentialApplicationOrder",
-      "status": "codes.InvalidArgument",
-      "template": "field %q must be not empty",
-      "evidence": "gmall/handlers/credential_application_order_create_logic.go:253 (validateCreateCredentialApplicationOrderInput)"
-    },
-    {
-      "service": "gmall",
-      "method": "CreateCredentialApplicationOrder",
-      "status": "codes.InvalidArgument",
-      "template": "qualification ID %q must be a valid ULID",
-      "evidence": "gmall/handlers/credential_application_order_create_logic.go:257 (validateCreateCredentialApplicationOrderInput)"
-    },
-    {
-      "service": "gmall",
-      "method": "CreateCredentialApplicationOrder",
-      "status": "codes.NotFound",
-      "template": "pipeline config %q not found",
-      "evidence": "gmall/handlers/credential_application_order_create_logic.go:276 (loadQualificationsForPipeline)"
-    },
-    {
-      "service": "gmall",
-      "method": "CreateCredentialApplicationOrder",
-      "status": "codes.InvalidArgument",
-      "template": "input is required",
-      "evidence": "gmall/handlers/credential_application_order_create_logic.go:35 (HandleCreateCredentialApplicationOrder)"
-    },
-    {
-      "service": "gmall",
-      "method": "CreateCredentialApplicationOrder",
-      "status": "codes.Internal",
-      "template": "failed to query in-progress applications: %v",
-      "evidence": "gmall/handlers/credential_application_order_create_logic.go:51 (HandleCreateCredentialApplicationOrder)"
+      "template": "qualification %q has an unresolved in-progress credential application order %q; please contact support or wait for reconciliation",
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:134 (evaluateInProgressOrderConflicts)"
     },
     {
       "service": "gmall",
       "method": "CreateCredentialApplicationOrder",
       "status": "codes.Internal",
       "template": "failed to unmarshal application items: %v",
-      "evidence": "gmall/handlers/credential_application_order_create_logic.go:69 (HandleCreateCredentialApplicationOrder)"
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:144 (evaluateInProgressOrderConflicts)"
     },
     {
       "service": "gmall",
       "method": "CreateCredentialApplicationOrder",
       "status": "codes.FailedPrecondition",
       "template": "qualification %q is already in an in-progress credential application order %q (status: %s); please complete or wait for its review",
-      "evidence": "gmall/handlers/credential_application_order_create_logic.go:81 (HandleCreateCredentialApplicationOrder)"
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:162 (evaluateInProgressOrderConflicts)"
+    },
+    {
+      "service": "gmall",
+      "method": "CreateCredentialApplicationOrder",
+      "status": "codes.InvalidArgument",
+      "template": "input is required",
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:172 (HandleCreateCredentialApplicationOrder)"
+    },
+    {
+      "service": "gmall",
+      "method": "CreateCredentialApplicationOrder",
+      "status": "codes.Internal",
+      "template": "failed to query in-progress applications: %v",
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:188 (HandleCreateCredentialApplicationOrder)"
     },
     {
       "service": "gmall",
       "method": "CreateCredentialApplicationOrder",
       "status": "codes.NotFound",
       "template": "qualification %q not found in active configs",
-      "evidence": "gmall/handlers/credential_application_order_create_logic.go:93 (HandleCreateCredentialApplicationOrder)"
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:208 (HandleCreateCredentialApplicationOrder)"
+    },
+    {
+      "service": "gmall",
+      "method": "CreateCredentialApplicationOrder",
+      "status": "codes.AlreadyExists",
+      "template": "candidate already satisfies active credentials for all requested qualifications",
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:221 (HandleCreateCredentialApplicationOrder)"
+    },
+    {
+      "service": "gmall",
+      "method": "CreateCredentialApplicationOrder",
+      "status": "codes.FailedPrecondition",
+      "template": "qualification %q already has an active application %q (status: %s); please complete, withdraw, or wait for its review before creating a new order",
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:239 (HandleCreateCredentialApplicationOrder)"
+    },
+    {
+      "service": "gmall",
+      "method": "CreateCredentialApplicationOrder",
+      "status": "codes.Internal",
+      "template": "failed to load bundle: %v",
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:248 (HandleCreateCredentialApplicationOrder)"
+    },
+    {
+      "service": "gmall",
+      "method": "CreateCredentialApplicationOrder",
+      "status": "codes.NotFound",
+      "template": "bundle %q not found",
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:251 (HandleCreateCredentialApplicationOrder)"
+    },
+    {
+      "service": "gmall",
+      "method": "CreateCredentialApplicationOrder",
+      "status": "codes.Internal",
+      "template": "failed to parse bundle items: %v",
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:256 (HandleCreateCredentialApplicationOrder)"
+    },
+    {
+      "service": "gmall",
+      "method": "CreateCredentialApplicationOrder",
+      "status": "codes.FailedPrecondition",
+      "template": "bundle %q does not contain pipeline %q (gpath %q)",
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:266 (HandleCreateCredentialApplicationOrder)"
+    },
+    {
+      "service": "gmall",
+      "method": "CreateCredentialApplicationOrder",
+      "status": "codes.Internal",
+      "template": "failed to parse pricing snapshot from bundle: %v",
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:271 (HandleCreateCredentialApplicationOrder)"
+    },
+    {
+      "service": "gmall",
+      "method": "CreateCredentialApplicationOrder",
+      "status": "codes.Internal",
+      "template": "failed to marshal application items JSON: %v",
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:305 (HandleCreateCredentialApplicationOrder)"
+    },
+    {
+      "service": "gmall",
+      "method": "CreateCredentialApplicationOrder",
+      "status": "codes.Internal",
+      "template": "failed to begin transaction: %v",
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:320 (HandleCreateCredentialApplicationOrder)"
+    },
+    {
+      "service": "gmall",
+      "method": "CreateCredentialApplicationOrder",
+      "status": "codes.AlreadyExists",
+      "template": "an active credential application already exists for this candidate",
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:336 (HandleCreateCredentialApplicationOrder)"
+    },
+    {
+      "service": "gmall",
+      "method": "CreateCredentialApplicationOrder",
+      "status": "codes.Internal",
+      "template": "failed to insert application order: %v",
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:338 (HandleCreateCredentialApplicationOrder)"
+    },
+    {
+      "service": "gmall",
+      "method": "CreateCredentialApplicationOrder",
+      "status": "codes.Internal",
+      "template": "failed to commit transaction: %v",
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:354 (HandleCreateCredentialApplicationOrder)"
+    },
+    {
+      "service": "gmall",
+      "method": "CreateCredentialApplicationOrder",
+      "status": "codes.InvalidArgument",
+      "template": "field %q is required",
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:378 (validateCreateCredentialApplicationOrderInput)"
+    },
+    {
+      "service": "gmall",
+      "method": "CreateCredentialApplicationOrder",
+      "status": "codes.InvalidArgument",
+      "template": "field %q must be a valid ULID",
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:381 (validateCreateCredentialApplicationOrderInput)"
+    },
+    {
+      "service": "gmall",
+      "method": "CreateCredentialApplicationOrder",
+      "status": "codes.InvalidArgument",
+      "template": "field %q is required",
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:384 (validateCreateCredentialApplicationOrderInput)"
+    },
+    {
+      "service": "gmall",
+      "method": "CreateCredentialApplicationOrder",
+      "status": "codes.InvalidArgument",
+      "template": "field %q must be a valid ULID",
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:387 (validateCreateCredentialApplicationOrderInput)"
+    },
+    {
+      "service": "gmall",
+      "method": "CreateCredentialApplicationOrder",
+      "status": "codes.InvalidArgument",
+      "template": "field %q is required",
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:390 (validateCreateCredentialApplicationOrderInput)"
+    },
+    {
+      "service": "gmall",
+      "method": "CreateCredentialApplicationOrder",
+      "status": "codes.InvalidArgument",
+      "template": "field %q must be a valid ULID",
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:393 (validateCreateCredentialApplicationOrderInput)"
+    },
+    {
+      "service": "gmall",
+      "method": "CreateCredentialApplicationOrder",
+      "status": "codes.InvalidArgument",
+      "template": "field %q must be not empty",
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:396 (validateCreateCredentialApplicationOrderInput)"
+    },
+    {
+      "service": "gmall",
+      "method": "CreateCredentialApplicationOrder",
+      "status": "codes.InvalidArgument",
+      "template": "qualification ID %q must be a valid ULID",
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:400 (validateCreateCredentialApplicationOrderInput)"
+    },
+    {
+      "service": "gmall",
+      "method": "CreateCredentialApplicationOrder",
+      "status": "codes.NotFound",
+      "template": "pipeline config %q not found",
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:419 (loadQualificationsForPipeline)"
+    },
+    {
+      "service": "gmall",
+      "method": "CreateCredentialApplicationOrder",
+      "status": "codes.FailedPrecondition",
+      "template": "qualification %q is already in an unpaid credential application order %q; please complete payment or cancel it first",
+      "evidence": "gmall/handlers/credential_application_order_create_logic.go:87 (evaluateInProgressOrderConflicts)"
     },
     {
       "service": "gmall",
@@ -10005,63 +10251,70 @@
       "method": "CreateStageOrder",
       "status": "codes.InvalidArgument",
       "template": "course unit %q does not exist in stage %q or does not support exemption",
-      "evidence": "gmall/handlers/exemption_helper.go:205 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:239 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "CreateStageOrder",
       "status": "codes.InvalidArgument",
       "template": "course unit %q does not exist in stage %q or does not support exemption",
-      "evidence": "gmall/handlers/exemption_helper.go:210 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:244 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "CreateStageOrder",
       "status": "codes.InvalidArgument",
       "template": "course unit %q cannot be both exempted and waived in stage %q",
-      "evidence": "gmall/handlers/exemption_helper.go:218 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:252 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "CreateStageOrder",
       "status": "codes.FailedPrecondition",
       "template": "your exemption application for course unit %q is currently under review; please wait patiently for the review result before purchasing to enjoy the exemption discount",
-      "evidence": "gmall/handlers/exemption_helper.go:297 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:339 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "CreateStageOrder",
       "status": "codes.FailedPrecondition",
       "template": "you have an in-progress exemption application for course unit %q; to protect you from unnecessary charges, please wait patiently for the review result before purchasing",
-      "evidence": "gmall/handlers/exemption_helper.go:300 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:342 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "CreateStageOrder",
       "status": "codes.FailedPrecondition",
       "template": "exemption review permission is active for course unit %q, but required documents have not been uploaded yet; please upload your documents in Credential Center and wait for the review result before purchasing",
-      "evidence": "gmall/handlers/exemption_helper.go:326 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:369 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "CreateStageOrder",
       "status": "codes.InvalidArgument",
       "template": "exemption decision required for course unit %q; please explicitly choose to apply for exemption or confirm waiving the exemption",
-      "evidence": "gmall/handlers/exemption_helper.go:344 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:387 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "CreateStageOrder",
       "status": "codes.FailedPrecondition",
       "template": "your exemption application for course unit %q was rejected; please re-apply with new materials or waive exemption to purchase at standard price",
-      "evidence": "gmall/handlers/exemption_helper.go:361 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:405 (EvaluateStageExemptionDecision)"
+    },
+    {
+      "service": "gmall",
+      "method": "CreateStageOrder",
+      "status": "codes.FailedPrecondition",
+      "template": "your exemption application for course unit %q was withdrawn; please waive exemption to purchase at standard price or submit a new application",
+      "evidence": "gmall/handlers/exemption_helper.go:417 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "CreateStageOrder",
       "status": "codes.FailedPrecondition",
       "template": "you selected exemption for course unit %q but have not submitted the qualification documents yet; please apply for exemption first",
-      "evidence": "gmall/handlers/exemption_helper.go:373 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:429 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
@@ -10334,14 +10587,14 @@
       "method": "GetBundlePricingDetail",
       "status": "wrapped",
       "template": "failed to parse pricing_json: %w",
-      "evidence": "gmall/handlers/bundle_crud_logic.go:1487 (ResolveBundlePricingDetail)"
+      "evidence": "gmall/handlers/bundle_crud_logic.go:1488 (ResolveBundlePricingDetail)"
     },
     {
       "service": "gmall",
       "method": "GetBundlePricingDetail",
       "status": "wrapped",
       "template": "failed to marshal sanitized bundle pricing: %w",
-      "evidence": "gmall/handlers/bundle_crud_logic.go:1630 (ResolveBundlePricingDetail)"
+      "evidence": "gmall/handlers/bundle_crud_logic.go:1631 (ResolveBundlePricingDetail)"
     },
     {
       "service": "gmall",
@@ -10432,63 +10685,70 @@
       "method": "GetBundlePricingDetail",
       "status": "codes.InvalidArgument",
       "template": "course unit %q does not exist in stage %q or does not support exemption",
-      "evidence": "gmall/handlers/exemption_helper.go:205 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:239 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "GetBundlePricingDetail",
       "status": "codes.InvalidArgument",
       "template": "course unit %q does not exist in stage %q or does not support exemption",
-      "evidence": "gmall/handlers/exemption_helper.go:210 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:244 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "GetBundlePricingDetail",
       "status": "codes.InvalidArgument",
       "template": "course unit %q cannot be both exempted and waived in stage %q",
-      "evidence": "gmall/handlers/exemption_helper.go:218 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:252 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "GetBundlePricingDetail",
       "status": "codes.FailedPrecondition",
       "template": "your exemption application for course unit %q is currently under review; please wait patiently for the review result before purchasing to enjoy the exemption discount",
-      "evidence": "gmall/handlers/exemption_helper.go:297 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:339 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "GetBundlePricingDetail",
       "status": "codes.FailedPrecondition",
       "template": "you have an in-progress exemption application for course unit %q; to protect you from unnecessary charges, please wait patiently for the review result before purchasing",
-      "evidence": "gmall/handlers/exemption_helper.go:300 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:342 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "GetBundlePricingDetail",
       "status": "codes.FailedPrecondition",
       "template": "exemption review permission is active for course unit %q, but required documents have not been uploaded yet; please upload your documents in Credential Center and wait for the review result before purchasing",
-      "evidence": "gmall/handlers/exemption_helper.go:326 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:369 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "GetBundlePricingDetail",
       "status": "codes.InvalidArgument",
       "template": "exemption decision required for course unit %q; please explicitly choose to apply for exemption or confirm waiving the exemption",
-      "evidence": "gmall/handlers/exemption_helper.go:344 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:387 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "GetBundlePricingDetail",
       "status": "codes.FailedPrecondition",
       "template": "your exemption application for course unit %q was rejected; please re-apply with new materials or waive exemption to purchase at standard price",
-      "evidence": "gmall/handlers/exemption_helper.go:361 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:405 (EvaluateStageExemptionDecision)"
+    },
+    {
+      "service": "gmall",
+      "method": "GetBundlePricingDetail",
+      "status": "codes.FailedPrecondition",
+      "template": "your exemption application for course unit %q was withdrawn; please waive exemption to purchase at standard price or submit a new application",
+      "evidence": "gmall/handlers/exemption_helper.go:417 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "GetBundlePricingDetail",
       "status": "codes.FailedPrecondition",
       "template": "you selected exemption for course unit %q but have not submitted the qualification documents yet; please apply for exemption first",
-      "evidence": "gmall/handlers/exemption_helper.go:373 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:429 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
@@ -11321,7 +11581,7 @@
       "method": "ListBundles",
       "status": "codes.Internal",
       "template": "failed to list bundles: %v",
-      "evidence": "gmall/handlers/bundle_crud_logic.go:967 (HandleListBundles)"
+      "evidence": "gmall/handlers/bundle_crud_logic.go:968 (HandleListBundles)"
     },
     {
       "service": "gmall",
@@ -11489,77 +11749,84 @@
       "method": "PreviewPayment",
       "status": "wrapped",
       "template": "failed to parse pricing_json: %w",
-      "evidence": "gmall/handlers/bundle_crud_logic.go:1487 (ResolveBundlePricingDetail)"
+      "evidence": "gmall/handlers/bundle_crud_logic.go:1488 (ResolveBundlePricingDetail)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "wrapped",
       "template": "failed to marshal sanitized bundle pricing: %w",
-      "evidence": "gmall/handlers/bundle_crud_logic.go:1630 (ResolveBundlePricingDetail)"
+      "evidence": "gmall/handlers/bundle_crud_logic.go:1631 (ResolveBundlePricingDetail)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "codes.InvalidArgument",
       "template": "course unit %q does not exist in stage %q or does not support exemption",
-      "evidence": "gmall/handlers/exemption_helper.go:205 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:239 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "codes.InvalidArgument",
       "template": "course unit %q does not exist in stage %q or does not support exemption",
-      "evidence": "gmall/handlers/exemption_helper.go:210 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:244 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "codes.InvalidArgument",
       "template": "course unit %q cannot be both exempted and waived in stage %q",
-      "evidence": "gmall/handlers/exemption_helper.go:218 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:252 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "codes.FailedPrecondition",
       "template": "your exemption application for course unit %q is currently under review; please wait patiently for the review result before purchasing to enjoy the exemption discount",
-      "evidence": "gmall/handlers/exemption_helper.go:297 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:339 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "codes.FailedPrecondition",
       "template": "you have an in-progress exemption application for course unit %q; to protect you from unnecessary charges, please wait patiently for the review result before purchasing",
-      "evidence": "gmall/handlers/exemption_helper.go:300 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:342 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "codes.FailedPrecondition",
       "template": "exemption review permission is active for course unit %q, but required documents have not been uploaded yet; please upload your documents in Credential Center and wait for the review result before purchasing",
-      "evidence": "gmall/handlers/exemption_helper.go:326 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:369 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "codes.InvalidArgument",
       "template": "exemption decision required for course unit %q; please explicitly choose to apply for exemption or confirm waiving the exemption",
-      "evidence": "gmall/handlers/exemption_helper.go:344 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:387 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "codes.FailedPrecondition",
       "template": "your exemption application for course unit %q was rejected; please re-apply with new materials or waive exemption to purchase at standard price",
-      "evidence": "gmall/handlers/exemption_helper.go:361 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:405 (EvaluateStageExemptionDecision)"
+    },
+    {
+      "service": "gmall",
+      "method": "PreviewPayment",
+      "status": "codes.FailedPrecondition",
+      "template": "your exemption application for course unit %q was withdrawn; please waive exemption to purchase at standard price or submit a new application",
+      "evidence": "gmall/handlers/exemption_helper.go:417 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "PreviewPayment",
       "status": "codes.FailedPrecondition",
       "template": "you selected exemption for course unit %q but have not submitted the qualification documents yet; please apply for exemption first",
-      "evidence": "gmall/handlers/exemption_helper.go:373 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:429 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
@@ -11748,7 +12015,7 @@
       "method": "PreviewPayment",
       "status": "codes.Internal",
       "template": "failed to check child pipeline existence: %v",
-      "evidence": "gmall/handlers/payment_preview_logic.go:213 (HandlePreviewPayment)"
+      "evidence": "gmall/handlers/payment_preview_logic.go:214 (HandlePreviewPayment)"
     },
     {
       "service": "gmall",
@@ -11909,63 +12176,70 @@
       "method": "SelectStageExemptions",
       "status": "codes.InvalidArgument",
       "template": "course unit %q does not exist in stage %q or does not support exemption",
-      "evidence": "gmall/handlers/exemption_helper.go:205 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:239 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "SelectStageExemptions",
       "status": "codes.InvalidArgument",
       "template": "course unit %q does not exist in stage %q or does not support exemption",
-      "evidence": "gmall/handlers/exemption_helper.go:210 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:244 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "SelectStageExemptions",
       "status": "codes.InvalidArgument",
       "template": "course unit %q cannot be both exempted and waived in stage %q",
-      "evidence": "gmall/handlers/exemption_helper.go:218 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:252 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "SelectStageExemptions",
       "status": "codes.FailedPrecondition",
       "template": "your exemption application for course unit %q is currently under review; please wait patiently for the review result before purchasing to enjoy the exemption discount",
-      "evidence": "gmall/handlers/exemption_helper.go:297 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:339 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "SelectStageExemptions",
       "status": "codes.FailedPrecondition",
       "template": "you have an in-progress exemption application for course unit %q; to protect you from unnecessary charges, please wait patiently for the review result before purchasing",
-      "evidence": "gmall/handlers/exemption_helper.go:300 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:342 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "SelectStageExemptions",
       "status": "codes.FailedPrecondition",
       "template": "exemption review permission is active for course unit %q, but required documents have not been uploaded yet; please upload your documents in Credential Center and wait for the review result before purchasing",
-      "evidence": "gmall/handlers/exemption_helper.go:326 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:369 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "SelectStageExemptions",
       "status": "codes.InvalidArgument",
       "template": "exemption decision required for course unit %q; please explicitly choose to apply for exemption or confirm waiving the exemption",
-      "evidence": "gmall/handlers/exemption_helper.go:344 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:387 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "SelectStageExemptions",
       "status": "codes.FailedPrecondition",
       "template": "your exemption application for course unit %q was rejected; please re-apply with new materials or waive exemption to purchase at standard price",
-      "evidence": "gmall/handlers/exemption_helper.go:361 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:405 (EvaluateStageExemptionDecision)"
+    },
+    {
+      "service": "gmall",
+      "method": "SelectStageExemptions",
+      "status": "codes.FailedPrecondition",
+      "template": "your exemption application for course unit %q was withdrawn; please waive exemption to purchase at standard price or submit a new application",
+      "evidence": "gmall/handlers/exemption_helper.go:417 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",
       "method": "SelectStageExemptions",
       "status": "codes.FailedPrecondition",
       "template": "you selected exemption for course unit %q but have not submitted the qualification documents yet; please apply for exemption first",
-      "evidence": "gmall/handlers/exemption_helper.go:373 (EvaluateStageExemptionDecision)"
+      "evidence": "gmall/handlers/exemption_helper.go:429 (EvaluateStageExemptionDecision)"
     },
     {
       "service": "gmall",

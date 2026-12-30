@@ -8,6 +8,8 @@ import AppShell from "@/components/AppShell.vue"
 import CredentialAttachmentList from "@/components/CredentialAttachmentList.vue"
 import CredentialMaterialTable from "@/components/CredentialMaterialTable.vue"
 import CredentialSavedMaterials from "@/components/CredentialSavedMaterials.vue"
+import ApplicationWithdrawalDialog from "@/components/ApplicationWithdrawalDialog.vue"
+import { canWithdrawApplication, isWithdrawnApplication, useApplicationWithdrawal } from "@/lib/applicationWithdrawal"
 import { materialConstraints } from "@/lib/credentialMaterials"
 import IdentityNameNotice from "@/components/IdentityNameNotice.vue"
 import IdentityDocumentSummary from "@/components/IdentityDocumentSummary.vue"
@@ -99,6 +101,10 @@ const qualificationUploadedFiles = ref<Record<string, Record<string, Qualificati
 const qualificationUploadingKey = ref("")
 const qualificationSavedMaterialUsages = ref<Record<string, string[]>>({})
 const qualificationFilesRefresh = ref(0)
+const qualificationEditorAppIds = ref<Record<string, string>>({})
+const applicationRefreshFailed = ref(false)
+const refreshingApplications = ref(false)
+const { target: withdrawalTarget, busy: withdrawing, request: requestWithdrawal, close: closeWithdrawal, confirm: confirmWithdrawal } = useApplicationWithdrawal(refreshAfterApplicationChange)
 const qualificationSubmittingUnitId = ref("")
 const qualificationSubmitConfirmUnit = ref<any | null>(null)
 const qualificationFilesDialogOpen = ref(false)
@@ -936,30 +942,34 @@ async function latestCredentialApplication(qualId: string) {
   const response = await apiClient(`/api/credentials/applications?cred_def_ulid=${encodeURIComponent(qualId)}`, {
     suppressErrorToast: true,
   })
-  return (response?.applications || [])[0] || null
+  if (!Array.isArray(response?.applications)) throw new Error("Incomplete application list")
+  return response.applications[0] || null
 }
 
+let applicationRequestId = 0
 async function refreshQualificationApplications() {
+  const requestId = ++applicationRequestId
   const qualIds = Array.from(new Set(
     exemptionStages.value
       .flatMap((stage: any) => stage.units || [])
       .flatMap((unit: any) => qualificationIdsForUnit(unit)),
   ))
-  const validQualificationIds = new Set(qualIds)
-  const next: Record<string, any> = Object.fromEntries(
-    Object.entries(qualificationApplications.value)
-      .filter(([qualId]) => validQualificationIds.has(qualId)),
-  )
+  const next: Record<string, any> = {}
   await Promise.all(qualIds.map(async (qualId) => {
-    try {
-      const application = await latestCredentialApplication(qualId)
-      if (application) next[qualId] = application
-      else delete next[qualId]
-    } catch (error) {
-      console.warn(`Failed to load credential application ${qualId}`, error)
-    }
+    const application = await latestCredentialApplication(qualId)
+    if (application) next[qualId] = application
   }))
+  if (requestId !== applicationRequestId) return
   qualificationApplications.value = next
+  for (const unit of allExemptionUnits()) {
+    const unitId = String(unit.unit_id)
+    const bound = qualificationEditorAppIds.value[unitId]
+    if (bound && bound !== qualificationApplicationId(qualificationApplicationForUnit(unit))) {
+      clearQualificationFilesForUnit(unitId)
+      closeQualificationEditor(unitId)
+      delete qualificationEditorAppIds.value[unitId]
+    }
+  }
   const nextSelections = { ...selectedExemptionUnitIds.value }
   const nextWaivers = { ...waivedExemptionUnitIds.value }
   for (const stage of exemptionStages.value) {
@@ -986,17 +996,21 @@ function hasPendingQualificationApplications() {
 }
 
 async function pollQualificationApplications() {
-  if (qualificationPollingInFlight || currentStep.value !== 1 || document.visibilityState === "hidden") return
+  if (qualificationPollingInFlight || withdrawing.value || refreshingApplications.value || currentStep.value !== 1 || document.visibilityState === "hidden") return
 
   qualificationPollingInFlight = true
   const hadPendingApplications = hasPendingQualificationApplications()
   try {
     await refreshQualificationApplications()
+    if (withdrawing.value || refreshingApplications.value) return
     await refreshActiveCredentialApplicationOrder()
+    if (withdrawing.value || refreshingApplications.value) return
 
     if (hadPendingApplications && !hasPendingQualificationApplications()) {
       const response = await fetchBundlePayload()
+      if (withdrawing.value || refreshingApplications.value) return
       await applyBundleInfoWithQualificationDefinitions(response)
+      await refreshPricingEvaluation()
     }
   } catch {
     // Ignore background polling errors. The next interval will retry.
@@ -1155,6 +1169,12 @@ async function openQualificationEditor(unit: any, qualId = selectedQualification
     [unitId]: qualId,
   }
   await loadQualificationDefinition(qualId)
+  const appId = qualificationApplicationId(qualificationApplications.value[qualId])
+  if (qualificationEditorAppIds.value[unitId] !== appId) {
+    clearQualificationFilesForUnit(unitId)
+    delete qualificationSavedMaterialUsages.value[qualId]
+  }
+  qualificationEditorAppIds.value[unitId] = appId
   expandedQualificationUnitIds.value = {
     ...expandedQualificationUnitIds.value,
     [unitId]: true,
@@ -1201,6 +1221,11 @@ async function uploadQualificationFile(unit: any, constraint: any, file: File) {
   const unitId = String(unit?.unit_id || "")
   const qualId = selectedQualificationIdForUnit(unit)
   const constraintName = String(constraint?.name || "").trim()
+  const appId = qualificationEditorAppIds.value[unitId]
+  if (!appId || appId !== qualificationApplicationId(qualificationApplications.value[qualId])) {
+    toast.error(t.value.credentialsPage.applicationChanged)
+    return
+  }
   const uploadingKey = `${unitId}:${constraintName}`
   if (!unitId || !qualId || !constraintName || qualificationUploadingKey.value || qualificationSubmittingUnitId.value || !canUploadQualificationForUnit(unit)) return
   const allowed = materialConstraints(qualificationDefinitionForUnit(unit)?.file_constraints)?.find((item) => item.name === constraintName)
@@ -1228,6 +1253,7 @@ async function uploadQualificationFile(unit: any, constraint: any, file: File) {
     const upload = await apiClient("/api/credentials/upload-url", {
       method: "POST",
       body: JSON.stringify({
+        app_ulid: appId,
         cred_def_ulid: qualId,
         file_name: file.name,
         file_ext: fileExt,
@@ -1244,7 +1270,7 @@ async function uploadQualificationFile(unit: any, constraint: any, file: File) {
     if (!uploadResponse.ok) {
       throw new Error(`S3 upload failed: ${uploadResponse.status} ${uploadResponse.statusText}`)
     }
-    if (selectedQualificationIdForUnit(unit) !== qualId) return
+    if (selectedQualificationIdForUnit(unit) !== qualId || qualificationEditorAppIds.value[unitId] !== appId || qualificationApplicationId(qualificationApplications.value[qualId]) !== appId) return
     const previousFile = qualificationFilesForUnit(unitId)[constraintName]
     if (previousFile) URL.revokeObjectURL(previousFile.previewUrl)
     qualificationUploadedFiles.value = {
@@ -1327,12 +1353,15 @@ async function submitQualificationApplication(unit: any): Promise<boolean> {
     file_type: constraints.find((constraint) => constraint.name === constraintName)!.type,
   }))
   const existingApplication = qualificationApplications.value[qualId]
+  const appId = qualificationEditorAppIds.value[unitId]
+  if (!appId || appId !== qualificationApplicationId(existingApplication)) {
+    toast.error(t.value.credentialsPage.applicationChanged)
+    return false
+  }
   qualificationSubmittingUnitId.value = unitId
   try {
     let submittedApplication: any
     if (isApplicationResubmitStatus(existingApplication?.status)) {
-      const appId = qualificationApplicationId(existingApplication)
-      if (!appId) throw new Error(t.value.credentialsPage.submitFailed)
       submittedApplication = await apiClient("/api/credentials/update", {
         method: "PUT",
         body: JSON.stringify({ app_id: appId, files: evidenceFiles }),
@@ -1340,7 +1369,7 @@ async function submitQualificationApplication(unit: any): Promise<boolean> {
     } else {
       submittedApplication = await apiClient("/api/credentials/submit", {
         method: "POST",
-        body: JSON.stringify({ cred_def_ulid: qualId, files: evidenceFiles }),
+        body: JSON.stringify({ app_ulid: appId, cred_def_ulid: qualId, files: evidenceFiles }),
       })
     }
     if (!qualificationApplicationId(submittedApplication) || typeof submittedApplication?.status !== "string" || !submittedApplication.status) {
@@ -1475,6 +1504,7 @@ function activeOrderIncludesUnit(unit: any) {
 }
 
 function activeOrderLocksDecisionForUnit(unit: any) {
+  if (isWithdrawnApplication(qualificationApplicationForUnit(unit)?.status) || isApplicationRejectedStatus(qualificationApplicationForUnit(unit)?.status)) return false
   const order = credentialApplicationOrderForUnit(unit)
   if (!order) return false
   const itemStatus = activeCredentialApplicationOrderItemStatus(unit)
@@ -1489,6 +1519,7 @@ function activeOrderUnitStatusLabel(unit: any) {
   if (applicationState === "pending_upload") return t.value.checkoutWizard.qualificationUploadReady
   if (applicationState === "resubmit") return t.value.checkoutWizard.statusResubmit
   if (applicationState === "rejected") return t.value.checkoutWizard.qualificationReviewRejected
+  if (applicationState === "withdrawn") return t.value.credentialsPage.appStatusWithdrawn
 
   const order = credentialApplicationOrderForUnit(unit)
   if (!order) return ""
@@ -1504,11 +1535,15 @@ function activeOrderUnitStatusLabel(unit: any) {
   return ""
 }
 
+let applicationOrderRequestId = 0
 async function refreshActiveCredentialApplicationOrder() {
+  const requestId = ++applicationOrderRequestId
   const response = await apiClient("/api/credentials/application-orders", {
     suppressErrorToast: true,
   })
-  credentialApplicationOrders.value = Array.isArray(response?.orders) ? response.orders : []
+  if (requestId !== applicationOrderRequestId) return
+  if (!Array.isArray(response?.orders)) throw new Error("Incomplete application order list")
+  credentialApplicationOrders.value = response.orders
 
   if (activeOrderId.value) {
     activeCredentialApplicationOrder.value = credentialApplicationOrders.value.find(
@@ -1531,7 +1566,8 @@ async function refreshActiveCredentialApplicationOrder() {
     nextQualificationSelections[unitId] = qualId
     const itemStatus = String(item?.item_status || "").trim().toUpperCase()
     const status = credentialApplicationOrderStatus(order)
-    if (itemStatus !== "REJECTED" && (
+    const applicationStatus = qualificationApplications.value[qualId]?.status
+    if (!["REJECTED", "WITHDRAWN"].includes(itemStatus) && !isWithdrawnApplication(applicationStatus) && !isApplicationRejectedStatus(applicationStatus) && (
       ["PENDING", "SUBMITTED", "APPROVED"].includes(itemStatus)
       || isCredentialApplicationPaymentStatus(status)
       || isUploadReadyStatus(status)
@@ -1540,7 +1576,6 @@ async function refreshActiveCredentialApplicationOrder() {
       nextSelections[unitId] = true
       delete nextWaivers[unitId]
     }
-    const applicationStatus = qualificationApplications.value[qualId]?.status
     if ((isUploadReadyStatus(status) || isCredentialApplicationUnderReviewStatus(status))
       && (isApplicationPendingUploadStatus(applicationStatus) || isApplicationResubmitStatus(applicationStatus))) {
       uploadReadyEntries.push({ unit, qualId })
@@ -1555,6 +1590,67 @@ async function refreshActiveCredentialApplicationOrder() {
 
 function allExemptionUnits() {
   return exemptionStages.value.flatMap((stage: any) => stage.units || [])
+}
+
+// Only the pricing service can identify every application blocking a unit.
+const withdrawalCards = computed(() => (pricingEvaluation.value?.units_preview || []).filter((preview: any) =>
+  (["IN_PROGRESS", "READY_TO_UPLOAD"].includes(preview.exemption_status) && preview.is_blocking_checkout === true)
+  || (["WITHDRAWN", "REJECTED"].includes(preview.exemption_status) && !waivedExemptionUnitIds.value[preview.unit_cc_ulid]),
+))
+function blockingApplicationIds(preview: any): string[] {
+  return Array.isArray(preview.blocking_app_ulids)
+    ? [...new Set<string>(preview.blocking_app_ulids.filter((id: unknown) => typeof id === "string" && id.trim()))] : []
+}
+function withdrawalUnitLabel(preview: any) {
+  const unit = allExemptionUnits().find((item: any) => item.unit_id === preview.unit_cc_ulid)
+  return unit?.unit_name || t.value.common.na
+}
+async function refreshAfterApplicationChange() {
+  refreshingApplications.value = true
+  applicationRefreshFailed.value = true
+  ++applicationRequestId
+  ++applicationOrderRequestId
+  ++pricingEvaluationRequestId
+  pricingEvaluation.value = null
+  try {
+    const bundle = await fetchBundlePayload()
+    if (typeof getEligibility(bundle)?.can_purchase !== "boolean") throw new Error("Incomplete eligibility response")
+    await applyBundleInfoWithQualificationDefinitions(bundle)
+    await refreshQualificationApplications()
+    await refreshActiveCredentialApplicationOrder()
+    const pricing = await refreshPricingEvaluation()
+    if (typeof pricing?.can_checkout !== "boolean") throw new Error("Incomplete pricing response")
+    applicationRefreshFailed.value = false
+  } finally {
+    refreshingApplications.value = false
+  }
+}
+async function waiveApplicationUnit(preview: any) {
+  if (withdrawing.value || refreshingApplications.value || blockingApplicationIds(preview).length) return
+  const unitId = String(preview.unit_cc_ulid || "").trim()
+  if (!unitId) return
+  delete selectedExemptionUnitIds.value[unitId]
+  waivedExemptionUnitIds.value[unitId] = true
+  closeQualificationEditor(unitId)
+  clearQualificationFilesForUnit(unitId)
+  try { await refreshAfterApplicationChange() }
+  catch { toast.error(t.value.credentialsPage.withdrawRefreshFailed, { duration: 20_000 }) }
+}
+async function cancelUnpaidApplicationOrder(unit: any) {
+  const order = credentialApplicationOrderForUnit(unit)
+  if (refreshingApplications.value || withdrawing.value || !isCredentialApplicationPaymentStatus(order?.order_status)) return
+  const orderId = String(order?.application_order_ulid || "").trim()
+  if (!orderId || !window.confirm(t.value.credentialsPage.cancelUnpaidWarning)) return
+  refreshingApplications.value = true
+  try {
+    const response = await apiClient("/api/orders/cancel", { method: "POST", body: JSON.stringify({ biz_type: "CREDENTIAL_APPLICATION", biz_ref_ulid: orderId }) })
+    if (response?.success !== true) throw new Error("Cancellation unconfirmed")
+  } catch {
+    toast.error(t.value.checkoutWizard.cancelPaymentOrderFailed)
+  } finally {
+    try { await refreshAfterApplicationChange() }
+    catch { toast.error(t.value.credentialsPage.withdrawRefreshFailed, { duration: 20_000 }) }
+  }
 }
 
 function exemptionDecision(unit: any): "exempt" | "waive" | "" {
@@ -1654,6 +1750,8 @@ function canRequestQualificationApplicationForUnit(unit: any) {
   if (["active", "pending", "pending_upload", "resubmit"].includes(state)) return false
   const existingOrder = credentialApplicationOrderForUnit(unit)
   return !existingOrder
+    || isWithdrawnApplication(qualificationApplicationForUnit(unit)?.status)
+    || isApplicationRejectedStatus(qualificationApplicationForUnit(unit)?.status)
     || activeCredentialApplicationOrderItemStatus(unit) === "REJECTED"
     || credentialApplicationOrderIsTerminal(existingOrder)
     || isCredentialApplicationPaymentStatus(credentialApplicationOrderStatus(existingOrder))
@@ -1786,7 +1884,9 @@ function requestSelectedQualificationApplications(unit: any) {
   }
   const existingOrder = credentialApplicationOrderForUnit(unit)
   const existingItemStatus = activeCredentialApplicationOrderItemStatus(unit)
-  if (existingOrder && existingItemStatus !== "REJECTED" && !credentialApplicationOrderIsTerminal(existingOrder)) {
+  const applicationResolved = isWithdrawnApplication(qualificationApplicationForUnit(unit)?.status) || isApplicationRejectedStatus(qualificationApplicationForUnit(unit)?.status)
+  if (existingOrder && !["REJECTED", "WITHDRAWN"].includes(existingItemStatus) && !credentialApplicationOrderIsTerminal(existingOrder)
+    && (!applicationResolved || isCredentialApplicationPaymentStatus(credentialApplicationOrderStatus(existingOrder)))) {
     const status = credentialApplicationOrderStatus(existingOrder)
     if (isCredentialApplicationPaymentStatus(status)) {
       activeCredentialApplicationOrder.value = existingOrder
@@ -1889,6 +1989,7 @@ function stepOneValidationMessage() {
 }
 
 async function nextFromStep1() {
+  if (withdrawing.value || refreshingApplications.value || applicationRefreshFailed.value) return
   const validationMessage = stepOneValidationMessage()
   if (validationMessage) {
     toast.info(validationMessage)
@@ -1896,7 +1997,7 @@ async function nextFromStep1() {
   }
   try {
     const evaluation = await refreshPricingEvaluation()
-    if (evaluation?.can_checkout === false) {
+    if (evaluation?.can_checkout !== true) {
       toast.info(
         evaluation?.checkout_blocker_reason === "EXEMPTIONS_UNCONFIRMED_WAIVER"
           ? t.value.checkoutWizard.exemptionDecisionRequired
@@ -1916,7 +2017,7 @@ function formatMoney(amount?: number, currency = "usd") {
   return formatCurrencyMinorAmount(amount, currency) || "-"
 }
 
-type ExemptionCredentialState = "active" | "pending" | "pending_upload" | "resubmit" | "rejected" | "expired" | "revoked" | "missing" | "unavailable"
+type ExemptionCredentialState = "active" | "pending" | "pending_upload" | "resubmit" | "rejected" | "withdrawn" | "expired" | "revoked" | "missing" | "unavailable"
 
 function exemptionCredentialState(unit: any): ExemptionCredentialState {
   const qualifications = unit?.exemption_quals || []
@@ -1932,6 +2033,7 @@ function exemptionCredentialState(unit: any): ExemptionCredentialState {
   if (isApplicationResubmitStatus(application?.status)) return "resubmit"
   if (isApplicationRejectedStatus(application?.status)) return "rejected"
   if (isApplicationApprovedStatus(application?.status)) return "active"
+  if (isWithdrawnApplication(application?.status)) return "withdrawn"
 
   const statuses = qualifications
     .map((qual: any) => String(qual?.credential_status || "").trim().toUpperCase())
@@ -1959,6 +2061,8 @@ function exemptionCredentialLabel(unit: any) {
       return t.value.checkoutWizard.statusResubmit
     case "rejected":
       return t.value.checkoutWizard.statusRejected
+    case "withdrawn":
+      return t.value.credentialsPage.appStatusWithdrawn
     case "expired":
       return t.value.checkoutWizard.statusExpired
     case "revoked":
@@ -2180,6 +2284,7 @@ async function goToMembershipUpgrade() {
 }
 
 async function createPurchaseOrder() {
+  if (withdrawing.value || refreshingApplications.value || applicationRefreshFailed.value) return
   const response = await apiClient(`/api/mall/bundles/${encodeURIComponent(bundleId)}/purchase`, {
     method: "POST",
     suppressErrorToast: true,
@@ -2375,6 +2480,16 @@ function closePaymentEditDialog() {
               </button>
             </div>
           </div>
+          <p v-if="applicationRefreshFailed" role="alert" class="mb-4 text-red-700">{{ t.credentialsPage.withdrawRefreshFailed }}</p>
+          <section v-for="preview in withdrawalCards" :key="preview.unit_cc_ulid" class="mb-4 space-y-3 rounded-lg border border-amber-200 p-4" data-testid="withdrawal-checkout-card">
+            <h3 class="font-semibold">{{ withdrawalUnitLabel(preview) }}</h3>
+            <p v-if="preview.exemption_status === 'WITHDRAWN'">{{ t.credentialsPage.appStatusWithdrawn }}</p>
+            <p v-if="['IN_PROGRESS', 'READY_TO_UPLOAD'].includes(preview.exemption_status) && !blockingApplicationIds(preview).length" role="alert">{{ t.credentialsPage.withdrawIdsUnavailable }}</p>
+            <div class="flex flex-wrap gap-3">
+              <button v-for="appId in blockingApplicationIds(preview)" :key="appId" class="btn btn-outline" :disabled="withdrawing || refreshingApplications || Boolean(qualificationUploadingKey) || Boolean(qualificationSubmittingUnitId)" @click="requestWithdrawal(appId)">{{ t.credentialsPage.withdrawTitle }}</button>
+              <button v-if="['WITHDRAWN', 'REJECTED'].includes(preview.exemption_status) && !blockingApplicationIds(preview).length" class="btn btn-primary" :disabled="withdrawing || refreshingApplications" @click="waiveApplicationUnit(preview)">{{ t.credentialsPage.waiveWithdrawn }}</button>
+            </div>
+          </section>
           <!-- Step 1: Selection -->
           <div v-if="currentStep === 1" data-testid="checkout-step-selection" class="checkout-step-one space-y-8">
             <div v-if="exemptionStages.length > 0 && bundleData" class="checkout-step-actions flex flex-col items-stretch">
@@ -2468,6 +2583,8 @@ function closePaymentEditDialog() {
                     </div>
                     
                     <div class="checkout-unit-footer mt-auto border-t border-slate-100 pt-4">
+                      <button v-if="canWithdrawApplication(qualificationApplicationForUnit(unit)?.status)" class="btn btn-outline mb-3" :disabled="withdrawing || refreshingApplications || Boolean(qualificationUploadingKey) || Boolean(qualificationSubmittingUnitId)" @click="requestWithdrawal(qualificationApplicationId(qualificationApplicationForUnit(unit)))">{{ t.credentialsPage.withdrawTitle }}</button>
+                      <button v-if="isCredentialApplicationPaymentStatus(credentialApplicationOrderForUnit(unit)?.order_status) && !canWithdrawApplication(qualificationApplicationForUnit(unit)?.status)" class="btn btn-outline mb-3" :disabled="withdrawing || refreshingApplications" @click="cancelUnpaidApplicationOrder(unit)">{{ t.credentialsPage.cancelUnpaidApplication }}</button>
                       <div v-if="activeOrderLocksDecisionForUnit(unit)" class="flex items-center justify-between gap-3">
                         <span class="checkout-unit-action font-medium text-slate-700">
                           {{ activeOrderUnitStatusLabel(unit) }}
@@ -2938,7 +3055,7 @@ function closePaymentEditDialog() {
           <button
             data-testid="checkout-selection-next"
             class="checkout-next-button btn rounded-full px-8 py-3 text-white"
-            :disabled="loading || checkoutHardBlocked"
+            :disabled="loading || checkoutHardBlocked || withdrawing || refreshingApplications || applicationRefreshFailed"
             @click="nextFromStep1"
           >
             {{ t.checkoutWizard.saveAndContinue }}
@@ -3194,6 +3311,7 @@ function closePaymentEditDialog() {
         </div>
       </Teleport>
     </div>
+    <ApplicationWithdrawalDialog :open="Boolean(withdrawalTarget)" :busy="withdrawing" @close="closeWithdrawal" @confirm="confirmWithdrawal" />
   </AppShell>
 </template>
 

@@ -24,7 +24,8 @@
     "ListCandidateCredentials",
     "RequestUploadUrl",
     "SubmitApplication",
-    "UpdateApplication"
+    "UpdateApplication",
+    "WithdrawApplication"
   ],
   "gexam": [
     "GetExamCount",

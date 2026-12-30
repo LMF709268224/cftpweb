@@ -65,6 +65,8 @@ test("材料按类别逐行管理，必填校验、删除和提交后回显", as
   await dialog.getByRole("button", { name: "提交审核", exact: true }).click()
   await expect.poll(() => requests.filter(item => item.kind === "submit").length).toBe(1)
   const submission = requests.find(item => item.kind === "submit")
+  expect(submission.body.app_ulid).toBe("materials-application")
+  expect(requests.filter(item => item.kind === "upload").every(item => item.body.app_ulid === "materials-application")).toBe(true)
   expect(submission.body.files).toHaveLength(2)
   expect(submission.body.files).toEqual(expect.arrayContaining([
     expect.objectContaining({ file_usage: "application_form", file_type: 2 }),

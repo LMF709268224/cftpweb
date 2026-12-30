@@ -16,7 +16,7 @@
 
 只盘点 CandBFF 当前实际调用的接口，以及这些接口内部会向调用方返回错误的校验、辅助函数和嵌套调用。
 
-- 静态调用入口清单：10 个业务微服务、110 个不同 RPC，见附录；Casdoor 按 SDK 方法对应到 10 个 HTTP 操作。调用清单与错误模板盘点分别维护，不能将入口数量当作完整错误路径的数量。
+- 静态调用入口清单：10 个业务微服务、111 个不同 RPC，见附录；Casdoor 按 SDK 方法对应到 10 个 HTTP 操作。调用清单与错误模板盘点分别维护，不能将入口数量当作完整错误路径的数量。
 - 未调用的管理接口、后台任务内部日志、不会向当前请求传播的错误，不纳入本次业务码登记。
 - gmail 当前不在 CandBFF 的直接 gRPC 客户端池中。按约定预留区间；只有已调用接口明确透传且可确认来源的 gmail 错误才进一步核对。
 - cfgserver 的 GetSystemConfig 只在启动加载配置时调用，当前不属于向 CandWeb 返回业务错误的请求链路，暂不登记。
@@ -81,7 +81,7 @@ BFF 在调用边界记录来源和操作名，错误进入统一处理时保留�
 
 ## 5. 唯一错误码注册表
 
-由 CandBFF 的 `apierrors/registry.json` 维护错误码和映射规则，当前包含 824 个编号（含 BFF 本地错误、上游模板和各服务的未识别/超时/不可用错误）。中文、英文用户文案分别集中维护在 `apierrors/messages/zh.json` 和 `apierrors/messages/en.json`，用数字错误码作为 JSON 键。注册表不重复存放展示文案，实际字段为：
+由 CandBFF 的 `apierrors/registry.json` 维护错误码和映射规则，当前包含 853 个编号（含 BFF 本地错误、上游模板和各服务的未识别/超时/不可用错误）。中文、英文用户文案分别集中维护在 `apierrors/messages/zh.json` 和 `apierrors/messages/en.json`，用数字错误码作为 JSON 键。注册表不重复存放展示文案，实际字段为：
 
 | 字段 | 含义 |
 | --- | --- |
@@ -131,7 +131,7 @@ CandBFF 根据请求的 `Accept-Language` 返回已经本地化的 `message`，�
 4. 同步迁移 CandWeb 逻辑判断和展示，补齐自动检查与回归测试。
 5. 验证后再按明确部署指令发布。
 
-本轮完成第 1–4 步。注册表包括 67 个 BFF 编号、675 个业务微服务编号和 82 个 Casdoor 编号。未知错误明确使用该来源的 `UNMAPPED` 编号，不伪装成已确认的业务原因；未识别原文保留在服务端日志供后续补充。
+本轮完成第 1–4 步。注册表包括 67 个 BFF 编号、704 个业务微服务编号和 82 个 Casdoor 编号。未知错误明确使用该来源的 `UNMAPPED` 编号，不伪装成已确认的业务原因；未识别原文保留在服务端日志供后续补充。
 
 ### 8.1 维护位置与检查命令
 
@@ -184,7 +184,7 @@ Go 测试覆盖范围/编号唯一性、双语完整性、调用登记、严格�
 - `GetUnitTranslations`
 - `ListPipelines`
 
-### gcreds（14 个）
+### gcreds（15 个）
 
 - `CheckCandidateQualification`
 - `CheckCredentialValidity`
@@ -200,6 +200,7 @@ Go 测试覆盖范围/编号唯一性、双语完整性、调用登记、严格�
 - `RequestUploadUrl`
 - `SubmitApplication`
 - `UpdateApplication`
+- `WithdrawApplication`
 
 ### gexam（5 个）
 

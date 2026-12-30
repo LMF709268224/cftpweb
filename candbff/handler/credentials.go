@@ -387,6 +387,8 @@ func (h *Handler) GetCandidateApplication(w http.ResponseWriter, r *http.Request
 		"cred_def_id":    application.GetCredDefUlid(),
 		"status":         application.GetStatus(),
 		"files":          files,
+		"source_ref_id":  application.GetSourceRefId(),
+		"cred_ulid":      application.GetCredUlid(),
 		"auditor_ulid":   application.GetAuditorUlid(),
 		"audit_remark":   application.GetAuditRemark(),
 		"audit_at":       application.GetAuditAt(),
@@ -471,6 +473,8 @@ func credentialApplicationOrderPayload(res *mallpb.CreateCredentialApplicationOr
 
 func credentialApplicationPayload(app *gcredspb.ApplicationSummary) map[string]interface{} {
 	return map[string]interface{}{
+		"source_ref_id":  app.GetSourceRefId(),
+		"cred_ulid":      app.GetCredUlid(),
 		"app_ulid":       app.GetAppUlid(),
 		"app_id":         app.GetAppUlid(),
 		"candidate_ulid": app.GetCandidateUlid(),
@@ -486,6 +490,7 @@ func credentialApplicationPayload(app *gcredspb.ApplicationSummary) map[string]i
 }
 
 type RequestUploadUrlReq struct {
+	AppUlid         string `json:"app_ulid"`
 	CredDefUlid     string `json:"cred_def_ulid"`
 	LegacyCredDefID string `json:"cred_def_id,omitempty"`
 	FileHash        string `json:"file_hash"`
@@ -506,6 +511,8 @@ func (h *Handler) RequestUploadUrl(w http.ResponseWriter, r *http.Request) {
 	body.CredDefUlid = strings.TrimSpace(firstNonEmpty(body.CredDefUlid, body.LegacyCredDefID))
 	if !requireRequestFields(
 		w,
+		candidateID, "candidate_id",
+		body.AppUlid, "app_ulid",
 		body.CredDefUlid, "cred_def_ulid",
 		body.FileHash, "file_hash",
 		body.FileExt, "file_ext",
@@ -516,6 +523,7 @@ func (h *Handler) RequestUploadUrl(w http.ResponseWriter, r *http.Request) {
 	}
 
 	req := &gcredspb.RequestUploadUrlRequest{
+		AppUlid:       strings.TrimSpace(body.AppUlid),
 		CandidateUlid: candidateID,
 		CredDefUlid:   body.CredDefUlid,
 		FileHash:      body.FileHash,
@@ -534,6 +542,7 @@ func (h *Handler) RequestUploadUrl(w http.ResponseWriter, r *http.Request) {
 }
 
 type SubmitApplicationReq struct {
+	AppUlid         string `json:"app_ulid"`
 	CredDefUlid     string `json:"cred_def_ulid"`
 	LegacyCredDefID string `json:"cred_def_id,omitempty"`
 	Files           []struct {
@@ -546,7 +555,7 @@ type SubmitApplicationReq struct {
 	} `json:"files"`
 }
 
-// SubmitApplication POST /api/credentials/apply
+// SubmitApplication POST /api/credentials/submit
 func (h *Handler) SubmitApplication(w http.ResponseWriter, r *http.Request) {
 	candidateID := CandidateID(r)
 
@@ -556,7 +565,7 @@ func (h *Handler) SubmitApplication(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	body.CredDefUlid = strings.TrimSpace(firstNonEmpty(body.CredDefUlid, body.LegacyCredDefID))
-	if !requireRequestField(w, body.CredDefUlid, "cred_def_ulid") {
+	if !requireRequestFields(w, candidateID, "candidate_id", body.AppUlid, "app_ulid", body.CredDefUlid, "cred_def_ulid") {
 		return
 	}
 
@@ -582,6 +591,7 @@ func (h *Handler) SubmitApplication(w http.ResponseWriter, r *http.Request) {
 	}
 
 	req := &gcredspb.SubmitApplicationRequest{
+		AppUlid:       strings.TrimSpace(body.AppUlid),
 		CandidateUlid: candidateID,
 		CredDefUlid:   body.CredDefUlid,
 		Files:         pbFiles,
@@ -594,6 +604,28 @@ func (h *Handler) SubmitApplication(w http.ResponseWriter, r *http.Request) {
 	}
 
 	WriteJSON(w, http.StatusOK, res)
+}
+
+// WithdrawApplication binds both application and candidate explicitly. The candidate
+// identity is always injected from the authenticated request, never the payload.
+func (h *Handler) WithdrawApplication(w http.ResponseWriter, r *http.Request) {
+	candidateID := CandidateID(r)
+	appID := strings.TrimSpace(chi.URLParam(r, "appId"))
+	if !requireRequestFields(w, candidateID, "candidate_id", appID, "app_ulid") {
+		return
+	}
+	application, err := h.Creds.WithdrawApplication(r.Context(), &gcredspb.WithdrawApplicationRequest{
+		AppUlid: appID, CandidateUlid: candidateID,
+	})
+	if err != nil {
+		HandleGrpcError(w, err)
+		return
+	}
+	if application == nil || application.GetAppUlid() != appID || application.GetCandidateUlid() != candidateID || application.GetStatus() != "Withdrawn" {
+		WriteError(w, http.StatusBadGateway, ErrorCode("UPSTREAM_RESPONSE_INVALID"), "invalid withdrawal response")
+		return
+	}
+	WriteJSON(w, http.StatusOK, credentialApplicationPayload(application))
 }
 
 type UpdateApplicationReq struct {

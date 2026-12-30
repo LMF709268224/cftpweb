@@ -1087,6 +1087,7 @@ test("已持有有效资格的课程自动免考且不可取消", async ({ page 
             pricingModes.push(String(url.searchParams.get("payment_mode") || ""))
             return {
                 data: {
+                    can_checkout: true,
                     preview_pay_amount: 395000,
                     total_saved_amount: 5000,
                     units_preview: [{ unit_cc_ulid: unitID, exemption_status: "GRANTED" }],
@@ -2137,8 +2138,8 @@ test("免考选择完成后按资格创建独立订单，已拒绝资格仍可�
     await expect(confirmDialog.getByText("Apply Exemption Course", { exact: true })).toBeVisible()
     await expect(confirmDialog.getByText("CFtP 金融课程模块（L1A）免考申请", { exact: true })).toBeVisible()
     await expect(confirmDialog.getByText("Waive Exemption Course", { exact: true })).toHaveCount(0)
-    await expect(confirmDialog.getByText("重要提示：免考申请确认后不可取消", { exact: true })).toBeVisible()
-    await expect(confirmDialog.getByText("确认后，您将无法取消或撤回该科目的免考申请。您仍可单独申请其他科目的免考。", { exact: true })).toBeVisible()
+    await expect(confirmDialog.getByText("重要提示：撤回与审核费", { exact: true })).toBeVisible()
+    await expect(confirmDialog.getByText("待上传、待审核或待补交的申请可以撤回。已支付的审核费不予退还，重新申请将按届时规则收费。", { exact: true })).toBeVisible()
     await expect(confirmDialog.getByText("您需要上传相关证明材料并等待审核。审核完成后，方可继续认证注册及付款流程。最终费用将根据审核结果确定。", { exact: true })).toBeVisible()
     await page.setViewportSize({ width: 375, height: 667 })
     await expect.poll(async () => {
@@ -2391,7 +2392,7 @@ test("分阶段购买可先申请免考资格并支付审核费", async ({ page 
     const confirmDialog = page.getByTestId("stage-exemption-application-confirm")
     await expect(confirmDialog).toBeVisible()
     await expect(confirmDialog.getByText("请确认您要申请免考的科目。", { exact: true })).toBeVisible()
-    await expect(confirmDialog.getByText("重要提示：免考申请确认后不可取消", { exact: true })).toBeVisible()
+    await expect(confirmDialog.getByText("重要提示：撤回与审核费", { exact: true })).toBeVisible()
     await expect(confirmDialog.getByText("Qualification Application Course", { exact: true })).toBeVisible()
     await expect(confirmDialog.getByText("Stage Application Qualification", { exact: true })).toBeVisible()
     await page.getByTestId("stage-exemption-confirm-application").click()

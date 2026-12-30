@@ -2,6 +2,8 @@ github.com/afnandelfin620-star/cftptest/cftp v0.0.0-20261228215240-31af1bf5bf6c 
 github.com/afnandelfin620-star/cftptest/cftp v0.0.0-20261228215240-31af1bf5bf6c/go.mod h1:BPabLIOOgI/mdHRc7ehm6LKf4XVEpNjG7ZJsSB+UF8Q=
 github.com/afnandelfin620-star/cftptest/cftp v0.0.0-20261229100657-94df5d220b65 h1:SAfUnWLHuSCIML+9b8l1BP1gIgp7MaNHh+vTNykffXo=
 github.com/afnandelfin620-star/cftptest/cftp v0.0.0-20261229100657-94df5d220b65/go.mod h1:BPabLIOOgI/mdHRc7ehm6LKf4XVEpNjG7ZJsSB+UF8Q=
+github.com/afnandelfin620-star/cftptest/cftp v0.0.0-20261229123641-99f6823b87ea h1:kVOO8x8/8Tn4NyptcLapPqc9NdMs9JrhowzohGX+J/0=
+github.com/afnandelfin620-star/cftptest/cftp v0.0.0-20261229123641-99f6823b87ea/go.mod h1:BPabLIOOgI/mdHRc7ehm6LKf4XVEpNjG7ZJsSB+UF8Q=
 github.com/casdoor/casdoor-go-sdk v1.46.0 h1:a2LAon5daFoJes4E5FEQinaLC/QaH6XBtOEdrvJlVc4=
 github.com/casdoor/casdoor-go-sdk v1.46.0/go.mod h1:7aXOpfl6s5M5/yjHgIGuPBwdHeSCV/jha1iYsnE1MNc=
 github.com/cespare/xxhash/v2 v2.3.0 h1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=

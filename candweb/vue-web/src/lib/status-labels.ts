@@ -371,6 +371,8 @@ export const courseUnitNextStepActionFromStatus = (status?: StatusValue, allowRe
 }
 
 export const CANDIDATE_APPLICATION_STATUS_LABELS: StatusLabelMap = {
+  Withdrawn: "credentialsPage.appStatusWithdrawn",
+  WITHDRAWN: "credentialsPage.appStatusWithdrawn",
   "1": "credentialsPage.appStatusPending",
   "2": "credentialsPage.appStatusApproved",
   "3": "credentialsPage.appStatusRejected",
@@ -397,6 +399,8 @@ export const CANDIDATE_APPLICATION_STATUS_LABELS: StatusLabelMap = {
 }
 
 export const CANDIDATE_APPLICATION_STATUS_ENUM_NAMES: StatusEnumNameMap = {
+  Withdrawn: "APPLICATION_STATUS_WITHDRAWN",
+  WITHDRAWN: "APPLICATION_STATUS_WITHDRAWN",
   "0": "APPLICATION_STATUS_UNSPECIFIED",
   "1": "APPLICATION_STATUS_PENDING",
   "2": "APPLICATION_STATUS_APPROVED",

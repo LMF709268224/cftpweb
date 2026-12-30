@@ -7,6 +7,8 @@ import { CANDIDATE_APPLICATION_STATUS_ENUM_NAMES, CANDIDATE_APPLICATION_STATUS_L
 import AppPagination from "@/components/AppPagination.vue"
 import AppShell from "@/components/AppShell.vue"
 import CredentialAttachmentList from "@/components/CredentialAttachmentList.vue"
+import ApplicationWithdrawalDialog from "@/components/ApplicationWithdrawalDialog.vue"
+import { canWithdrawApplication, isWithdrawnApplication, useApplicationWithdrawal } from "@/lib/applicationWithdrawal"
 import CredentialMaterialTable from "@/components/CredentialMaterialTable.vue"
 import CredentialSavedMaterials from "@/components/CredentialSavedMaterials.vue"
 import { materialConstraints } from "@/lib/credentialMaterials"
@@ -48,6 +50,14 @@ const loadError = ref(false)
 const applicationsLoading = ref(false)
 const selectedDef = ref<any>(null)
 const resubmitAppId = ref("")
+const editingAppId = ref("")
+const { target: withdrawalTarget, busy: withdrawing, request: requestWithdrawal, close: closeWithdrawal, confirm: confirmWithdrawal } = useApplicationWithdrawal(async () => {
+  closeApplyDialog()
+  const detail = selectedApplicationDetail.value
+  await fetchData(false)
+  if (loadError.value) throw new Error("Application refresh failed")
+  if (detail && applicationDetailDialogOpen.value) await loadApplicationDetail(detail)
+})
 const isApplyOpen = ref(false)
 const applicationDetailDialogOpen = ref(false)
 const applicationDetailDialogRef = ref<HTMLElement | null>(null)
@@ -145,10 +155,12 @@ async function handleApplicationPageChange() {
 }
 
 function handleApplyClick(def: any, appId = "") {
-  if (!def) return
-  const existing = latestApplicationForDef(credentialDefinitionId(def))
+  if (!def || uploadingConstraintName.value || isSubmitting.value || withdrawing.value) return
+  const existing = appId ? applications.value.find((app) => applicationId(app) === appId) : latestApplicationForDef(credentialDefinitionId(def))
   if (!existing || (!isPendingUploadStatus(existing.status) && !canResubmit(existing.status))) return
-  resubmitAppId.value = canResubmit(existing.status) ? (appId || applicationId(existing)) : ""
+  editingAppId.value = applicationId(existing)
+  if (!editingAppId.value) return
+  resubmitAppId.value = canResubmit(existing.status) ? editingAppId.value : ""
   selectedDef.value = def
   savedMaterialUsages.value = []
   clearUploadedFiles()
@@ -171,12 +183,15 @@ function removeUploadedFile(constraintName: string) {
 }
 
 function closeApplyDialog() {
+  if (uploadingConstraintName.value || isSubmitting.value) return
   clearUploadedFiles()
   isApplyOpen.value = false
+  editingAppId.value = ""
 }
 
 async function handleFileUpload(constraint: any, file: File) {
-  if (uploadingConstraintName.value || isSubmitting.value) return
+  if (uploadingConstraintName.value || isSubmitting.value || !editingAppId.value) return
+  const appId = editingAppId.value
   const allowed = materialConstraints(selectedDef.value?.file_constraints)?.find((item) => item.name === constraint.name)
   if (!allowed) {
     toast.error(t.value.credentialsPage.materialRequirementsUnavailable)
@@ -204,7 +219,7 @@ async function handleFileUpload(constraint: any, file: File) {
     const contentType = file.type || "application/octet-stream"
     const res = await apiClient("/api/credentials/upload-url", {
       method: "POST",
-      body: JSON.stringify({ cred_def_ulid: credentialDefinitionId(selectedDef.value), file_name: file.name, file_ext: fileExt, file_hash: fileHash, content_type: contentType, file_usage: constraintName }),
+      body: JSON.stringify({ app_ulid: appId, cred_def_ulid: credentialDefinitionId(selectedDef.value), file_name: file.name, file_ext: fileExt, file_hash: fileHash, content_type: contentType, file_usage: constraintName }),
     })
     const uploadRes = await uploadWithTimeout(res.upload_url, { method: "PUT", headers: new Headers(res.signed_headers || {}), body: file })
     if (!uploadRes.ok) throw new Error(`S3 upload failed: ${uploadRes.status} ${uploadRes.statusText}`)
@@ -229,7 +244,7 @@ async function handleFileUpload(constraint: any, file: File) {
 }
 
 async function handleSubmitApplication() {
-  if (isSubmitting.value || uploadingConstraintName.value) return
+  if (isSubmitting.value || uploadingConstraintName.value || !editingAppId.value) return
   const constraints = materialConstraints(selectedDef.value?.file_constraints)
   if (!constraints || Object.keys(uploadedFiles.value).some((usage) => !constraints.some(item => item.name === usage))) {
     toast.error(t.value.credentialsPage.materialRequirementsUnavailable)
@@ -263,9 +278,10 @@ async function handleSubmitApplication() {
     if (resubmitAppId.value) {
       submittedApplication = await apiClient("/api/credentials/update", { method: "PUT", body: JSON.stringify({ app_id: resubmitAppId.value, files: evidenceFiles }) })
     } else {
-      submittedApplication = await apiClient("/api/credentials/submit", { method: "POST", body: JSON.stringify({ cred_def_ulid: credentialDefinitionId(selectedDef.value), files: evidenceFiles }) })
+      submittedApplication = await apiClient("/api/credentials/submit", { method: "POST", body: JSON.stringify({ app_ulid: editingAppId.value, cred_def_ulid: credentialDefinitionId(selectedDef.value), files: evidenceFiles }) })
     }
     toast.success(t.value.credentialsPage.submitSuccess)
+    isSubmitting.value = false
     closeApplyDialog()
     applicationPage.value = 1
     await fetchData()
@@ -432,7 +448,7 @@ function closeApplicationDetail() {
 }
 
 useDialogAccessibility(
-  () => applicationDetailDialogOpen.value,
+  () => applicationDetailDialogOpen.value && !withdrawalTarget.value,
   applicationDetailDialogRef,
   closeApplicationDetail,
 )
@@ -441,9 +457,7 @@ function latestApplicationForDef(credDefId: string) {
   const normalizedCredDefId = String(credDefId || "").trim()
   const application = applications.value.find((item) => applicationCredentialDefinitionId(item) === normalizedCredDefId)
   if (application) return application
-  const definition = definitions.value.find((def) => credentialDefinitionId(def) === normalizedCredDefId)
-  // Compatibility for responses produced before applications became the source of truth.
-  return definition?.latest_application || null
+  return null
 }
 
 function applicationActionLabel(def: any) {
@@ -454,6 +468,7 @@ function applicationActionLabel(def: any) {
   if (isApprovedStatus(existing.status)) return t.value.credentialsPage.applicationApprovedHint
   if (canResubmit(existing.status)) return t.value.credentialsPage.resubmitAction
   if (isRejectedStatus(existing.status)) return t.value.credentialsPage.appStatusRejected
+  if (isWithdrawnApplication(existing.status)) return t.value.credentialsPage.appStatusWithdrawn
   return t.value.credentialsPage.applyNow
 }
 
@@ -466,7 +481,7 @@ function isApplicationActionDisabled(def: any) {
 function handleDefinitionAction(def: any) {
   const existing = latestApplicationForDef(credentialDefinitionId(def))
   if (!existing || (!isPendingUploadStatus(existing.status) && !canResubmit(existing.status))) return
-  handleApplyClick(def, canResubmit(existing.status) ? applicationId(existing) : "")
+  handleApplyClick(def, applicationId(existing))
 }
 
 onMounted(fetchData)
@@ -570,7 +585,8 @@ watch(
               </span>
               <span class="col-span-2 justify-self-start whitespace-nowrap text-sm text-muted-foreground md:col-span-1 lg:col-start-3">{{ formatBackendDateOnly(app.created_at, lang) || t.common.na }}</span>
               <div class="col-span-2 flex w-full flex-wrap items-center justify-end gap-2 md:col-span-1 md:w-auto md:justify-self-end lg:col-start-4">
-                <button v-if="isPendingUploadStatus(app.status) || canResubmit(app.status)" class="btn btn-primary h-9 cursor-pointer whitespace-nowrap rounded-lg py-1 text-sm shadow-sm shadow-primary/20" @click="handleApplyClick(definitionForApplication(app), canResubmit(app.status) ? applicationId(app) : '')">{{ isPendingUploadStatus(app.status) ? t.credentialsPage.uploadMaterials : t.credentialsPage.resubmitAction }}</button>
+                <button v-if="isPendingUploadStatus(app.status) || canResubmit(app.status)" class="btn btn-primary h-9 cursor-pointer whitespace-nowrap rounded-lg py-1 text-sm shadow-sm shadow-primary/20" @click="handleApplyClick(definitionForApplication(app), applicationId(app))">{{ isPendingUploadStatus(app.status) ? t.credentialsPage.uploadMaterials : t.credentialsPage.resubmitAction }}</button>
+                <button v-if="canWithdrawApplication(app.status)" class="btn btn-outline" :disabled="withdrawing || !applicationId(app)" @click="requestWithdrawal(applicationId(app))">{{ t.credentialsPage.withdrawTitle }}</button>
                 <button
                   v-if="!isPendingUploadStatus(app.status)"
                   type="button"
@@ -698,6 +714,7 @@ watch(
           </div>
         </div>
         <div class="flex justify-end border-t border-slate-100 px-5 py-4 sm:px-6">
+          <button v-if="!applicationDetailLoading && !applicationDetailError && canWithdrawApplication(selectedApplicationDetail?.status)" class="btn btn-outline mr-3" :disabled="withdrawing" @click="requestWithdrawal(applicationId(selectedApplicationDetail))">{{ t.credentialsPage.withdrawTitle }}</button>
           <button type="button" class="btn btn-primary min-w-24 justify-center" data-testid="application-detail-close" @click="closeApplicationDetail">
             {{ t.common.close }}
           </button>
@@ -738,6 +755,7 @@ watch(
         </div>
       </div>
     </div>
+    <ApplicationWithdrawalDialog :open="Boolean(withdrawalTarget)" :busy="withdrawing" @close="closeWithdrawal" @confirm="confirmWithdrawal" />
   </AppShell>
 </template>
 
