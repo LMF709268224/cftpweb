@@ -377,7 +377,7 @@ async function handleLogout() {
           {{ userName.charAt(0).toUpperCase() }}
         </span>
         <span class="min-w-0 flex-1">
-          <span class="block truncate text-sm font-semibold leading-5">{{ userName }}</span>
+          <span class="block truncate text-sm font-semibold leading-5">{{ t.sidebar.profile }}</span>
           <span v-if="userEmail" class="mt-0.5 block truncate text-xs leading-4 text-slate-500">{{ userEmail }}</span>
         </span>
       </RouterLink>

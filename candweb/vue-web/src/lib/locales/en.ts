@@ -162,7 +162,7 @@ export const en: AppTranslations = {
         certificates: "Certificates",
         orders: "Purchase History",
         messages: "Notifications",
-        profile: "Profile",
+        profile: "Edit in Profile",
         settings: "Security Settings",
         logout: "Logout",
         groupLearning: "Certifications & Learning",

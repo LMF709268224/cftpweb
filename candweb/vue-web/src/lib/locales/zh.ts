@@ -160,7 +160,7 @@ export const zh = {
         certificates: "认证证书",
         orders: "购买记录",
         messages: "通知",
-        profile: "个人资料",
+        profile: "编辑个人资料",
         settings: "安全设置",
         logout: "退出登录",
         groupLearning: "专业认证与学习",
