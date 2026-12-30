@@ -51,6 +51,7 @@ const (
 
 	// 认证模块
 	ErrAuthFailed           ErrorCode = "AUTH_FAILED"
+	ErrLoginStateInvalid    ErrorCode = "LOGIN_STATE_INVALID"
 	ErrNotStudent           ErrorCode = "NON_STUDENT_LOGIN_DENIED"
 	ErrTokenExpired         ErrorCode = "TOKEN_EXPIRED"
 	ErrInvalidToken         ErrorCode = "INVALID_TOKEN"

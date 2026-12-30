@@ -1501,7 +1501,11 @@ export const zh = {
         successTitle: "认证成功",
         successDesc: "正在为您跳转，请稍候...",
         errorTitle: "认证遇到问题",
-        redirectLoginHint: "3 秒后将返回登录页"
+        restartLogin: "重新登录",
+        restarting: "正在打开登录页面…",
+        backHome: "返回首页",
+        errorCodeLabel: "错误编号",
+        requestIdLabel: "请求编号"
     },
     paymentReturnHandler: {
         title: "支付结果",

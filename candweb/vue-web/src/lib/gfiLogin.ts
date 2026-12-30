@@ -6,6 +6,7 @@ export async function startGfiLogin(postLoginRedirect?: string) {
 
   const callbackUrl = encodeURIComponent(`${window.location.origin}/callback`)
   const response = await apiClient(`/api/auth/login-url?callback=${callbackUrl}`, {
+    cache: "no-store",
     timeoutMs: 10000,
     suppressErrorToast: true,
     suppressAuthRedirect: true,

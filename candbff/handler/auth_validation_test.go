@@ -1,13 +1,17 @@
 package handler
 
 import (
+	"bytes"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 
+	"candbff/apierrors"
 	"candbff/config"
 	"github.com/casdoor/casdoor-go-sdk/casdoorsdk"
 )
@@ -67,6 +71,64 @@ func TestLoginRejectsMissingAuthorizationResponse(t *testing.T) {
 	(&Handler{}).Login(recorder, request)
 
 	assertHandlerAPIError(t, recorder, http.StatusBadRequest, ErrInvalidRequest)
+}
+
+func TestLoginRejectsInvalidStateBeforeCallingCasdoor(t *testing.T) {
+	var upstreamCalls atomic.Int32
+	casdoor := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		upstreamCalls.Add(1)
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer casdoor.Close()
+	casdoorsdk.InitConfig(casdoor.URL, "client", "secret", "certificate", "organization", "candidate-app")
+
+	var logs bytes.Buffer
+	previousLogger := slog.Default()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(previousLogger) })
+	for _, tc := range []struct {
+		name   string
+		cookie string
+		reason string
+	}{
+		{"missing cookie (including browser expiry)", "", "state_cookie_missing_or_empty"},
+		{"different login attempt", "other-state-secret", "state_mismatch"},
+	} {
+		for _, language := range []string{"zh", "en"} {
+			t.Run(tc.name+"/"+language, func(t *testing.T) {
+				logs.Reset()
+				req := httptest.NewRequest(http.MethodPost, "https://candidate.example/api/auth/login",
+					strings.NewReader(`{"code":"authorization-code-secret","state":"callback-state-secret"}`))
+				if tc.cookie != "" {
+					req.AddCookie(&http.Cookie{Name: oauthStateCookieName, Value: tc.cookie})
+				}
+				rec := httptest.NewRecorder()
+				rec.Header().Set("X-Request-ID", "login-diagnostic-test")
+				rec.Header().Set("Content-Language", language)
+				(&Handler{}).Login(rec, req)
+				responseBody := rec.Body.String()
+				response := assertHandlerAPIError(t, rec, http.StatusUnauthorized, ErrLoginStateInvalid)
+				entry, _ := apierrors.Lookup("LOGIN_STATE_INVALID")
+				if response.Message != entry.Message(language) {
+					t.Fatalf("unexpected localized message: %q", response.Message)
+				}
+				if !strings.Contains(logs.String(), tc.reason) || !strings.Contains(logs.String(), "login-diagnostic-test") {
+					t.Fatalf("missing rejection diagnostics: %s", logs.String())
+				}
+				for _, secret := range []string{"authorization-code-secret", "callback-state-secret", "other-state-secret"} {
+					if strings.Contains(logs.String()+responseBody, secret) {
+						t.Fatal("login credential exposed in diagnostic log or response")
+					}
+				}
+				if len(rec.Result().Cookies()) != 0 {
+					t.Fatal("invalid callback must not clear another pending login's state cookie")
+				}
+			})
+		}
+	}
+	if calls := upstreamCalls.Load(); calls != 0 {
+		t.Fatalf("invalid state reached Casdoor: %d calls", calls)
+	}
 }
 
 func TestRefreshTokenRejectsMissingToken(t *testing.T) {

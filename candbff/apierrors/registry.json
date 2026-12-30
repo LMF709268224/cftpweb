@@ -1,5 +1,13 @@
 [
   {
+    "code": 1113,
+    "key": "LOGIN_STATE_INVALID",
+    "source": "candbff",
+    "evidence": [
+      "candbff/handler/auth.go: Login / consumeOAuthState"
+    ]
+  },
+  {
     "code": 30356,
     "key": "GMALL_30356",
     "source": "gmall",

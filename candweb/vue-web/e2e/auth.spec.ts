@@ -42,6 +42,45 @@ test("登录回调成功后主动离开页面不会被旧定时器重新跳转",
   await expect(page).toHaveURL(/\/$/)
 })
 
+for (const language of ["zh", "en"] as const) {
+  test(`登录验证失效可重新发起登录并保留目标页面 (${language})`, async ({ page }) => {
+    let loginRequests = 0
+    let loginUrlRequests = 0
+    await page.addInitScript((language) => {
+      localStorage.setItem("app_lang", language)
+      sessionStorage.setItem("post_login_redirect", "/orders")
+    }, language)
+    await installCandidateApiMocks(page, ({ pathname, body }) => {
+      if (pathname === "/api/auth/login") {
+        loginRequests += 1
+        if ((body as { state?: string }).state === "fresh-state") {
+          return { data: { user: candidateUser } }
+        }
+        return apiErrorResponse(401, ApiErrorCodes.LOGIN_STATE_INVALID, language)
+      }
+      if (pathname === "/api/auth/login-url") {
+        loginUrlRequests += 1
+        return { data: { url: "http://127.0.0.1:4173/callback?code=fresh-code&state=fresh-state" } }
+      }
+      return undefined
+    })
+
+    await page.goto("/callback?code=old-code&state=old-state", { waitUntil: "domcontentloaded" })
+    await expect(page.getByRole("alert")).toHaveText(apiErrorMessage(ApiErrorCodes.LOGIN_STATE_INVALID, language))
+    await page.waitForTimeout(3_200)
+    await expect(page).toHaveURL(/state=old-state$/)
+    expect(loginRequests).toBe(1)
+    expect(loginUrlRequests).toBe(0)
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem("post_login_redirect"))).toBe("/orders")
+
+    await page.getByRole("button", { name: language === "zh" ? "重新登录" : "Sign in again", exact: true }).click()
+    await expect(page).toHaveURL(/\/orders$/)
+    expect(loginUrlRequests).toBe(1)
+    expect(loginRequests).toBe(2)
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem("post_login_redirect"))).toBeNull()
+  })
+}
+
 test("公共商城移动端菜单只保留语言和认证入口", async ({ page }) => {
   await page.setViewportSize({ width: 382, height: 739 })
   await installCandidateApiMocks(page)

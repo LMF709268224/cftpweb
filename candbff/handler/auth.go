@@ -69,6 +69,8 @@ func (h *Handler) GetLoginURL(w http.ResponseWriter, r *http.Request) {
 	parsedSigninURL.RawQuery = query.Encode()
 	signinURL = parsedSigninURL.String()
 	setOAuthStateCookie(w, r, oauthState)
+	slog.Info("OAuth login state issued", "request_id", w.Header().Get("X-Request-ID"),
+		"existing_state_count", len(readOAuthStates(r)), "ttl_seconds", int(oauthStateTTL.Seconds()))
 
 	WriteJSON(w, http.StatusOK, AuthURLRsp{URL: signinURL})
 }
@@ -88,7 +90,14 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !consumeOAuthState(w, r, input.State) {
-		WriteError(w, http.StatusUnauthorized, ErrAuthFailed, "invalid or expired login state")
+		states := readOAuthStates(r)
+		reason := "state_mismatch"
+		if len(states) == 0 {
+			reason = "state_cookie_missing_or_empty"
+		}
+		slog.Warn("OAuth login state rejected", "request_id", w.Header().Get("X-Request-ID"),
+			"reason", reason, "state_count", len(states))
+		WriteError(w, http.StatusUnauthorized, ErrLoginStateInvalid, "")
 		return
 	}
 

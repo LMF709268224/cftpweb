@@ -1503,7 +1503,11 @@ export const en: AppTranslations = {
         successTitle: "Authentication successful",
         successDesc: "Redirecting you. Please wait...",
         errorTitle: "Authentication issue",
-        redirectLoginHint: "Returning to the login page in 3 seconds"
+        restartLogin: "Sign in again",
+        restarting: "Opening sign-in page…",
+        backHome: "Back to home",
+        errorCodeLabel: "Error code",
+        requestIdLabel: "Request ID"
     },
     paymentReturnHandler: {
         title: "Payment Result",
