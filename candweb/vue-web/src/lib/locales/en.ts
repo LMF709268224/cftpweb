@@ -3,6 +3,8 @@ import type { AppTranslations } from "./zh"
 export const en: AppTranslations = {
     billing: {
         confirmOrder: "Confirm bill and continue",
+        preparing: "Preparing payment…",
+        loadingForm: "Loading payment form…",
         review: "Your bill has changed. Review the amounts below and confirm again.",
         pay: "Confirm payment",
         setup: "This period is free. Set up a payment method for renewal.",

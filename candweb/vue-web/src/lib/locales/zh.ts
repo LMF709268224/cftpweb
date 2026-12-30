@@ -1,6 +1,8 @@
 export const zh = {
     billing: {
         confirmOrder: "确认账单并继续",
+        preparing: "正在准备支付…",
+        loadingForm: "正在加载支付表单…",
         review: "账单已更新，请核对以下金额并重新确认。",
         pay: "确认付款",
         setup: "本期免费，请绑定下期续费方式。",

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
+import { Loader2 } from "lucide-vue-next"
 import { apiClient } from "@/lib/apiClient"
 import { ApiErrorCodes } from "@/lib/apiErrorCodes.generated"
 import { sanitizePaymentReturnPath } from "@/lib/payment"
@@ -22,6 +23,8 @@ const copy = computed(() => t.value.billing)
 const payment = ref<BillingPayment | null>(null)
 const busy = ref(false)
 const ready = ref(false)
+const loadingPhase = ref<"" | "preparing" | "form">("")
+const isBusy = computed(() => busy.value || loadingPhase.value !== "")
 const errorMessage = ref("")
 const processing = ref(false)
 const paid = ref(false)
@@ -37,9 +40,10 @@ let pollTimer: ReturnType<typeof setTimeout> | undefined
 let pollCount = 0
 const action = computed(() => payment.value?.next_action)
 const money = (n: number, currency: string) => formatCurrencyMinorAmount(n, currency)
-watch(busy, value => emit("busy", value), { flush: "sync" })
+watch(isBusy, value => emit("busy", value), { flush: "sync" })
 
 function destroyElement() {
+  loadingPhase.value = ""
   ready.value = false
   element?.destroy()
   element = null
@@ -125,9 +129,10 @@ async function startPolling() {
   await manualCheck(true)
 }
 async function initiate() {
-  if (busy.value || closed.value || paid.value || protocolError.value) return
+  if (isBusy.value || closed.value || paid.value || protocolError.value) return
   const current = generation
   busy.value = true
+  loadingPhase.value = "preparing"
   errorMessage.value = ""
   emit("status-change", "loading")
   try {
@@ -150,27 +155,45 @@ async function initiate() {
     payOrderId.value = validated.pay_order_ulid
     processing.value = false
     if (action.value === "BILLING_ACTION_PAY" || action.value === "BILLING_ACTION_SETUP") {
+      loadingPhase.value = "form"
       const [config, factory] = await Promise.all([apiClient("/api/public/config"), loadStripeFactory()])
       if (current !== generation) return
       if (!config?.stripe_publishable_key) throw new Error("Missing publishable key")
       stripe = factory(config.stripe_publishable_key, { locale: lang.value === "zh" ? "zh" : "en" })
       elements = stripe.elements({ clientSecret: validated.client_secret })
       element = elements.create("payment")
-      element.on("ready", () => { if (current === generation) ready.value = true })
-      element.on("loaderror", () => { if (current === generation) errorMessage.value = copy.value.failed })
+      element.on("ready", () => {
+        if (current !== generation) return
+        ready.value = true
+        loadingPhase.value = ""
+        emit("status-change", "embedded")
+      })
+      element.on("loaderror", () => {
+        if (current !== generation) return
+        ready.value = false
+        loadingPhase.value = ""
+        errorMessage.value = copy.value.failed
+        emit("status-change", "error")
+        emit("error", errorMessage.value)
+      })
       await nextTick()
       if (current !== generation) return
       element.mount(`#${containerId}`)
-      emit("status-change", "embedded")
     } else if (action.value !== "BILLING_ACTION_REVIEW") await startPolling()
   } catch (error: any) {
     if (current !== generation) return
+    loadingPhase.value = ""
     if (error?.errorCode === ApiErrorCodes.UPSTREAM_RESPONSE_INVALID) protocolError.value = true
     errorMessage.value = error?.name === "ApiClientError" ? error.message : copy.value.invalidResponse
     emit("status-change", "error")
     emit("error", errorMessage.value)
     try { await recoverOrder() } catch { /* Do not reinitiate until a successful status lookup. */ }
-  } finally { if (current === generation) busy.value = false }
+  } finally {
+    if (current === generation) {
+      if (loadingPhase.value === "preparing") loadingPhase.value = ""
+      busy.value = false
+    }
+  }
 }
 async function confirm() {
   if (busy.value || !ready.value || !elements) return
@@ -191,7 +214,7 @@ async function confirm() {
 </script>
 
 <template>
-  <div class="space-y-4" :aria-busy="busy">
+  <div class="space-y-4" :aria-busy="isBusy">
     <div v-if="payment?.bill" class="space-y-3 rounded-lg border p-4" data-testid="billing-bill">
       <p v-if="action === 'BILLING_ACTION_REVIEW'" role="status" class="text-amber-800">{{ copy.review }}</p>
       <div v-for="(line, i) in payment.bill.lines" :key="i" class="border-b pb-2 text-sm">
@@ -209,10 +232,20 @@ async function confirm() {
     <p v-if="errorMessage" role="alert" class="text-red-700">{{ errorMessage }}</p>
     <p v-if="action === 'BILLING_ACTION_SETUP'">{{ copy.setup }}</p>
     <p v-if="processing || paid" role="status">{{ action === 'BILLING_ACTION_SETTLED' || paid ? copy.settled : copy.processing }}</p>
+    <div v-if="loadingPhase" role="status" aria-live="polite" class="flex items-center gap-3 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-primary" data-testid="payment-loading">
+      <Loader2 class="h-5 w-5 shrink-0 animate-spin" aria-hidden="true" />
+      <span>{{ loadingPhase === 'preparing' ? copy.preparing : copy.loadingForm }}</span>
+    </div>
     <div v-if="!processing && (action === 'BILLING_ACTION_PAY' || action === 'BILLING_ACTION_SETUP')" :id="containerId" />
-    <button v-if="!protocolError && !closed && !paid && !processing && (!payment || action === 'BILLING_ACTION_REVIEW')" class="btn btn-primary" :disabled="busy || !quoteToken" @click="initiate">{{ copy.confirmOrder }}</button>
-    <button v-if="!closed && !paid && !processing && (action === 'BILLING_ACTION_PAY' || action === 'BILLING_ACTION_SETUP')" class="btn btn-primary" :disabled="busy || !ready" @click="confirm">{{ action === 'BILLING_ACTION_SETUP' ? copy.confirmSetup : copy.pay }}</button>
-    <button v-if="payOrderId && !paid" class="btn btn-outline" :disabled="busy" @click="manualCheck()">{{ copy.checkStatus }}</button>
+    <button v-if="!protocolError && !closed && !paid && !processing && (!payment || action === 'BILLING_ACTION_REVIEW')" class="btn btn-primary" :disabled="isBusy || !quoteToken" @click="initiate">
+      <Loader2 v-if="loadingPhase === 'preparing'" class="h-4 w-4 animate-spin" aria-hidden="true" />
+      {{ loadingPhase === 'preparing' ? copy.preparing : copy.confirmOrder }}
+    </button>
+    <button v-if="!closed && !paid && !processing && (action === 'BILLING_ACTION_PAY' || action === 'BILLING_ACTION_SETUP')" class="btn btn-primary" :disabled="isBusy || !ready" @click="confirm">
+      <Loader2 v-if="loadingPhase === 'form'" class="h-4 w-4 animate-spin" aria-hidden="true" />
+      {{ loadingPhase === 'form' ? copy.loadingForm : action === 'BILLING_ACTION_SETUP' ? copy.confirmSetup : copy.pay }}
+    </button>
+    <button v-if="payOrderId && !paid" class="btn btn-outline" :disabled="isBusy" @click="manualCheck()">{{ copy.checkStatus }}</button>
     <button v-if="!protocolError && errorMessage && payOrderId && !closed && !paid && !busy" class="btn btn-outline" @click="initiate">{{ t.paymentSession.retry }}</button>
   </div>
 </template>

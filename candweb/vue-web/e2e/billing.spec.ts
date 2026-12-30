@@ -9,14 +9,20 @@ const preview = { subtotal: 20000, total: 14400, preview_pay_amount: 14400, tax_
 
 async function stripeMock(page: Page) {
   await page.addInitScript(() => {
-    const state = { pay: 0, setup: 0, secret: "", returnURL: "" }
+    const state = { pay: 0, setup: 0, secret: "", returnURL: "", delayReady: false, ready: () => {}, fail: () => {} }
     ;(window as any).__billing = state
     ;(window as any).Stripe = () => ({
       elements: (options: any) => { state.secret = options.clientSecret; return { create: () => {
         const handlers: Record<string, () => void> = {}
         let node: HTMLElement | null = null
         return { on: (name: string, cb: () => void) => { handlers[name] = cb },
-          mount: (selector: string) => { node = document.querySelector(selector); if (node) node.textContent = "Payment Element"; handlers.ready?.() },
+          mount: (selector: string) => {
+            node = document.querySelector(selector)
+            if (node) node.textContent = "Payment Element"
+            state.ready = () => handlers.ready?.()
+            state.fail = () => handlers.loaderror?.()
+            if (!state.delayReady) state.ready()
+          },
           destroy: () => { if (node) node.textContent = "" },
         }
       } } },
@@ -27,6 +33,64 @@ async function stripeMock(page: Page) {
 }
 
 test.beforeEach(async ({ page }) => { await seedAuthenticatedCandidate(page); await stripeMock(page) })
+
+for (const language of ["zh", "en"]) test(`支付请求与表单加载分别显示转圈，真实就绪后才允许付款 (${language})`, async ({ page }) => {
+  let release!: () => void
+  const gate = new Promise<void>(resolve => { release = resolve })
+  let initiates = 0
+  await installCandidateApiMocks(page, async ({ pathname }) => {
+    if (pathname === "/api/orders") return { data: { orders: [], has_more: false } }
+    if (pathname === "/api/mall/payments/preview") return { data: preview }
+    if (pathname === "/api/mall/payments/initiate") {
+      initiates++
+      await gate
+      return { data: { pay_order_ulid: "pay-1", bill, next_action: "BILLING_ACTION_PAY", client_secret: "pi_test_secret" } }
+    }
+    return undefined
+  })
+  await page.goto("/payment-bridge?bizType=BUNDLE_PURCHASE&bizRefUlid=biz-1")
+  await page.evaluate(value => {
+    localStorage.setItem("app_lang", value)
+    window.dispatchEvent(new Event("lang_change"))
+  }, language)
+  await page.evaluate(() => { (window as any).__billing.delayReady = true })
+  const preparing = language === "zh" ? "正在准备支付…" : "Preparing payment…"
+  const loadingForm = language === "zh" ? "正在加载支付表单…" : "Loading payment form…"
+  await page.getByRole("button", { name: language === "zh" ? "确认账单并继续" : "Confirm bill and continue", exact: true }).click()
+  try {
+    await expect(page.getByTestId("payment-loading")).toHaveText(preparing)
+    await expect(page.getByTestId("payment-loading").locator("svg.animate-spin")).toBeVisible()
+    await expect(page.getByRole("button", { name: preparing, exact: true })).toBeDisabled()
+    await expect.poll(() => initiates).toBe(1)
+  } finally { release() }
+  await expect(page.getByTestId("payment-loading")).toHaveText(loadingForm)
+  await expect(page.getByRole("button", { name: loadingForm, exact: true })).toBeDisabled()
+  await expect(page.getByRole("button", { name: language === "zh" ? "查询支付结果" : "Check payment status", exact: true })).toBeDisabled()
+  await page.evaluate(() => (window as any).__billing.ready())
+  await expect(page.getByTestId("payment-loading")).toHaveCount(0)
+  await expect(page.getByRole("button", { name: language === "zh" ? "确认付款" : "Confirm payment", exact: true })).toBeEnabled()
+  expect(initiates).toBe(1)
+})
+
+for (const failure of ["initiate", "form"]) test(`支付加载 ${failure} 失败后停止转圈并提示错误`, async ({ page }) => {
+  await installCandidateApiMocks(page, ({ pathname }) => {
+    if (pathname === "/api/orders") return { data: { orders: [], has_more: false } }
+    if (pathname === "/api/mall/payments/preview") return { data: preview }
+    if (pathname === "/api/mall/payments/initiate") return { data: failure === "initiate" ? {} : { pay_order_ulid: "pay-1", bill, next_action: "BILLING_ACTION_PAY", client_secret: "pi_test_secret" } }
+    return undefined
+  })
+  await page.goto("/payment-bridge?bizType=BUNDLE_PURCHASE&bizRefUlid=biz-1")
+  await page.evaluate(() => { (window as any).__billing.delayReady = true })
+  await page.getByRole("button", { name: "确认账单并继续", exact: true }).click()
+  if (failure === "form") {
+    await expect(page.getByText("Payment Element", { exact: true })).toBeVisible()
+    await page.evaluate(() => (window as any).__billing.fail())
+    await expect(page.getByRole("button", { name: "重试", exact: true })).toBeEnabled()
+    await expect(page.getByRole("button", { name: "确认付款", exact: true })).toBeDisabled()
+  }
+  await expect(page.getByRole("alert")).toBeVisible()
+  await expect(page.getByTestId("payment-loading")).toHaveCount(0)
+})
 
 test("无效码提示原因，移除后重新确认才计费；金额变化必须再次确认", async ({ page }) => {
   const requests: any[] = []
