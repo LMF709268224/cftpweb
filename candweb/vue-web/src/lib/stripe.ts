@@ -1,3 +1,5 @@
+import { detailError } from "./errorFeedback"
+
 type StripeFactory = (publishableKey: string, options?: any) => any
 
 declare global {
@@ -43,11 +45,11 @@ export function loadStripeFactory() {
         finish()
         return
       }
-      finish(new Error("Stripe.js loaded without exposing Stripe"))
+      finish(detailError("stripeScriptMissing"))
     }
-    const handleError = () => finish(new Error("Failed to load Stripe.js"))
+    const handleError = () => finish(detailError("stripeScriptFailed"))
     const timeoutID = window.setTimeout(
-      () => finish(new Error("Timed out loading Stripe.js")),
+      () => finish(detailError("stripeScriptTimeout")),
       stripeLoadTimeoutMs,
     )
 

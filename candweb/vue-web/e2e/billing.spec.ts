@@ -146,7 +146,7 @@ for (const action of ["SETUP", "SETTLED", "PROCESSING", "UNSPECIFIED"]) {
     if (action === "SETUP") {
       await page.getByRole("button", { name: "绑定续费方式", exact: true }).click()
       expect(await page.evaluate(() => (window as any).__billing.setup)).toBe(1)
-    } else if (action === "UNSPECIFIED") await expect(page.getByRole("alert")).toContainText("暂时无法读取支付信息")
+    } else if (action === "UNSPECIFIED") await expect(page.getByRole("alert")).toContainText("支付服务返回的订单编号或下一步支付操作缺失／无效")
     else await expect(page.getByRole("status").filter({ hasText: action === "SETTLED" ? "账单已结清" : "正在确认支付结果" })).toBeVisible()
     expect(initiated).toBe(1)
     expect(await page.evaluate(() => (window as any).__billing.pay)).toBe(0)

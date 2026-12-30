@@ -70,7 +70,7 @@ func TestLoginRejectsMissingAuthorizationResponse(t *testing.T) {
 
 	(&Handler{}).Login(recorder, request)
 
-	assertHandlerAPIError(t, recorder, http.StatusBadRequest, ErrInvalidRequest)
+	assertHandlerAPIError(t, recorder, http.StatusBadRequest, "REQUEST_BODY_INVALID")
 }
 
 func TestLoginRejectsInvalidStateBeforeCallingCasdoor(t *testing.T) {

@@ -163,7 +163,7 @@ func TestGetCandidateEnrollmentDetailRejectsMissingIDBeforeCallingLMS(t *testing
 
 	(&Handler{Lms: lms}).GetCandidateEnrollmentDetail(recorder, request)
 
-	assertHandlerAPIError(t, recorder, http.StatusBadRequest, ErrInvalidRequest)
+	assertHandlerAPIError(t, recorder, http.StatusBadRequest, "REQUEST_FIELD_REQUIRED")
 	if lms.detailRequest != nil {
 		t.Fatal("missing enrollment ID must not call LMS")
 	}

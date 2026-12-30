@@ -96,7 +96,7 @@ test("格式按类别校验，Word 提供下载，替换失败保留当前列表
   await expect(row.getByRole("link", { name: "预览", exact: true })).toHaveCount(0)
   failUpload()
   await dialog.locator('[id="file-cv"]').setInputFiles({ name: "replacement.docx", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", buffer: Buffer.from("new cv") })
-  await expect(page.getByText(/上传失败: S3 upload failed: 500/)).toBeVisible()
+  await expect(page.getByText(/文件存储服务拒绝上传（HTTP 500）/)).toBeVisible()
   await expect(row).toContainText("cv.docx")
   await expect(row).not.toContainText("replacement.docx")
 })

@@ -71,6 +71,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { toast } from "vue-sonner"
 import { apiClient } from "@/lib/apiClient"
+import { detailError, requestErrorMessage, showRequestError } from "@/lib/errorFeedback"
 import { formatCurrencyMinorAmount } from "@/lib/display"
 import { useTranslation } from "@/lib/language"
 import CouponInputBlock from "@/components/CouponInputBlock.vue"
@@ -106,6 +107,7 @@ const couponInput = ref(normalizeCouponCodes(props.initialCouponCodes).join(", "
 const activeCouponCodes = ref<string[]>([])
 const couponPreviewLoading = ref(false)
 const couponErrorKind = ref<"" | "invalid" | "preview">("")
+const previewError = ref("")
 const invalidCoupons = ref<any[]>([])
 const checkoutAllowed = ref<boolean | null>(null)
 const checkoutBlockerReason = ref("")
@@ -115,7 +117,7 @@ let couponToastId: string | number | undefined
 const paymentBlocked = computed(() => couponPreviewLoading.value || !paymentPreview.value || checkoutAllowed.value !== true || couponErrorKind.value !== "" || !sameCouponCodes(couponInputCodes(), activeCouponCodes.value))
 const couponError = computed(() => {
   if (couponErrorKind.value === "invalid") return invalidCouponMessage(invalidCoupons.value)
-  if (couponErrorKind.value === "preview") return t.value.purchaseDialog.couponPreviewFailed
+  if (couponErrorKind.value === "preview") return previewError.value
   return ""
 })
 const couponNotice = computed(() => {
@@ -178,7 +180,7 @@ function validatePaymentPreview(value: any) {
     || typeof value.can_checkout !== "boolean"
     || !Array.isArray(value.invalid) || !Array.isArray(value.breakdown)
     || typeof value.quote_token !== "string" || (value.can_checkout && value.invalid.length === 0 && !value.quote_token)) {
-    throw new Error("Payment preview is incomplete")
+    throw detailError("paymentPreviewIncomplete")
   }
   return value
 }
@@ -239,8 +241,9 @@ async function refreshPaymentPreviewWithCoupons(codes: string[]) {
   } catch (error) {
     if (requestToken !== paymentPreviewRequestToken) return false
     console.error("Failed to fetch payment preview:", error)
+    previewError.value = requestErrorMessage(error, t.value.purchaseDialog.couponPreviewFailed)
     couponErrorKind.value = "preview"
-    couponToastId = toast.error(couponError.value, { description: couponNotice.value || undefined })
+    couponToastId = showRequestError(error, previewError.value)
     return false
   } finally {
     if (requestToken === paymentPreviewRequestToken) {

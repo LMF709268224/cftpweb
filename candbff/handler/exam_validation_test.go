@@ -85,7 +85,7 @@ func TestExamHandlersRejectInvalidRequestsBeforeCallingServices(t *testing.T) {
 
 			test.handle(&Handler{}, recorder, request)
 
-			code := ErrInvalidRequest
+			code := ErrorCode("REQUEST_FIELD_REQUIRED")
 			if test.name == "signup profile is required" {
 				code = "PROFILE_GENDER_INVALID"
 			}

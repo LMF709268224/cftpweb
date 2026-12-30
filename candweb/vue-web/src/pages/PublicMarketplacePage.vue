@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import { showRequestError } from "../lib/errorFeedback"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { RouterLink, useRouter } from "vue-router"
-import { toast } from "vue-sonner"
 import { AlertCircle, ArrowRight, BookOpen, Clock, Crown, LoaderCircle, Search } from "lucide-vue-next"
 import GfiHeader from "@/components/GfiHeader.vue"
 import { apiClient } from "@/lib/apiClient"
@@ -182,7 +182,7 @@ async function openCourse(productId: string) {
   } catch (error) {
     loginProductId.value = ""
     console.error("Unable to start GFI login:", error)
-    toast.error(t.value.loginPage.errorTitle)
+    showRequestError(error, t.value.loginPage.errorTitle)
   }
 }
 

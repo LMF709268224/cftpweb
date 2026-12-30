@@ -464,7 +464,7 @@ func TestMembershipHandlersRejectMissingRequiredFields(t *testing.T) {
 		cancelRecorder,
 		newCandidateHandlerRequest(http.MethodPost, "/api/membership/cancel", `{}`, "candidate-1", nil),
 	)
-	assertHandlerAPIError(t, cancelRecorder, http.StatusBadRequest, ErrInvalidRequest)
+	assertHandlerAPIError(t, cancelRecorder, http.StatusBadRequest, "REQUEST_FIELD_REQUIRED")
 
 	upgradeHandler := &Handler{}
 	previewRecorder := httptest.NewRecorder()
@@ -472,14 +472,14 @@ func TestMembershipHandlersRejectMissingRequiredFields(t *testing.T) {
 		previewRecorder,
 		newCandidateHandlerRequest(http.MethodPost, "/api/membership/upgrade/preview", `{}`, "candidate-1", nil),
 	)
-	assertHandlerAPIError(t, previewRecorder, http.StatusBadRequest, ErrInvalidRequest)
+	assertHandlerAPIError(t, previewRecorder, http.StatusBadRequest, "REQUEST_FIELD_REQUIRED")
 
 	upgradeRecorder := httptest.NewRecorder()
 	upgradeHandler.UpgradeMembership(
 		upgradeRecorder,
 		newCandidateHandlerRequest(http.MethodPost, "/api/membership/upgrade", `{}`, "candidate-1", nil),
 	)
-	assertHandlerAPIError(t, upgradeRecorder, http.StatusBadRequest, ErrInvalidRequest)
+	assertHandlerAPIError(t, upgradeRecorder, http.StatusBadRequest, "REQUEST_FIELD_REQUIRED")
 
 	invalidProrationRecorder := httptest.NewRecorder()
 	upgradeHandler.UpgradeMembership(
@@ -492,5 +492,5 @@ func TestMembershipHandlersRejectMissingRequiredFields(t *testing.T) {
 			nil,
 		),
 	)
-	assertHandlerAPIError(t, invalidProrationRecorder, http.StatusBadRequest, ErrInvalidRequest)
+	assertHandlerAPIError(t, invalidProrationRecorder, http.StatusBadRequest, "PRORATION_DATE_INVALID")
 }

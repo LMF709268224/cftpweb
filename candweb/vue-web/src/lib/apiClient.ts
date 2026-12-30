@@ -20,12 +20,14 @@ let refreshPromise: Promise<boolean> | null = null
 let loginRedirectScheduled = false
 
 type ApiClientErrorMeta = {
+  toastShown?: boolean
   errorCode?: number | string
   status?: number
   requestId?: string
 }
 
 export class ApiClientError extends Error {
+  toastShown: boolean
   errorCode?: number | string
   status?: number
   requestId?: string
@@ -33,6 +35,7 @@ export class ApiClientError extends Error {
   constructor(message: string, meta: ApiClientErrorMeta = {}) {
     super(message)
     this.name = "ApiClientError"
+    this.toastShown = meta.toastShown === true
     this.errorCode = meta.errorCode
     this.requestId = meta.requestId
     this.status = meta.status
@@ -145,7 +148,7 @@ async function requestApi(endpoint: string, options: ApiClientOptions, allowRefr
     const errorMsg = getErrorMessage(errorCode, currentLang)
     showErrorToast(errorMsg)
     telemetry.track("api_error", { url: endpoint, error_code: errorCode, message: errorMsg })
-    throw new ApiClientError(errorMsg, { errorCode })
+    throw new ApiClientError(errorMsg, { errorCode, toastShown: !suppressErrorToast })
   } finally {
     window.clearTimeout(timeoutId)
   }
@@ -162,10 +165,10 @@ async function requestApi(endpoint: string, options: ApiClientOptions, allowRefr
     data = await res.json()
   } catch {
     if (!res.ok) {
-      const errorMsg = getErrorMessage("UNKNOWN_ERROR", currentLang)
+      const errorMsg = getErrorMessage("HTTP_ERROR_RESPONSE", currentLang).replace("{{status}}", String(res.status))
       showErrorToast(errorMsg)
-      telemetry.track("api_error", { url: endpoint, error_code: "UNKNOWN_ERROR", status: res.status })
-      throw new ApiClientError(errorMsg, { errorCode: "UNKNOWN_ERROR", status: res.status })
+      telemetry.track("api_error", { url: endpoint, error_code: "HTTP_ERROR_RESPONSE", status: res.status })
+      throw new ApiClientError(errorMsg, { errorCode: "HTTP_ERROR_RESPONSE", status: res.status, requestId: res.headers.get("X-Request-ID") || undefined, toastShown: !suppressErrorToast })
     }
     return res
   }
@@ -192,6 +195,7 @@ async function requestApi(endpoint: string, options: ApiClientOptions, allowRefr
       status: res.status,
     })
     throw new ApiClientError(errorMsg, {
+      toastShown: !suppressErrorToast,
       errorCode,
       requestId,
       status: res.status,

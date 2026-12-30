@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { showRequestError } from "../lib/errorFeedback"
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
 import { useRoute } from "vue-router"
 import { toast } from "vue-sonner"
@@ -262,8 +263,8 @@ async function continueOrderPayment(order: OrderItem) {
     if (existing?.summary?.payment_status === "PAID") { await fetchOrders(); return }
     if (["CLOSED", "CANCELLED"].includes(existing.summary.order_status)) { await fetchOrders(); return }
     if (!Array.isArray(existing?.promo_codes)) throw new Error("Missing applied promotion codes")
-  } catch {
-    toast.error(t.value.billing.invalidResponse)
+  } catch (caughtError) {
+    showRequestError(caughtError, t.value.billing.invalidResponse)
     return
   }
   selectedOrderDetail.value = null
@@ -327,14 +328,14 @@ async function cancelOrder(order: OrderItem) {
       }),
     })
     if (res?.success === false) {
-      toast.error(t.value.orders.cancelOrderFailed)
+      toast.error(t.value.errorDetails.cancelUnconfirmed, { duration: 20_000, closeButton: true })
       return
     }
     toast.success(t.value.orders.cancelOrderSuccess)
     await fetchOrders(false)
   } catch (error) {
     console.error(error)
-    toast.error(t.value.orders.cancelOrderFailed)
+    showRequestError(error, t.value.orders.cancelOrderFailed)
   } finally {
     if (cancelLoading.value === order.bizRefUlid) cancelLoading.value = null
   }

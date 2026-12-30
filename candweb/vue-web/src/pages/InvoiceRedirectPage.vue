@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { requestErrorMessage } from "../lib/errorFeedback"
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { AlertTriangle, ArrowLeft, ExternalLink, Loader2, Receipt } from "lucide-vue-next"
@@ -51,7 +52,7 @@ async function loadInvoice() {
   } catch (err) {
     console.error("Failed to open invoice:", err)
     status.value = "error"
-    errorMessage.value = copy.value.failed
+    errorMessage.value = requestErrorMessage(err, copy.value.failed)
   }
 }
 

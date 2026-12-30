@@ -46,5 +46,5 @@ func WriteCasdoorError(w http.ResponseWriter, httpStatus int, method string, err
 		httpStatus = http.StatusBadRequest
 	}
 	slog.Error("Casdoor request failed", "method", method, "error_code", entry.Code, "request_id", w.Header().Get("X-Request-ID"), "error", err)
-	WriteError(w, httpStatus, ErrorCode(entry.Key), "")
+	writeErrorEntry(w, httpStatus, entry)
 }

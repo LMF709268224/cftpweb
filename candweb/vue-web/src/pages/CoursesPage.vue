@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { showRequestError } from "../lib/errorFeedback"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { RouterLink, useRoute, useRouter } from "vue-router"
 import { toast } from "vue-sonner"
@@ -194,7 +195,7 @@ async function fetchData() {
     if (requestId !== dataRequestId) return
     console.error(error)
     if (showPageError) loadError.value = true
-    toast.error(t.value.common.error)
+    showRequestError(error, t.value.common.error)
   } finally {
     if (requestId === dataRequestId) loading.value = false
   }

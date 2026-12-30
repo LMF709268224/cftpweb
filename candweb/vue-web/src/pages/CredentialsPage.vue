@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { showRequestError } from "../lib/errorFeedback"
 import { computed, onMounted, onUnmounted, ref, watch } from "vue"
 import { useRoute } from "vue-router"
 import { AlertCircle, Award, CheckCircle, Clock, Download, Eye, FileText, Loader2, X, XCircle } from "lucide-vue-next"
@@ -221,8 +222,7 @@ async function handleFileUpload(constraint: any, file: File) {
       method: "POST",
       body: JSON.stringify({ app_ulid: appId, cred_def_ulid: credentialDefinitionId(selectedDef.value), file_name: file.name, file_ext: fileExt, file_hash: fileHash, content_type: contentType, file_usage: constraintName }),
     })
-    const uploadRes = await uploadWithTimeout(res.upload_url, { method: "PUT", headers: new Headers(res.signed_headers || {}), body: file })
-    if (!uploadRes.ok) throw new Error(`S3 upload failed: ${uploadRes.status} ${uploadRes.statusText}`)
+    await uploadWithTimeout(res.upload_url, { method: "PUT", headers: new Headers(res.signed_headers || {}), body: file })
     const previousFile = uploadedFiles.value[constraintName]
     if (previousFile) URL.revokeObjectURL(previousFile.previewUrl)
     uploadedFiles.value = {
@@ -237,7 +237,7 @@ async function handleFileUpload(constraint: any, file: File) {
       },
     }
   } catch (err: any) {
-    toast.error(`${t.value.credentialsPage.uploadFailed}: ${err?.message || err}`)
+    showRequestError(err, `${t.value.credentialsPage.uploadFailed}: ${err?.message || err}`)
   } finally {
     uploadingConstraintName.value = ""
   }
@@ -286,8 +286,8 @@ async function handleSubmitApplication() {
     applicationPage.value = 1
     await fetchData()
     if (applicationId(submittedApplication)) openApplicationDetail(submittedApplication)
-  } catch {
-    toast.error(t.value.credentialsPage.submitFailed)
+  } catch (caughtError) {
+    showRequestError(caughtError, t.value.credentialsPage.submitFailed)
   } finally {
     isSubmitting.value = false
   }

@@ -1,5 +1,6 @@
 import { apiClient } from "@/lib/apiClient"
 import { rememberPostLoginRedirect } from "@/lib/authStorage"
+import { detailError } from "./errorFeedback"
 
 export async function startGfiLogin(postLoginRedirect?: string) {
   if (postLoginRedirect) rememberPostLoginRedirect(postLoginRedirect)
@@ -12,6 +13,6 @@ export async function startGfiLogin(postLoginRedirect?: string) {
     suppressAuthRedirect: true,
   })
 
-  if (!response?.url) throw new Error("AUTH_LOGIN_URL_MISSING")
+  if (!response?.url) throw detailError("loginURLMissing")
   window.location.assign(response.url)
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { showRequestError } from "../lib/errorFeedback"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { RouterLink, useRoute, useRouter } from "vue-router"
 import { toast } from "vue-sonner"
@@ -338,8 +339,8 @@ async function handleScheduleExam(exam: any, urlType: ExamBookingURLType) {
     } else {
       toast.error(t.value.examsPage.scheduleURLMissing)
     }
-  } catch {
-    toast.error(t.value.examsPage.scheduleFailed)
+  } catch (caughtError) {
+    showRequestError(caughtError, t.value.examsPage.scheduleFailed)
   } finally {
     scheduleLoadingExamId.value = null
   }
@@ -348,7 +349,7 @@ async function handleScheduleExam(exam: any, urlType: ExamBookingURLType) {
 async function handleApplyRetake(exam: any) {
   if (!canApplyRetake(exam) || retakeLoadingUnitId.value) return
   if (!exam.bundle_order_ulid) {
-    toast.error(t.value.common.error)
+    toast.error(t.value.errorDetails.retakeOrderMissing, { duration: 20_000, closeButton: true })
     return
   }
   retakeLoadingUnitId.value = exam.course_unit_ulid

@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import { showRequestError } from "../lib/errorFeedback"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useRoute } from "vue-router"
-import { toast } from "vue-sonner"
 import { ChevronDown, Languages, Menu, X } from "lucide-vue-next"
 import { isAuthenticated } from "@/lib/authStorage"
 import { startGfiLogin } from "@/lib/gfiLogin"
@@ -31,7 +31,7 @@ async function beginAuthentication() {
     await startGfiLogin()
   } catch (error) {
     console.error("Unable to start GFI login:", error)
-    toast.error(t.value.loginPage.errorTitle)
+    showRequestError(error, t.value.loginPage.errorTitle)
     authStarting.value = false
   }
 }

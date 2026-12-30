@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { showRequestError } from "../lib/errorFeedback"
 import { ApiErrorCodes } from "@/lib/apiErrorCodes.generated"
 import { computed, onMounted, ref, watch } from "vue"
 import { RouterLink, useRoute, useRouter } from "vue-router"
@@ -604,10 +605,10 @@ async function openCertificate() {
   try {
     const res = await apiClient(`/api/pipeline/${instancePipelineId.value}/certificate-url`)
     if (res?.view_url) window.open(res.view_url, "_blank", "noopener,noreferrer")
-    else toast.error(t.value.common.error)
+    else toast.error(t.value.errorDetails.certificateURLMissing, { duration: 20_000, closeButton: true })
   } catch (err) {
     console.error(err)
-    toast.error(t.value.learning.certificateUnavailableDesc)
+    showRequestError(err, t.value.learning.certificateUnavailableDesc)
   } finally {
     certificateLoading.value = false
   }
@@ -737,7 +738,7 @@ async function missingFinalQualificationIds() {
 async function handleFinalQualificationApplication() {
   if (finalQualificationLoading.value) return
   if (!pipelineId.value || finalQualificationIds.value.length === 0) {
-    toast.error(t.value.common.error)
+    toast.error(t.value.errorDetails.finalQualificationMissing, { duration: 20_000, closeButton: true })
     return
   }
   finalQualificationLoading.value = true
@@ -851,7 +852,7 @@ async function handleFinalQualificationApplication() {
     toast.info(t.value.learning.finalQualificationOrderCreated)
   } catch (error: any) {
     console.error(error)
-    toast.error(error?.message || t.value.common.error)
+    showRequestError(error, error?.message || t.value.common.error)
   } finally {
     finalQualificationLoading.value = false
   }
@@ -966,7 +967,7 @@ async function redirectToExistingStageOrder() {
     return true
   } catch (error) {
     console.error("Failed to check in-progress stage order", error)
-    toast.error(t.value.learning.stageExistingOrderCheckFailed, {
+    showRequestError(error, t.value.learning.stageExistingOrderCheckFailed, {
       action: {
         label: t.value.learning.stageExistingOrderViewOrders,
         onClick: () => void router.push("/orders"),
@@ -1019,7 +1020,7 @@ async function handleStagePaymentClick(stage: StageConfig) {
     if (orderResponse) await continueStageOrder(orderResponse, stage)
   } catch (err: any) {
     if (await recoverInProgressStageOrder(err)) return
-    toast.error(err.message || t.value.common.error)
+    showRequestError(err, err.message || t.value.common.error)
   } finally {
     stagePaymentLoading.value = false
     stagePaymentStageId.value = ""
@@ -1051,7 +1052,7 @@ async function handleStageExemptionSubmit(selection: { exemptedUnitIds: string[]
     if (orderResponse) await continueStageOrder(orderResponse, stage)
   } catch (err: any) {
     if (await recoverInProgressStageOrder(err)) return
-    toast.error(err.message || t.value.common.error)
+    showRequestError(err, err.message || t.value.common.error)
   } finally {
     stageExemptionSubmitting.value = false
   }

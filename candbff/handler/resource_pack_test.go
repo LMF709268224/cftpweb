@@ -385,7 +385,7 @@ func TestResourcePackHandlersRejectMissingIDsAndEmptyViewURL(t *testing.T) {
 			nil,
 		),
 	)
-	assertHandlerAPIError(t, filesRecorder, http.StatusBadRequest, ErrInvalidRequest)
+	assertHandlerAPIError(t, filesRecorder, http.StatusBadRequest, "REQUEST_FIELD_REQUIRED")
 
 	previewRecorder := httptest.NewRecorder()
 	handler.GetResourcePackFilePreviewURL(

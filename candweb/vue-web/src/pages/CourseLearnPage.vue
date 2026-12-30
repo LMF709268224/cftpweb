@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { showRequestError } from "../lib/errorFeedback"
 import { computed, nextTick, onMounted, ref, watch } from "vue"
 import { RouterLink, useRoute, useRouter } from "vue-router"
 import { toast } from "vue-sonner"
@@ -1239,8 +1240,8 @@ async function handleInlineScheduleExam(exam: any, urlType: ExamBookingURLType) 
     } else {
       toast.error(t.value.examsPage.scheduleURLMissing)
     }
-  } catch {
-    toast.error(t.value.examsPage.scheduleFailed)
+  } catch (caughtError) {
+    showRequestError(caughtError, t.value.examsPage.scheduleFailed)
   } finally {
     scheduleLoading.value = false
   }
@@ -1367,7 +1368,7 @@ async function redirectToExistingStageOrder() {
     return true
   } catch (error) {
     console.error("Failed to check in-progress stage order", error)
-    toast.error(t.value.learning.stageExistingOrderCheckFailed, {
+    showRequestError(error, t.value.learning.stageExistingOrderCheckFailed, {
       action: {
         label: t.value.learning.stageExistingOrderViewOrders,
         onClick: () => void router.push("/orders"),
@@ -1418,7 +1419,7 @@ async function handleStagePaymentClick() {
     if (orderResponse) await continueStageOrder(orderResponse, stage)
   } catch (err: any) {
     if (await recoverInProgressStageOrder(err)) return
-    toast.error(err.message || t.value.common.error)
+    showRequestError(err, err.message || t.value.common.error)
   } finally {
     stagePaymentLoading.value = false
   }
@@ -1449,7 +1450,7 @@ async function handleStageExemptionSubmit(selection: { exemptedUnitIds: string[]
     if (orderResponse) await continueStageOrder(orderResponse, stage)
   } catch (err: any) {
     if (await recoverInProgressStageOrder(err)) return
-    toast.error(err.message || t.value.common.error)
+    showRequestError(err, err.message || t.value.common.error)
   } finally {
     stageExemptionSubmitting.value = false
   }
@@ -1502,7 +1503,7 @@ async function handleStagePaymentComplete() {
 async function handleInlineApplyRetake(exam: any) {
   if (!canApplyRetake(exam) || retakeLoadingUnitId.value) return
   if (!exam.bundle_order_ulid) {
-    toast.error(t.value.common.error)
+    toast.error(t.value.errorDetails.retakeOrderMissing, { duration: 20_000, closeButton: true })
     return
   }
   retakeLoadingUnitId.value = exam.course_unit_ulid
@@ -1548,7 +1549,7 @@ async function handleInlineApplyRetake(exam: any) {
 function openExternalLesson() {
   const url = lesson.value?.external_url?.trim()
   if (!url) {
-    toast.error(t.value.common.error)
+    toast.error(t.value.errorDetails.externalURLMissing, { duration: 20_000, closeButton: true })
     return
   }
   window.open(url, "_blank", "noopener,noreferrer")
@@ -1566,7 +1567,7 @@ async function openTokenLesson() {
   if (openingTokenLesson.value) return
   const lessonId = currentLessonId.value
   if (!lessonId) {
-    toast.error(t.value.learning.externalCoursewareOpenFailed)
+    toast.error(t.value.errorDetails.lessonMissing, { duration: 20_000, closeButton: true })
     return
   }
 
@@ -1578,9 +1579,9 @@ async function openTokenLesson() {
     const url = externalCoursewareURL(access)
     if (target) target.location.replace(url)
     else window.open(url, "_blank", "noopener,noreferrer")
-  } catch {
+  } catch (error) {
     target?.close()
-    toast.error(t.value.learning.externalCoursewareOpenFailed)
+    showRequestError(error, t.value.learning.externalCoursewareOpenFailed)
   } finally {
     openingTokenLesson.value = false
   }
@@ -1590,7 +1591,7 @@ async function markCompleted() {
   if (markingLessonComplete.value) return
   const lessonId = currentLessonId.value
   if (!lessonId) {
-    toast.error(t.value.common.error)
+    toast.error(t.value.errorDetails.lessonMissing, { duration: 20_000, closeButton: true })
     return
   }
   if (currentLessonCompleted.value) {
@@ -1617,7 +1618,7 @@ async function markCompleted() {
 async function openLessonPdf() {
   const lessonId = currentLessonId.value
   if (!lessonId) {
-    toast.error(t.value.common.error)
+    toast.error(t.value.errorDetails.lessonMissing, { duration: 20_000, closeButton: true })
     return
   }
   sessionStorage.setItem(`lesson-pdf-preview-title:${lessonId}`, lesson.value?.title || t.value.preview.pdfTitle)
@@ -1636,7 +1637,7 @@ function openPreviewTab(url: string) {
 function openLessonVideo() {
   const lessonId = currentLessonId.value
   if (!lessonId) {
-    toast.error(t.value.common.error)
+    toast.error(t.value.errorDetails.lessonMissing, { duration: 20_000, closeButton: true })
     return
   }
   sessionStorage.setItem(`lesson-video-preview-title:${lessonId}`, lesson.value?.title || t.value.preview.videoTitle)
@@ -1667,7 +1668,7 @@ async function openMaterial(material: CourseMaterialSummary) {
       } else {
         window.open(res.url, "_blank", "noopener,noreferrer")
       }
-    } else toast.error(t.value.common.error)
+    } else toast.error(t.value.errorDetails.materialURLMissing, { duration: 20_000, closeButton: true })
   } catch {
     // apiClient handles localized errors.
   } finally {
@@ -1683,7 +1684,7 @@ async function downloadMaterial(material: CourseMaterialSummary) {
   try {
     const res = await apiClient(`/api/pipeline/materials/${materialId}/url`)
     if (!res?.url) {
-      toast.error(t.value.common.error)
+      toast.error(t.value.errorDetails.materialURLMissing, { duration: 20_000, closeButton: true })
       return
     }
     const link = document.createElement("a")

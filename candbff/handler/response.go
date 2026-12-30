@@ -38,11 +38,8 @@ func WriteJSON(w http.ResponseWriter, httpStatus int, data interface{}) {
 }
 
 func WriteError(w http.ResponseWriter, httpStatus int, errorCode ErrorCode, message string) {
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.WriteHeader(httpStatus)
-
 	if message != "" {
-		slog.Warn("API error", "status", httpStatus, "error_code", errorCode, "detail", message)
+		slog.Warn("API error", "status", httpStatus, "error_code", errorCode, "request_id", w.Header().Get("X-Request-ID"), "detail", message)
 	}
 
 	entry, registered := apierrors.Lookup(string(errorCode))
@@ -53,13 +50,18 @@ func WriteError(w http.ResponseWriter, httpStatus int, errorCode ErrorCode, mess
 	}
 	if specific, ok := apierrors.Match("candbff", string(errorCode), "", message); ok {
 		entry = specific
-		errorCode = ErrorCode(specific.Key)
 	}
+	writeErrorEntry(w, httpStatus, entry)
+}
+
+func writeErrorEntry(w http.ResponseWriter, httpStatus int, entry apierrors.Entry) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(httpStatus)
 	publicMessage := entry.Message(w.Header().Get("Content-Language"))
 
 	resp := apiResponse{
 		Code:      httpStatus,
-		ErrorCode: errorCode,
+		ErrorCode: ErrorCode(entry.Key),
 		Message:   publicMessage,
 	}
 
@@ -78,7 +80,7 @@ func HandleAppError(w http.ResponseWriter, err *AppError) {
 func WriteDependencyError(w http.ResponseWriter, httpStatus int, err error) {
 	if entry, ok := apierrors.Resolve(err); ok {
 		slog.Error("Dependency request failed", "error_code", entry.Code, "request_id", w.Header().Get("X-Request-ID"), "error", err)
-		WriteError(w, httpStatus, ErrorCode(entry.Key), "")
+		writeErrorEntry(w, httpStatus, entry)
 		return
 	}
 	WriteError(w, httpStatus, ErrInternal, "invalid dependency response")
@@ -155,7 +157,11 @@ func handleGrpcError(w http.ResponseWriter, ctx context.Context, err error) {
 	} else {
 		slog.Error("Downstream error has no registered source", "grpc_code", st.Code(), "error", err)
 	}
-	WriteError(w, httpStatus, errorCode, st.Message())
+	if entry, known := apierrors.Resolve(err); known {
+		writeErrorEntry(w, httpStatus, entry)
+	} else {
+		WriteError(w, httpStatus, errorCode, st.Message())
+	}
 }
 
 // nopResponseWriter is a dummy ResponseWriter used solely to satisfy http.MaxBytesReader

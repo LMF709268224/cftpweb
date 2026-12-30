@@ -215,7 +215,7 @@ func TestQuizHandlersRejectMissingIDsAndMalformedBodies(t *testing.T) {
 		takeRecorder,
 		newCandidateHandlerRequest(http.MethodPost, "/api/quizzes//take", "", "candidate-1", nil),
 	)
-	assertHandlerAPIError(t, takeRecorder, http.StatusBadRequest, ErrInvalidRequest)
+	assertHandlerAPIError(t, takeRecorder, http.StatusBadRequest, "REQUEST_FIELD_REQUIRED")
 
 	submitRecorder := httptest.NewRecorder()
 	handler.SubmitQuiz(
@@ -228,5 +228,5 @@ func TestQuizHandlersRejectMissingIDsAndMalformedBodies(t *testing.T) {
 			map[string]string{"attemptId": "attempt-1"},
 		),
 	)
-	assertHandlerAPIError(t, submitRecorder, http.StatusBadRequest, ErrInvalidRequest)
+	assertHandlerAPIError(t, submitRecorder, http.StatusBadRequest, "REQUEST_BODY_INVALID")
 }

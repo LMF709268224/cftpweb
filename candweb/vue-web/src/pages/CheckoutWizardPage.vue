@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { showRequestError } from "../lib/errorFeedback"
 import { ApiErrorCodes } from "@/lib/apiErrorCodes.generated"
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from "vue"
 import { useRoute, useRouter } from "vue-router"
@@ -624,7 +625,7 @@ watch(paymentMode, () => {
   if (!bundleData.value) return
   void refreshPricingEvaluation().catch((error) => {
     console.error("Failed to refresh pricing after payment mode change", error)
-    toast.error(t.value.checkoutWizard.pricingRefreshFailed)
+    showRequestError(error, t.value.checkoutWizard.pricingRefreshFailed)
   })
 })
 
@@ -799,7 +800,7 @@ async function fetchBundleInfo() {
     await loadPurchaseReadyBundleInfo()
   } catch (err) {
     console.error(err)
-    toast.error(err instanceof Error && err.message
+    showRequestError(err, err instanceof Error && err.message
       ? err.message
       : t.value.common.error)
   } finally {
@@ -1186,7 +1187,7 @@ async function openQualificationUpload(unit: any) {
     await openQualificationEditor(unit)
   } catch (error) {
     console.error("Failed to open qualification upload", error)
-    toast.error(t.value.credentialsPage.materialRequirementsUnavailable)
+    showRequestError(error, t.value.credentialsPage.materialRequirementsUnavailable)
   }
 }
 
@@ -1203,7 +1204,7 @@ async function selectQualificationForUnit(unit: any, qualificationId: unknown) {
     await openQualificationEditor(unit, qualId)
   } catch (error) {
     console.error(error)
-    toast.error(t.value.checkoutWizard.qualificationApplicationFailed)
+    showRequestError(error, t.value.checkoutWizard.qualificationApplicationFailed)
   }
 }
 
@@ -1262,14 +1263,11 @@ async function uploadQualificationFile(unit: any, constraint: any, file: File) {
         file_usage: constraintName,
       }),
     })
-    const uploadResponse = await uploadWithTimeout(upload.upload_url, {
+    await uploadWithTimeout(upload.upload_url, {
       method: "PUT",
       headers: new Headers(upload.signed_headers || {}),
       body: file,
     })
-    if (!uploadResponse.ok) {
-      throw new Error(`S3 upload failed: ${uploadResponse.status} ${uploadResponse.statusText}`)
-    }
     if (selectedQualificationIdForUnit(unit) !== qualId || qualificationEditorAppIds.value[unitId] !== appId || qualificationApplicationId(qualificationApplications.value[qualId]) !== appId) return
     const previousFile = qualificationFilesForUnit(unitId)[constraintName]
     if (previousFile) URL.revokeObjectURL(previousFile.previewUrl)
@@ -1289,7 +1287,7 @@ async function uploadQualificationFile(unit: any, constraint: any, file: File) {
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error || "")
-    toast.error(`${t.value.credentialsPage.uploadFailed}: ${message}`)
+    showRequestError(error, `${t.value.credentialsPage.uploadFailed}: ${message}`)
   } finally {
     qualificationUploadingKey.value = ""
   }
@@ -1394,7 +1392,7 @@ async function submitQualificationApplication(unit: any): Promise<boolean> {
     return true
   } catch (error) {
     console.error(error)
-    toast.error(t.value.credentialsPage.submitFailed)
+    showRequestError(error, t.value.credentialsPage.submitFailed)
     return false
   } finally {
     qualificationSubmittingUnitId.value = ""
@@ -1431,7 +1429,7 @@ async function resumeQualificationUploadAfterPayment() {
       await openQualificationEditor(unit, qualId)
     } catch (error) {
       console.error(error)
-      toast.error(t.value.checkoutWizard.qualificationApplicationFailed)
+      showRequestError(error, t.value.checkoutWizard.qualificationApplicationFailed)
     }
   }))
   const nextQuery = { ...route.query }
@@ -1632,12 +1630,12 @@ async function cancelUnpaidApplicationOrder(unit: any) {
   refreshingApplications.value = true
   try {
     const response = await apiClient("/api/orders/cancel", { method: "POST", body: JSON.stringify({ biz_type: "CREDENTIAL_APPLICATION", biz_ref_ulid: orderId }) })
-    if (response?.success !== true) throw new Error("Cancellation unconfirmed")
-  } catch {
-    toast.error(t.value.checkoutWizard.cancelPaymentOrderFailed)
+    if (response?.success !== true) throw new Error(t.value.errorDetails.cancelUnconfirmed)
+  } catch (caughtError) {
+    showRequestError(caughtError, t.value.checkoutWizard.cancelPaymentOrderFailed)
   } finally {
     try { await refreshAfterApplicationChange() }
-    catch { toast.error(t.value.credentialsPage.withdrawRefreshFailed, { duration: 20_000 }) }
+    catch (error) { showRequestError(error, t.value.credentialsPage.withdrawRefreshFailed) }
   }
 }
 
@@ -1686,7 +1684,7 @@ async function setExemptionDecision(unit: any, decision: "exempt" | "waive") {
         await openQualificationEditor(unit, qualificationIds[0])
       } catch (error) {
         console.error(error)
-        toast.error(t.value.checkoutWizard.qualificationApplicationFailed)
+        showRequestError(error, t.value.checkoutWizard.qualificationApplicationFailed)
       }
     } else {
       expandedQualificationUnitIds.value = {
@@ -1710,7 +1708,7 @@ async function setExemptionDecision(unit: any, decision: "exempt" | "waive") {
   waivedExemptionUnitIds.value = nextWaivers
   if (refreshAfterWaiver) {
     try { await refreshAfterApplicationChange() }
-    catch { toast.error(t.value.credentialsPage.withdrawRefreshFailed, { duration: 20_000 }) }
+    catch (error) { showRequestError(error, t.value.credentialsPage.withdrawRefreshFailed) }
   }
 }
 
@@ -1768,7 +1766,7 @@ function qualificationApplicationActionLabel(unit: any) {
 async function startSelectedQualificationApplications() {
   const unit = qualificationOrderTargetUnit.value
   if (!unit || !pipelineId.value || !bundleId) {
-    toast.error(t.value.checkoutWizard.qualificationApplicationFailed)
+    toast.error(t.value.errorDetails.qualificationSelectionMissing, { duration: 20_000, closeButton: true })
     return
   }
 
@@ -1851,7 +1849,7 @@ async function startSelectedQualificationApplications() {
     }
     if (isCredentialApplicationPaymentStatus(orderStatus)) {
       if (!orderId) {
-        throw new Error(t.value.checkoutWizard.qualificationApplicationFailed)
+        throw new Error(t.value.errorDetails.applicationOrderMissing)
       }
       activeCredentialQualIds.value = [qualId]
       activeCredentialUnitIds.value = [unitId]
@@ -1863,7 +1861,7 @@ async function startSelectedQualificationApplications() {
     toast.info(t.value.checkoutWizard.qualificationApplicationCreated)
   } catch (error) {
     console.error(error)
-    toast.error(error instanceof Error && error.message
+    showRequestError(error, error instanceof Error && error.message
       ? error.message
       : t.value.checkoutWizard.qualificationApplicationFailed)
   } finally {
@@ -1874,7 +1872,7 @@ async function startSelectedQualificationApplications() {
 function requestSelectedQualificationApplications(unit: any) {
   const unitId = String(unit?.unit_id || "").trim()
   if (!unitId || !selectedExemptionUnitIds.value[unitId]) {
-    toast.error(t.value.checkoutWizard.qualificationApplicationFailed)
+    toast.error(t.value.errorDetails.exemptionNotSelected, { duration: 20_000, closeButton: true })
     return
   }
   if (!selectedQualificationIdForUnit(unit)) {
@@ -2006,7 +2004,7 @@ async function nextFromStep1() {
     }
   } catch (error) {
     console.error(error)
-    toast.error(t.value.checkoutWizard.pricingRefreshFailed)
+    showRequestError(error, t.value.checkoutWizard.pricingRefreshFailed)
     return
   }
   currentStep.value = 2
@@ -2299,7 +2297,7 @@ async function createPurchaseOrder() {
     throw new Error(response?.message || t.value.checkoutWizard.orderCreationFailed)
   }
   if (!orderId) {
-    throw new Error(t.value.checkoutWizard.orderCreationFailed)
+    throw new Error(t.value.errorDetails.purchaseOrderMissing)
   }
 
   if (isCompletedStatus(orderStatus)) {
@@ -2335,7 +2333,7 @@ async function confirmAndPay() {
     throw new Error(eligibilityBlockerMessage(hardEligibilityBlockers.value[0]))
   } catch (err) {
     console.error(err)
-    toast.error(err instanceof Error && err.message
+    showRequestError(err, err instanceof Error && err.message
       ? err.message
       : t.value.checkoutWizard.orderCreationFailed)
   } finally {
@@ -2374,7 +2372,7 @@ async function cancelPaymentOrderAndReturn() {
     toast.success(t.value.checkoutWizard.cancelPaymentOrderSuccess)
   } catch (error) {
     console.error(error)
-    toast.error(error instanceof Error && error.message
+    showRequestError(error, error instanceof Error && error.message
       ? error.message
       : t.value.checkoutWizard.cancelPaymentOrderFailed)
   } finally {

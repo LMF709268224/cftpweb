@@ -6,6 +6,7 @@ import CheckoutPaymentPanel from "@/components/CheckoutPaymentPanel.vue"
 import { apiClient } from "@/lib/apiClient"
 import { sanitizePaymentReturnPath, type PendingPaymentSession } from "@/lib/payment"
 import { useTranslation } from "@/lib/language"
+import { detailError, requestErrorMessage } from "@/lib/errorFeedback"
 
 const route = useRoute()
 const router = useRouter()
@@ -35,7 +36,7 @@ async function hydrateSession() {
   if (session.value.orderId) await loadOrder()
   else {
     ready.value = Boolean(session.value.bizType && session.value.bizRefUlid)
-    if (!ready.value) { resultError.value = true; resultMessage.value = t.value.billing.invalidResponse }
+    if (!ready.value) { resultError.value = true; resultMessage.value = t.value.errorDetails.paymentContextMissing }
   }
 }
 
@@ -45,7 +46,7 @@ async function loadOrder() {
     const order = await apiClient(`/api/orders/${encodeURIComponent(session.value.orderId!)}`)
     if (disposed) return
     const summary = order?.summary
-    if (typeof summary?.payment_status !== "string" || !summary.payment_status) throw new Error("Missing payment status")
+    if (typeof summary?.payment_status !== "string" || !summary.payment_status) throw detailError("paymentStatusMissing")
     resultError.value = false
     if (summary.payment_status === "PAID") { resultMessage.value = t.value.billing.settled; return }
     if (["CLOSED", "CANCELLED"].includes(summary.order_status)) { resultMessage.value = t.value.billing.closed; return }
@@ -54,12 +55,12 @@ async function loadOrder() {
       if (checks++ < 24) timer = setTimeout(() => void loadOrder(), 5000)
       return
     }
-    if (!summary.biz_type || !summary.biz_ref_ulid || !Array.isArray(order.promo_codes)) throw new Error("Missing order payment context")
+    if (!summary.biz_type || !summary.biz_ref_ulid || !Array.isArray(order.promo_codes)) throw detailError("paymentContextMissing")
     session.value.bizType = summary.biz_type
     session.value.bizRefUlid = summary.biz_ref_ulid
     promoCodes.value = order.promo_codes
     ready.value = true
-  } catch { if (!disposed) { resultError.value = true; resultMessage.value = t.value.billing.invalidResponse } }
+  } catch (error) { if (!disposed) { resultError.value = true; resultMessage.value = requestErrorMessage(error, t.value.billing.invalidResponse) } }
 }
 onBeforeUnmount(() => { disposed = true; clearTimeout(timer) })
 

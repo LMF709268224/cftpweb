@@ -245,7 +245,7 @@ func TestListOrdersRejectsUnsupportedBusinessTypeBeforeCallingMall(t *testing.T)
 
 	(&Handler{Mall: mall}).ListOrders(recorder, request)
 
-	assertHandlerAPIError(t, recorder, http.StatusBadRequest, ErrInvalidRequest)
+	assertHandlerAPIError(t, recorder, http.StatusBadRequest, "PAYMENT_BUSINESS_TYPE_INVALID")
 	if len(mall.listRequests) != 0 {
 		t.Fatal("unsupported business type must not call ListOrders")
 	}
@@ -432,7 +432,7 @@ func TestCancelOrderRejectsCompletedOrder(t *testing.T) {
 
 	(&Handler{Mall: mall}).CancelOrder(recorder, request)
 
-	assertHandlerAPIError(t, recorder, http.StatusConflict, ErrPrecondition)
+	assertHandlerAPIError(t, recorder, http.StatusConflict, "ORDER_CANCEL_STATE")
 	if mall.cancelRequest != nil {
 		t.Fatal("completed order must not be sent to CancelBusinessOrder")
 	}

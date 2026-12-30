@@ -259,7 +259,7 @@ func TestMessageHandlersRejectInvalidOperationsBeforeCallingService(t *testing.T
 			nil,
 		),
 	)
-	assertHandlerAPIError(t, statusRecorder, http.StatusBadRequest, ErrInvalidRequest)
+	assertHandlerAPIError(t, statusRecorder, http.StatusBadRequest, "MESSAGE_STATUS_INVALID")
 	if client.listRequest != nil {
 		t.Fatal("ListMessages was called for unsupported status")
 	}
@@ -275,7 +275,7 @@ func TestMessageHandlersRejectInvalidOperationsBeforeCallingService(t *testing.T
 			nil,
 		),
 	)
-	assertHandlerAPIError(t, markRecorder, http.StatusBadRequest, ErrInvalidRequest)
+	assertHandlerAPIError(t, markRecorder, http.StatusBadRequest, "REQUEST_FIELD_REQUIRED")
 	if client.markCalls != 0 {
 		t.Fatalf("MarkAsRead calls = %d, want 0", client.markCalls)
 	}
@@ -291,7 +291,7 @@ func TestMessageHandlersRejectInvalidOperationsBeforeCallingService(t *testing.T
 			nil,
 		),
 	)
-	assertHandlerAPIError(t, deleteRecorder, http.StatusBadRequest, ErrInvalidRequest)
+	assertHandlerAPIError(t, deleteRecorder, http.StatusBadRequest, "REQUEST_FIELD_REQUIRED")
 	if client.deleteCalls != 0 {
 		t.Fatalf("DeleteMessages calls = %d, want 0", client.deleteCalls)
 	}

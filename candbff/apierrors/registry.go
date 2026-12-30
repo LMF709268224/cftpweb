@@ -21,16 +21,19 @@ var englishJSON []byte
 
 var chineseMessages map[int]string
 var englishMessages map[int]string
+var chineseDetails detailCatalog
+var englishDetails detailCatalog
 
 type Entry struct {
-	Code     int      `json:"code"`
-	Key      string   `json:"key"`
-	Source   string   `json:"source"`
-	Methods  []string `json:"methods,omitempty"`
-	Status   string   `json:"status,omitempty"`
-	Template string   `json:"template,omitempty"`
-	Aliases  []string `json:"aliases,omitempty"`
-	Evidence []string `json:"evidence"`
+	Code        int      `json:"code"`
+	Key         string   `json:"key"`
+	Source      string   `json:"source"`
+	Methods     []string `json:"methods,omitempty"`
+	Status      string   `json:"status,omitempty"`
+	Template    string   `json:"template,omitempty"`
+	Aliases     []string `json:"aliases,omitempty"`
+	Evidence    []string `json:"evidence"`
+	matchedText string
 }
 
 var Entries []Entry
@@ -49,6 +52,9 @@ func init() {
 	if englishMessages, err = loadMessages(englishJSON, Entries); err != nil {
 		panic(fmt.Errorf("invalid English error messages: %w", err))
 	}
+	chineseDetails = loadDetails(chineseJSON)
+	englishDetails = loadDetails(englishJSON)
+	validateDetailLanguages()
 	byKey = map[string]Entry{}
 	byCode = map[int]Entry{}
 	patterns = map[int][]*regexp.Regexp{}
@@ -76,6 +82,12 @@ func init() {
 // Both catalogs must contain exactly the registered codes; missing translations
 // are configuration errors, never replaced with text from another language.
 func loadMessages(data []byte, entries []Entry) (map[int]string, error) {
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return nil, err
+	}
+	delete(raw, "_details")
+	data, _ = json.Marshal(raw)
 	var messages map[int]string
 	if err := json.Unmarshal(data, &messages); err != nil {
 		return nil, err
@@ -129,9 +141,9 @@ func Lookup(key string) (Entry, bool)   { e, ok := byKey[key]; return e, ok }
 func LookupCode(code int) (Entry, bool) { e, ok := byCode[code]; return e, ok }
 func (e Entry) Message(language string) string {
 	if strings.HasPrefix(strings.ToLower(language), "zh") {
-		return chineseMessages[e.Code]
+		return e.withDetails(chineseMessages[e.Code], chineseDetails)
 	}
-	return englishMessages[e.Code]
+	return e.withDetails(englishMessages[e.Code], englishDetails)
 }
 
 func Match(source, method, status, text string) (Entry, bool) {
@@ -153,6 +165,7 @@ func Match(source, method, status, text string) (Entry, bool) {
 			}
 			for _, pattern := range patterns[e.Code] {
 				if pattern.MatchString(text) {
+					e.matchedText = text
 					return e, true
 				}
 			}

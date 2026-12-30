@@ -565,7 +565,11 @@ func TestCredentialHandlersRejectInvalidRequestsBeforeCallingServices(t *testing
 
 			test.handle(&Handler{}, recorder, request)
 
-			assertHandlerAPIError(t, recorder, http.StatusBadRequest, ErrInvalidRequest)
+			code := ErrorCode("REQUEST_FIELD_REQUIRED")
+			if test.name == "application order accepts exactly one qualification" {
+				code = "ONE_QUALIFICATION_REQUIRED"
+			}
+			assertHandlerAPIError(t, recorder, http.StatusBadRequest, code)
 		})
 	}
 }

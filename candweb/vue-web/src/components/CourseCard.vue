@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { showRequestError } from "../lib/errorFeedback"
 import { computed, ref } from "vue"
 import { RouterLink, useRouter } from "vue-router"
 import { toast } from "vue-sonner"
@@ -309,7 +310,7 @@ async function handleCardClick() {
       await startGfiLogin()
     } catch (error) {
       console.error("Unable to start GFI login:", error)
-      toast.error(t.value.loginPage.errorTitle)
+      showRequestError(error, t.value.loginPage.errorTitle)
     }
     return
   }

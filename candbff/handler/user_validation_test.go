@@ -37,7 +37,7 @@ func TestUserHandlersRejectInvalidRequestsBeforeCallingCasdoor(t *testing.T) {
 			nil,
 		),
 	)
-	assertHandlerAPIError(t, passwordRecorder, http.StatusBadRequest, ErrInvalidRequest)
+	assertHandlerAPIError(t, passwordRecorder, http.StatusBadRequest, "PASSWORD_FIELDS_REQUIRED")
 
 }
 

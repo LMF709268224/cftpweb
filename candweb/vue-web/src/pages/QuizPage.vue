@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { showRequestError } from "../lib/errorFeedback"
 import { ApiErrorCodes } from "@/lib/apiErrorCodes.generated"
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router"
@@ -361,7 +362,7 @@ async function loadAttemptDetail() {
     }
     return res
   } catch (err) {
-    toast.error(t.value.learning?.quizDetailLoadFailed || t.value.common.error)
+    showRequestError(err, t.value.learning?.quizDetailLoadFailed || t.value.common.error)
   }
 }
 

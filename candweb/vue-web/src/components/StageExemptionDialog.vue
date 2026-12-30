@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { showRequestError } from "../lib/errorFeedback"
 import { ApiErrorCodes } from "@/lib/apiErrorCodes.generated"
 import { computed, ref, watch } from "vue"
 import { useRouter } from "vue-router"
@@ -547,7 +548,7 @@ async function confirmQualificationApplication() {
       return
     }
     if (orderNeedsReviewFeePayment(orderStatus)) {
-      if (!orderId) throw new Error(t.value.checkoutWizard.qualificationApplicationFailed)
+      if (!orderId) throw new Error(t.value.errorDetails.applicationOrderMissing)
       credentialPaymentSession.value = {
         orderId,
         qualificationId: target.qualificationId,
@@ -568,7 +569,7 @@ async function confirmQualificationApplication() {
     toast.info(t.value.checkoutWizard.qualificationApplicationCreated)
   } catch (error: any) {
     console.error(error)
-    toast.error(error?.message || t.value.checkoutWizard.qualificationApplicationFailed)
+    showRequestError(error, error?.message || t.value.checkoutWizard.qualificationApplicationFailed)
   } finally {
     applicationLoadingUnitId.value = ""
   }

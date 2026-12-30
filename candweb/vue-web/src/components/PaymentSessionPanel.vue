@@ -8,6 +8,7 @@ import { validateBillingPayment, type BillingPayment } from "@/lib/billing"
 import { useTranslation } from "@/lib/language"
 import { formatCurrencyMinorAmount } from "@/lib/display"
 import { loadStripeFactory } from "@/lib/stripe"
+import { detailError, requestErrorMessage } from "@/lib/errorFeedback"
 
 const props = withDefaults(defineProps<{
   bizType: string; bizRefUlid: string; quoteToken: string; orderId?: string; source?: string; returnPath?: string
@@ -95,7 +96,7 @@ async function checkStatus(auto = false) {
   clearTimeout(pollTimer)
   const order = await apiClient(`/api/orders/${encodeURIComponent(payOrderId.value)}`, { suppressErrorToast: true })
   if (current !== generation) return true
-  if (typeof order?.summary?.payment_status !== "string" || !order.summary.payment_status) throw new Error("Missing payment status")
+  if (typeof order?.summary?.payment_status !== "string" || !order.summary.payment_status) throw detailError("paymentStatusMissing")
   if (order.summary.payment_status === "PAID") { finish(); return true }
   if (["CLOSED", "CANCELLED"].includes(order.summary.order_status)) {
     closed.value = true; processing.value = false; destroyElement(); errorMessage.value = copy.value.closed; return true
@@ -109,19 +110,19 @@ async function recoverOrder() {
   const query = new URLSearchParams({ biz_type: props.bizType, biz_ref_ulid: props.bizRefUlid })
   const response = await apiClient(`/api/orders?${query}`, { suppressErrorToast: true })
   if (current !== generation) return true
-  if (!Array.isArray(response?.orders) || response.has_more !== false) throw new Error("Incomplete payment recovery response")
+  if (!Array.isArray(response?.orders) || response.has_more !== false) throw detailError("paymentRecoveryIncomplete")
   const matches = response.orders.filter((order: any) => order.biz_type === props.bizType && order.biz_ref_ulid === props.bizRefUlid)
   const paidOrder = matches.find((order: any) => order.payment_status === "PAID")
   const active = matches.filter((order: any) => !["CLOSED", "CANCELLED"].includes(order.order_status))
-  if (active.length > 1 && !paidOrder) throw new Error("Ambiguous active payment order")
+  if (active.length > 1 && !paidOrder) throw detailError("paymentOrderAmbiguous")
   const order = paidOrder || active[0]
   if (!order) return false
-  if (typeof order.order_id !== "string" || !order.order_id) throw new Error("Missing payment order ID")
+  if (typeof order.order_id !== "string" || !order.order_id) throw detailError("paymentOrderMissing")
   payOrderId.value = order.order_id
   return checkStatus()
 }
 async function manualCheck(auto = false) {
-  try { await checkStatus(auto) } catch { errorMessage.value = copy.value.failed }
+  try { await checkStatus(auto) } catch (error) { errorMessage.value = requestErrorMessage(error, t.value.errorDetails.paymentCheckFailed) }
 }
 async function startPolling() {
   processing.value = true
@@ -139,16 +140,16 @@ async function initiate() {
     if (await recoverOrder()) return
     if (current !== generation) return
     const token = action.value === "BILLING_ACTION_REVIEW" ? payment.value!.bill!.review_token : props.quoteToken
-    if (!token) throw new Error("Missing accepted bill token")
+    if (!token) throw detailError("billingTokenMissing")
     const response = await apiClient("/api/mall/payments/initiate", {
       method: "POST", suppressErrorToast: true,
       body: JSON.stringify({ biz_type: props.bizType, biz_ref_ulid: props.bizRefUlid, promo_codes: props.couponCodes, accepted_bill_token: token }),
     })
     if (current !== generation) return
     let validated: BillingPayment
-    try { validated = validateBillingPayment(response) } catch {
+    try { validated = validateBillingPayment(response) } catch (error) {
       protocolError.value = true
-      throw new Error("Invalid billing response")
+      throw error
     }
     destroyElement()
     payment.value = validated
@@ -158,7 +159,7 @@ async function initiate() {
       loadingPhase.value = "form"
       const [config, factory] = await Promise.all([apiClient("/api/public/config"), loadStripeFactory()])
       if (current !== generation) return
-      if (!config?.stripe_publishable_key) throw new Error("Missing publishable key")
+      if (!config?.stripe_publishable_key) throw detailError("stripeKeyMissing")
       stripe = factory(config.stripe_publishable_key, { locale: lang.value === "zh" ? "zh" : "en" })
       elements = stripe.elements({ clientSecret: validated.client_secret })
       element = elements.create("payment")
@@ -168,11 +169,11 @@ async function initiate() {
         loadingPhase.value = ""
         emit("status-change", "embedded")
       })
-      element.on("loaderror", () => {
+      element.on("loaderror", (event: { error?: { message?: string } }) => {
         if (current !== generation) return
         ready.value = false
         loadingPhase.value = ""
-        errorMessage.value = copy.value.failed
+        errorMessage.value = event?.error?.message || t.value.errorDetails.stripeFormFailed
         emit("status-change", "error")
         emit("error", errorMessage.value)
       })
@@ -184,7 +185,7 @@ async function initiate() {
     if (current !== generation) return
     loadingPhase.value = ""
     if (error?.errorCode === ApiErrorCodes.UPSTREAM_RESPONSE_INVALID) protocolError.value = true
-    errorMessage.value = error?.name === "ApiClientError" ? error.message : copy.value.invalidResponse
+    errorMessage.value = requestErrorMessage(error, copy.value.invalidResponse)
     emit("status-change", "error")
     emit("error", errorMessage.value)
     try { await recoverOrder() } catch { /* Do not reinitiate until a successful status lookup. */ }
@@ -204,11 +205,11 @@ async function confirm() {
     const options = { elements, confirmParams: { return_url: returnURL() }, redirect: "if_required" }
     const result = action.value === "BILLING_ACTION_SETUP" ? await stripe.confirmSetup(options) : await stripe.confirmPayment(options)
     if (current !== generation) return
-    if (result.error) { errorMessage.value = result.error.message || copy.value.failed; return }
+    if (result.error) { errorMessage.value = result.error.message || t.value.errorDetails.paymentConfirmFailed; return }
     destroyElement()
     await startPolling()
-  } catch {
-    if (current === generation) { errorMessage.value = copy.value.failed; await startPolling() }
+  } catch (error) {
+    if (current === generation) { errorMessage.value = requestErrorMessage(error, t.value.errorDetails.paymentConfirmFailed); await startPolling() }
   } finally { if (current === generation) busy.value = false }
 }
 </script>

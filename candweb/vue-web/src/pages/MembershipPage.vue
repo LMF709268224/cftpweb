@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { showRequestError } from "../lib/errorFeedback"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { RouterLink, useRoute } from "vue-router"
 import { AlertCircle, ArrowUpCircle, Check, ChevronDown, Crown, ExternalLink, Loader2, PanelLeft, Percent, RefreshCw, ShoppingBag, Star, X, XCircle } from "lucide-vue-next"
@@ -375,7 +376,7 @@ async function joinAsGuest() {
     await startGfiLogin("/membership/offers")
   } catch (error) {
     console.error("Unable to start GFI login:", error)
-    toast.error(t.value.loginPage.errorTitle)
+    showRequestError(error, t.value.loginPage.errorTitle)
     guestJoining.value = false
   }
 }
@@ -500,7 +501,7 @@ async function confirmMembershipUpgrade() {
     throw new Error(t.value.membership.upgradeStatusInvalid)
   } catch (error) {
     console.error("Failed to upgrade membership", error)
-    toast.error(error instanceof Error && error.message ? error.message : t.value.membership.upgradeFailed)
+    showRequestError(error, error instanceof Error && error.message ? error.message : t.value.membership.upgradeFailed)
   } finally {
     upgrading.value = false
   }

@@ -3,6 +3,7 @@ package handler
 import (
 	"candbff/apierrors"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -12,6 +13,44 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
+
+func TestCasdoorResponsePreservesLocalizedField(t *testing.T) {
+	for _, lang := range []string{"zh", "en"} {
+		w := httptest.NewRecorder()
+		w.Header().Set("Content-Language", lang)
+		WriteCasdoorError(w, 500, "UpdateUser", errors.New(`The value "private-user-value" for account field "LastName" doesn't match the account item regex`))
+		var body struct {
+			ErrorCode int    `json:"error_code"`
+			Message   string `json:"message"`
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
+			t.Fatal(err)
+		}
+		want := "Last name"
+		if lang == "zh" {
+			want = "姓"
+		}
+		if w.Code != 400 || body.ErrorCode != 120125 || !strings.Contains(body.Message, want) || strings.Contains(body.Message, "private-user-value") {
+			t.Fatal(w.Body.String())
+		}
+	}
+}
+
+func TestGrpcAndDependencyResponsesRetainValidationDetails(t *testing.T) {
+	for _, dependency := range []bool{true, false} {
+		w := httptest.NewRecorder()
+		w.Header().Set("Content-Language", "en")
+		err := apierrors.Wrap("gcc", "GetUnitDetail", status.Error(codes.InvalidArgument, `field "unit_ulid" is required but was empty`))
+		if dependency {
+			WriteDependencyError(w, 400, err)
+		} else {
+			HandleGrpcError(w, err)
+		}
+		if !strings.Contains(w.Body.String(), "Course unit ID") {
+			t.Fatal(w.Body.String())
+		}
+	}
+}
 
 func TestErrorContractLanguagesAndNumericCode(t *testing.T) {
 	for _, language := range []string{"zh-CN", "en-US", "fr-FR,zh-CN;q=0.9"} {

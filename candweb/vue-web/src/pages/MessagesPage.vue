@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { showRequestError } from "../lib/errorFeedback"
 import { computed, onMounted, ref } from "vue"
 import { useRouter } from "vue-router"
 import { toast } from "vue-sonner"
@@ -331,8 +332,8 @@ async function markAllAsRead() {
     messageList.value = messageList.value.map((m) => (m.isUnread ? { ...m, isRead: true, isUnread: false } : m))
     await syncMessageCounts()
     toast.success(t.value.messagesPage.markReadSuccess)
-  } catch {
-    toast.error(t.value.messagesPage.markAllFailed)
+  } catch (caughtError) {
+    showRequestError(caughtError, t.value.messagesPage.markAllFailed)
   } finally {
     markAllLoading.value = false
   }

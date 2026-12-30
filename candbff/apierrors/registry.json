@@ -1,5 +1,399 @@
 [
   {
+    "code": 2100,
+    "key": "REQUEST_FIELD_REQUIRED",
+    "source": "candbff",
+    "methods": [
+      "INVALID_REQUEST"
+    ],
+    "template": "%s is required",
+    "evidence": [
+      "candbff/handler/validation.go"
+    ],
+    "aliases": [
+      "field %q is required",
+      "field '%s' is required",
+      "field %q is required but was empty"
+    ]
+  },
+  {
+    "code": 2101,
+    "key": "REQUEST_BODY_INVALID",
+    "source": "candbff",
+    "methods": [
+      "INVALID_REQUEST"
+    ],
+    "template": "invalid body",
+    "evidence": [
+      "candbff/handler/user.go"
+    ],
+    "aliases": [
+      "Invalid request body",
+      "invalid request body: %s",
+      "invalid body: %s"
+    ]
+  },
+  {
+    "code": 2102,
+    "key": "AUTH_CALLBACK_MISSING",
+    "source": "candbff",
+    "methods": [
+      "INVALID_REQUEST"
+    ],
+    "template": "code and state are required",
+    "evidence": [
+      "candbff/handler/auth.go"
+    ]
+  },
+  {
+    "code": 2103,
+    "key": "LOGIN_INIT_FAILED",
+    "source": "candbff",
+    "methods": [
+      "INTERNAL_ERROR"
+    ],
+    "template": "failed to initialize login",
+    "evidence": [
+      "candbff/handler/auth.go"
+    ]
+  },
+  {
+    "code": 2104,
+    "key": "LOGIN_URL_FAILED",
+    "source": "candbff",
+    "methods": [
+      "INTERNAL_ERROR"
+    ],
+    "template": "failed to build login URL",
+    "evidence": [
+      "candbff/handler/auth.go"
+    ]
+  },
+  {
+    "code": 2105,
+    "key": "SESSION_INIT_FAILED",
+    "source": "candbff",
+    "methods": [
+      "INTERNAL_ERROR"
+    ],
+    "template": "failed to initialize authenticated session",
+    "evidence": [
+      "candbff/handler/auth.go"
+    ]
+  },
+  {
+    "code": 2106,
+    "key": "ONE_QUALIFICATION_REQUIRED",
+    "source": "candbff",
+    "methods": [
+      "INVALID_REQUEST"
+    ],
+    "template": "field \"qual_ulids\" must contain exactly one qualification",
+    "evidence": [
+      "candbff/handler/credentials.go"
+    ]
+  },
+  {
+    "code": 2107,
+    "key": "CURRENT_EMAIL_CODE_REQUIRED",
+    "source": "candbff",
+    "methods": [
+      "INVALID_REQUEST"
+    ],
+    "template": "a six-digit current email code is required",
+    "evidence": [
+      "candbff/handler/email_change.go"
+    ]
+  },
+  {
+    "code": 2108,
+    "key": "CURRENT_EMAIL_VERIFY_FAILED",
+    "source": "candbff",
+    "methods": [
+      "INTERNAL_ERROR"
+    ],
+    "template": "failed to verify current email",
+    "evidence": [
+      "candbff/handler/email_change.go"
+    ]
+  },
+  {
+    "code": 2109,
+    "key": "NEW_EMAIL_INVALID",
+    "source": "candbff",
+    "methods": [
+      "INVALID_REQUEST"
+    ],
+    "template": "valid new email is required",
+    "evidence": [
+      "candbff/handler/email_change.go"
+    ]
+  },
+  {
+    "code": 2110,
+    "key": "NEW_EMAIL_UNCHANGED",
+    "source": "candbff",
+    "methods": [
+      "INVALID_REQUEST"
+    ],
+    "template": "new email must differ from current email",
+    "evidence": [
+      "candbff/handler/email_change.go"
+    ]
+  },
+  {
+    "code": 2111,
+    "key": "NEW_EMAIL_UNAVAILABLE",
+    "source": "candbff",
+    "methods": [
+      "PRECONDITION_FAILED"
+    ],
+    "template": "new email is unavailable",
+    "evidence": [
+      "candbff/handler/email_change.go"
+    ]
+  },
+  {
+    "code": 2112,
+    "key": "NEW_EMAIL_CODE_REQUIRED",
+    "source": "candbff",
+    "methods": [
+      "INVALID_REQUEST"
+    ],
+    "template": "a new email and six-digit new email code are required",
+    "evidence": [
+      "candbff/handler/email_change.go"
+    ]
+  },
+  {
+    "code": 2113,
+    "key": "SCHEDULE_TYPE_INVALID",
+    "source": "candbff",
+    "methods": [
+      "INVALID_REQUEST"
+    ],
+    "template": "url_type is invalid",
+    "evidence": [
+      "candbff/handler/exam.go"
+    ]
+  },
+  {
+    "code": 2114,
+    "key": "STAGE_SELECTION_STATE",
+    "source": "candbff",
+    "methods": [
+      "PRECONDITION_FAILED"
+    ],
+    "template": "stage order is not waiting for exemption selection",
+    "evidence": [
+      "candbff/handler/mall_stage.go"
+    ]
+  },
+  {
+    "code": 2115,
+    "key": "STAGE_SELECTION_ENCODE",
+    "source": "candbff",
+    "methods": [
+      "INTERNAL_ERROR"
+    ],
+    "template": "failed to encode stage exemptions",
+    "evidence": [
+      "candbff/handler/mall_stage.go"
+    ]
+  },
+  {
+    "code": 2116,
+    "key": "PRORATION_DATE_INVALID",
+    "source": "candbff",
+    "methods": [
+      "INVALID_REQUEST"
+    ],
+    "template": "field 'proration_date' must be a non-negative Unix timestamp",
+    "evidence": [
+      "candbff/handler/membership.go"
+    ]
+  },
+  {
+    "code": 2117,
+    "key": "MESSAGE_STATUS_INVALID",
+    "source": "candbff",
+    "methods": [
+      "INVALID_REQUEST"
+    ],
+    "template": "unsupported status",
+    "evidence": [
+      "candbff/handler/message.go"
+    ]
+  },
+  {
+    "code": 2118,
+    "key": "PAYMENT_BUSINESS_TYPE_INVALID",
+    "source": "candbff",
+    "methods": [
+      "INVALID_REQUEST"
+    ],
+    "template": "unsupported biz_type",
+    "evidence": [
+      "candbff/handler/payment.go"
+    ]
+  },
+  {
+    "code": 2119,
+    "key": "ORDER_CANCEL_STATE",
+    "source": "candbff",
+    "methods": [
+      "PRECONDITION_FAILED"
+    ],
+    "template": "order cannot be cancelled in current status",
+    "evidence": [
+      "candbff/handler/payment.go"
+    ]
+  },
+  {
+    "code": 2120,
+    "key": "RESOURCE_URL_INVALID",
+    "source": "candbff",
+    "methods": [
+      "INVALID_REQUEST"
+    ],
+    "template": "invalid resource url",
+    "evidence": [
+      "candbff/handler/pipeline.go"
+    ]
+  },
+  {
+    "code": 2121,
+    "key": "LANGUAGE_INVALID",
+    "source": "candbff",
+    "methods": [
+      "INVALID_REQUEST"
+    ],
+    "template": "language must be zh or en",
+    "evidence": [
+      "candbff/handler/user.go"
+    ]
+  },
+  {
+    "code": 2122,
+    "key": "AVATAR_FORMAT_SIZE",
+    "source": "candbff",
+    "methods": [
+      "INVALID_REQUEST"
+    ],
+    "template": "avatar must be a JPEG or PNG under 2 MB",
+    "evidence": [
+      "candbff/handler/user.go"
+    ]
+  },
+  {
+    "code": 2123,
+    "key": "AVATAR_TOO_LARGE",
+    "source": "candbff",
+    "methods": [
+      "INVALID_REQUEST"
+    ],
+    "template": "avatar must be under 2 MB",
+    "evidence": [
+      "candbff/handler/user.go"
+    ]
+  },
+  {
+    "code": 2124,
+    "key": "AVATAR_FORMAT",
+    "source": "candbff",
+    "methods": [
+      "INVALID_REQUEST"
+    ],
+    "template": "avatar must be a JPEG or PNG",
+    "evidence": [
+      "candbff/handler/user.go"
+    ]
+  },
+  {
+    "code": 2125,
+    "key": "AVATAR_IMAGE_INVALID",
+    "source": "candbff",
+    "methods": [
+      "INVALID_REQUEST"
+    ],
+    "template": "invalid avatar image",
+    "evidence": [
+      "candbff/handler/user.go"
+    ]
+  },
+  {
+    "code": 2126,
+    "key": "AVATAR_PREPARE_FAILED",
+    "source": "candbff",
+    "methods": [
+      "INTERNAL_ERROR"
+    ],
+    "template": "failed to prepare avatar",
+    "evidence": [
+      "candbff/handler/user.go"
+    ]
+  },
+  {
+    "code": 2127,
+    "key": "PASSWORD_FIELDS_REQUIRED",
+    "source": "candbff",
+    "methods": [
+      "INVALID_REQUEST"
+    ],
+    "template": "old_password and new_password are required",
+    "evidence": [
+      "candbff/handler/user.go"
+    ]
+  },
+  {
+    "code": 2128,
+    "key": "VALIDATION_CONFIG_INVALID",
+    "source": "candbff",
+    "methods": [
+      "INTERNAL_ERROR"
+    ],
+    "template": "invalid validation configuration",
+    "evidence": [
+      "candbff/handler/validation.go"
+    ]
+  },
+  {
+    "code": 2129,
+    "key": "DEPENDENCY_RESPONSE_INVALID",
+    "source": "candbff",
+    "methods": [
+      "INTERNAL_ERROR"
+    ],
+    "template": "invalid dependency response",
+    "evidence": [
+      "candbff/handler/response.go"
+    ]
+  },
+  {
+    "code": 2130,
+    "key": "TELEMETRY_BODY_TOO_LARGE",
+    "source": "candbff",
+    "methods": [
+      "INVALID_REQUEST"
+    ],
+    "template": "telemetry request body is too large",
+    "evidence": [
+      "candbff/handler/telemetry.go"
+    ]
+  },
+  {
+    "code": 2131,
+    "key": "TELEMETRY_BODY_INVALID",
+    "source": "candbff",
+    "methods": [
+      "INVALID_REQUEST"
+    ],
+    "template": "invalid telemetry request body",
+    "evidence": [
+      "candbff/handler/telemetry.go"
+    ]
+  },
+  {
     "code": 1113,
     "key": "LOGIN_STATE_INVALID",
     "source": "candbff",

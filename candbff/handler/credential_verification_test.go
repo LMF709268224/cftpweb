@@ -83,5 +83,5 @@ func TestCheckCredentialVerificationValidityRequiresBothQueryFields(t *testing.T
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodGet, "/api/public/test-verify-creds/api/check-validity?cred_ulid=only", nil)
 	(&Handler{Creds: &credentialVerificationClient{}}).CheckCredentialVerificationValidity(recorder, request)
-	assertHandlerAPIError(t, recorder, http.StatusBadRequest, ErrInvalidRequest)
+	assertHandlerAPIError(t, recorder, http.StatusBadRequest, "REQUEST_FIELD_REQUIRED")
 }

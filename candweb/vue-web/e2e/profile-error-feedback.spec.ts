@@ -3,16 +3,15 @@ import { apiErrorMessage, apiErrorResponse, ApiErrorCodes } from "./support/api-
 import { candidateUser, installCandidateApiMocks, seedAuthenticatedCandidate } from "./support/candidate"
 
 for (const language of ["zh", "en"] as const) {
-  for (const knownCode of [false, true]) {
-    test(`profile errors preserve ${knownCode ? "mapped code" : "unmapped service error"} in ${language} for 20 seconds`, async ({ page }) => {
+  for (const code of [ApiErrorCodes.CASDOOR_UNMAPPED, ApiErrorCodes.CASDOOR_ID_LAST4_REQUIRED, ApiErrorCodes.PROFILE_LAST_NAME_TOO_LONG]) {
+    test(`profile error ${code} preserves its reason in ${language} for 20 seconds`, async ({ page }) => {
       await seedAuthenticatedCandidate(page)
       await page.clock.install()
-      const code = knownCode ? ApiErrorCodes.CASDOOR_ID_LAST4_REQUIRED : ApiErrorCodes.CASDOOR_UNMAPPED
       const reason = apiErrorMessage(code, language)
       await installCandidateApiMocks(page, ({ pathname, method }) => {
         if (pathname === "/api/user/me") return { data: { ...candidateUser, language } }
         if (pathname === "/api/user/profile" && method === "PUT") {
-          return apiErrorResponse(knownCode ? 400 : 500, code, language)
+          return apiErrorResponse(code === ApiErrorCodes.CASDOOR_UNMAPPED ? 500 : 400, code, language)
         }
         return undefined
       })

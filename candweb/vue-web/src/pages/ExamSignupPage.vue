@@ -378,7 +378,7 @@ async function handleBack() {
 async function handleSubmit() {
   if (loading.value) return
   if (!unitId) {
-    toast.error(t.value.common.error)
+    toast.error(t.value.errorDetails.unitMissing, { duration: 20_000, closeButton: true })
     return
   }
   loading.value = true
