@@ -9,7 +9,7 @@ const pipelineID = "withdraw-pipeline"
 const bundleID = "withdraw-bundle"
 const definition = { cred_def_ulid: qualID, name: "免考资格", respath: "/gcreds/exemption", file_constraints: [], attachments: [] }
 
-async function setup(page: Page, options: { race?: "Approved" | "Rejected"; prerequisite?: boolean; multiple?: boolean; unpaid?: boolean; refreshFailure?: boolean } = {}) {
+async function setup(page: Page, options: { race?: "Approved" | "Rejected"; prerequisite?: boolean; multiple?: boolean; unpaid?: boolean; refreshFailure?: boolean; waiverPricingFailure?: boolean } = {}) {
   await seedAuthenticatedCandidate(page)
   let status = options.unpaid ? "" : "Pending"
   const blockers = new Set(options.unpaid ? [] : options.multiple ? [appID, "second-app"] : [appID])
@@ -67,6 +67,7 @@ async function setup(page: Page, options: { race?: "Approved" | "Rejected"; prer
       const selection = JSON.parse(url.searchParams.get("selected_exemptions_json") || "{}")
       selections.push(selection)
       const waived = selection[pipelineID]?.stages?.[0]?.waived_unit_cc_ulids?.includes(unitID)
+      if (waived && options.waiverPricingFailure) return { status: 503, errorCode: ApiErrorCodes.SERVICE_UNAVAILABLE }
       const granted = status === "Approved"
       return { data: {
         can_checkout: (waived || granted) && !options.prerequisite,
@@ -107,7 +108,8 @@ test("撤回后立即刷新，放弃免考移除 exempted 并加入 waived", asy
   const { selections, reads } = await setup(page)
   await page.goto(`/checkout/${bundleID}`)
   await withdraw(page)
-  await page.getByRole("button", { name: "放弃该项免考，按正常价格继续", exact: true }).click()
+  await expect(page.getByTestId("withdrawal-checkout-card")).toHaveCount(0)
+  await page.getByTestId("checkout-exemption-waive").click()
   await expect.poll(() => selections.at(-1)?.[pipelineID]?.stages?.[0]?.waived_unit_cc_ulids).toEqual([unitID])
   expect(selections.at(-1)[pipelineID].stages[0].exempted_unit_cc_ulids).toEqual([])
   expect(reads().every(count => count >= 3)).toBe(true)
@@ -124,16 +126,23 @@ for (const race of ["Approved", "Rejected"] as const) test(`管理员抢先 ${ra
     await expect(page.getByTestId("withdrawal-checkout-card")).toHaveCount(0)
     await page.getByTestId("checkout-selection-next").click()
     await expect(page.getByTestId("checkout-step-registration")).toBeVisible()
-  } else await expect(page.getByRole("button", { name: "放弃该项免考，按正常价格继续", exact: true })).toBeVisible()
+  } else {
+    await expect(page.getByTestId("withdrawal-checkout-card")).toHaveCount(0)
+    await page.getByTestId("checkout-exemption-waive").click()
+    await expect.poll(() => reads().every(count => count >= 3)).toBe(true)
+    await page.getByTestId("checkout-selection-next").click()
+    await expect(page.getByTestId("checkout-step-registration")).toBeVisible()
+  }
 })
 
 test("同一单元多笔阻塞申请需分别撤回", async ({ page }) => {
   const { calls } = await setup(page, { multiple: true })
   await page.goto(`/checkout/${bundleID}`)
   await withdraw(page)
-  await expect(page.getByRole("button", { name: "放弃该项免考，按正常价格继续", exact: true })).toHaveCount(0)
+  await expect(page.getByTestId("checkout-exemption-waive")).toHaveCount(0)
   await withdraw(page)
-  await expect(page.getByRole("button", { name: "放弃该项免考，按正常价格继续", exact: true })).toBeVisible()
+  await expect(page.getByTestId("withdrawal-checkout-card")).toHaveCount(0)
+  await expect(page.getByTestId("checkout-exemption-waive")).toBeVisible()
   expect(calls).toEqual([appID, "second-app"])
 })
 
@@ -141,7 +150,7 @@ test("放弃免考不解除报名前置资格限制", async ({ page }) => {
   await setup(page, { prerequisite: true })
   await page.goto(`/checkout/${bundleID}`)
   await withdraw(page)
-  await page.getByRole("button", { name: "放弃该项免考，按正常价格继续", exact: true }).click()
+  await page.getByTestId("checkout-exemption-waive").click()
   await expect(page.getByTestId("checkout-eligibility-blockers")).toBeVisible()
   await expect(page.getByTestId("checkout-step-registration")).toHaveCount(0)
 })
@@ -161,5 +170,15 @@ test("撤回后刷新失败不能继续使用旧报价", async ({ page }) => {
   await page.goto(`/checkout/${bundleID}`)
   await withdraw(page)
   await expect(page.locator('[role="alert"]').filter({ hasText: "申请或报价刷新失败" })).toBeVisible()
+  await expect(page.getByTestId("checkout-step-registration")).toHaveCount(0)
+})
+
+test("撤回后选择参加考试时报价失败，不能继续付款", async ({ page }) => {
+  await setup(page, { waiverPricingFailure: true })
+  await page.goto(`/checkout/${bundleID}`)
+  await withdraw(page)
+  await page.getByTestId("checkout-exemption-waive").click()
+  await expect(page.locator('[role="alert"]').filter({ hasText: "申请或报价刷新失败" })).toBeVisible()
+  await expect(page.getByTestId("checkout-selection-next")).toBeDisabled()
   await expect(page.getByTestId("checkout-step-registration")).toHaveCount(0)
 })

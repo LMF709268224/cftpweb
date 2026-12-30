@@ -1594,8 +1594,7 @@ function allExemptionUnits() {
 
 // Only the pricing service can identify every application blocking a unit.
 const withdrawalCards = computed(() => (pricingEvaluation.value?.units_preview || []).filter((preview: any) =>
-  (["IN_PROGRESS", "READY_TO_UPLOAD"].includes(preview.exemption_status) && preview.is_blocking_checkout === true)
-  || (["WITHDRAWN", "REJECTED"].includes(preview.exemption_status) && !waivedExemptionUnitIds.value[preview.unit_cc_ulid]),
+  ["IN_PROGRESS", "READY_TO_UPLOAD"].includes(preview.exemption_status) && preview.is_blocking_checkout === true,
 ))
 function blockingApplicationIds(preview: any): string[] {
   return Array.isArray(preview.blocking_app_ulids)
@@ -1624,17 +1623,6 @@ async function refreshAfterApplicationChange() {
   } finally {
     refreshingApplications.value = false
   }
-}
-async function waiveApplicationUnit(preview: any) {
-  if (withdrawing.value || refreshingApplications.value || blockingApplicationIds(preview).length) return
-  const unitId = String(preview.unit_cc_ulid || "").trim()
-  if (!unitId) return
-  delete selectedExemptionUnitIds.value[unitId]
-  waivedExemptionUnitIds.value[unitId] = true
-  closeQualificationEditor(unitId)
-  clearQualificationFilesForUnit(unitId)
-  try { await refreshAfterApplicationChange() }
-  catch { toast.error(t.value.credentialsPage.withdrawRefreshFailed, { duration: 20_000 }) }
 }
 async function cancelUnpaidApplicationOrder(unit: any) {
   const order = credentialApplicationOrderForUnit(unit)
@@ -1678,8 +1666,15 @@ function canUploadQualificationForUnit(unit: any) {
 }
 
 async function setExemptionDecision(unit: any, decision: "exempt" | "waive") {
+  if (withdrawing.value || refreshingApplications.value) return
   const unitId = String(unit?.unit_id || "").trim()
   if (!unitId || ["active", "pending", "pending_upload", "resubmit"].includes(exemptionCredentialState(unit)) || activeOrderLocksDecisionForUnit(unit)) return
+  const preview = pricingEvaluation.value?.units_preview?.find((item: any) => item.unit_cc_ulid === unitId)
+  if (decision === "waive" && preview && blockingApplicationIds(preview).length) return
+  const refreshAfterWaiver = decision === "waive" && (
+    ["withdrawn", "rejected"].includes(exemptionCredentialState(unit))
+    || ["WITHDRAWN", "REJECTED"].includes(preview?.exemption_status)
+  )
   const nextSelections = { ...selectedExemptionUnitIds.value }
   const nextWaivers = { ...waivedExemptionUnitIds.value }
   if (decision === "exempt") {
@@ -1713,6 +1708,10 @@ async function setExemptionDecision(unit: any, decision: "exempt" | "waive") {
   }
   selectedExemptionUnitIds.value = nextSelections
   waivedExemptionUnitIds.value = nextWaivers
+  if (refreshAfterWaiver) {
+    try { await refreshAfterApplicationChange() }
+    catch { toast.error(t.value.credentialsPage.withdrawRefreshFailed, { duration: 20_000 }) }
+  }
 }
 
 function selectedUnitsNeedingApplication() {
@@ -2483,11 +2482,9 @@ function closePaymentEditDialog() {
           <p v-if="applicationRefreshFailed" role="alert" class="mb-4 text-red-700">{{ t.credentialsPage.withdrawRefreshFailed }}</p>
           <section v-for="preview in withdrawalCards" :key="preview.unit_cc_ulid" class="mb-4 space-y-3 rounded-lg border border-amber-200 p-4" data-testid="withdrawal-checkout-card">
             <h3 class="font-semibold">{{ withdrawalUnitLabel(preview) }}</h3>
-            <p v-if="preview.exemption_status === 'WITHDRAWN'">{{ t.credentialsPage.appStatusWithdrawn }}</p>
             <p v-if="['IN_PROGRESS', 'READY_TO_UPLOAD'].includes(preview.exemption_status) && !blockingApplicationIds(preview).length" role="alert">{{ t.credentialsPage.withdrawIdsUnavailable }}</p>
             <div class="flex flex-wrap gap-3">
               <button v-for="appId in blockingApplicationIds(preview)" :key="appId" class="btn btn-outline" :disabled="withdrawing || refreshingApplications || Boolean(qualificationUploadingKey) || Boolean(qualificationSubmittingUnitId)" @click="requestWithdrawal(appId)">{{ t.credentialsPage.withdrawTitle }}</button>
-              <button v-if="['WITHDRAWN', 'REJECTED'].includes(preview.exemption_status) && !blockingApplicationIds(preview).length" class="btn btn-primary" :disabled="withdrawing || refreshingApplications" @click="waiveApplicationUnit(preview)">{{ t.credentialsPage.waiveWithdrawn }}</button>
             </div>
           </section>
           <!-- Step 1: Selection -->
@@ -2629,6 +2626,7 @@ function closePaymentEditDialog() {
                           type="button"
                           role="radio"
                           data-testid="checkout-exemption-apply"
+                          :disabled="withdrawing || refreshingApplications"
                           :data-unit-id="unit.unit_id"
                           :aria-checked="exemptionDecision(unit) === 'exempt'"
                           :class="['cftp-exemption-choice', { 'is-selected': exemptionDecision(unit) === 'exempt' }]"
@@ -2653,6 +2651,7 @@ function closePaymentEditDialog() {
                           type="button"
                           role="radio"
                           data-testid="checkout-exemption-waive"
+                          :disabled="withdrawing || refreshingApplications"
                           :data-unit-id="unit.unit_id"
                           :aria-checked="exemptionDecision(unit) === 'waive'"
                           :class="['cftp-exemption-choice', { 'is-selected': exemptionDecision(unit) === 'waive' }]"
@@ -2677,6 +2676,7 @@ function closePaymentEditDialog() {
                         <button
                           type="button"
                           data-testid="checkout-exemption-apply"
+                          :disabled="withdrawing || refreshingApplications"
                           :data-unit-id="unit.unit_id"
                           :class="[
                             'btn min-h-11 justify-center rounded-lg border px-3 text-sm',
@@ -2692,6 +2692,7 @@ function closePaymentEditDialog() {
                         <button
                           type="button"
                           data-testid="checkout-exemption-waive"
+                          :disabled="withdrawing || refreshingApplications"
                           :data-unit-id="unit.unit_id"
                           :class="[
                             'btn min-h-11 justify-center rounded-lg border px-3 text-sm',

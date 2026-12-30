@@ -1296,7 +1296,6 @@ export const en: AppTranslations = {
         withdrawUnconfirmed: "Unable to confirm withdrawal. Refresh the application status before trying again.",
         withdrawRefreshFailed: "Unable to refresh applications or pricing. Refresh the page to confirm the latest status before continuing.",
         withdrawIdsUnavailable: "The application identifiers blocking checkout are unavailable. View or withdraw your applications in the credential application center.",
-        waiveWithdrawn: "Give up this exemption and continue at the regular price",
         applicationChanged: "The application has changed. Reopen the materials editor before uploading.",
         cancelUnpaidApplication: "Cancel unpaid application order",
         cancelUnpaidWarning: "Cancel this unpaid review-fee order? All application items in this order will be cancelled.",

@@ -1294,7 +1294,6 @@ export const zh = {
         withdrawUnconfirmed: "未能确认撤回结果，请刷新申请状态后重试。",
         withdrawRefreshFailed: "申请或报价刷新失败，请刷新页面确认最新状态后继续。",
         withdrawIdsUnavailable: "未能取得阻塞购课的申请编号，请到资格认证申请页面查看或撤回申请。",
-        waiveWithdrawn: "放弃该项免考，按正常价格继续",
         applicationChanged: "申请单已变化，请重新打开材料编辑区后上传。",
         cancelUnpaidApplication: "取消未付款的申请订单",
         cancelUnpaidWarning: "确认取消这笔未付款的审核费订单？该订单内的所有申请项目都会取消。",
