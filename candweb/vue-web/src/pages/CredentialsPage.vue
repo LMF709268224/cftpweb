@@ -723,7 +723,7 @@ watch(
     </div>
 
     <div v-if="isApplyOpen" class="credentials-apply-backdrop app-safe-area-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div class="credentials-apply-dialog w-full max-w-md rounded-[16px] bg-white p-4 shadow-lg shadow-slate-900/20">
+      <div class="credentials-apply-dialog w-full max-w-3xl rounded-[16px] bg-white p-4 shadow-lg shadow-slate-900/20">
         <div class="credentials-apply-header flex items-start justify-between gap-4">
           <h2 class="text-lg font-semibold leading-none tracking-tight">{{ selectedDef?.name }}</h2>
           <button
@@ -760,6 +760,25 @@ watch(
 </template>
 
 <style scoped>
+.credentials-apply-dialog {
+  display: flex;
+  max-height: calc(var(--app-viewport-height) - var(--app-safe-area-top) - var(--app-safe-area-bottom) - 32px);
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.credentials-apply-header,
+.credentials-apply-actions {
+  flex: 0 0 auto;
+}
+
+.credentials-apply-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+}
+
 @media (max-width: 767px) {
   .credentials-page-intro {
     margin-bottom: 16px;
@@ -819,28 +838,13 @@ watch(
   }
 
   .credentials-apply-dialog {
-    display: flex;
     max-height: calc(var(--app-viewport-height) - var(--app-safe-area-top) - var(--app-safe-area-bottom) - 24px);
-    flex-direction: column;
-    overflow: hidden;
     border-radius: 12px;
-  }
-
-  .credentials-apply-header,
-  .credentials-apply-actions {
-    flex: 0 0 auto;
   }
 
   .credentials-apply-close {
     width: 44px;
     height: 44px;
-  }
-
-  .credentials-apply-body {
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding-right: 4px;
   }
 
   .credentials-apply-dialog .btn {

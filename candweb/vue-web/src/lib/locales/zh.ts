@@ -1332,7 +1332,6 @@ export const zh = {
         materialFile: "文件",
         materialRequired: "必填",
         materialOptional: "选填",
-        selectMaterialCategory: "请选择材料类别",
         materialSessionHint: "每类上传一份文件。提交前可更换或删除；未提交材料仅保留在当前页面，请完成提交后再离开。",
         downloadAttachment: "下载模板",
         submitApplication: "提交审核",

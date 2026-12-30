@@ -1334,7 +1334,6 @@ export const en: AppTranslations = {
         materialFile: "File",
         materialRequired: "Required",
         materialOptional: "Optional",
-        selectMaterialCategory: "Select a document category",
         materialSessionHint: "Upload one file per category. You can replace or remove files before submitting. Unsubmitted files are kept only on this page; submit before leaving.",
         downloadAttachment: "Download Template",
         submitApplication: "Submit for Review",

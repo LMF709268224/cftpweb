@@ -1705,7 +1705,10 @@ test("结账资格申请提供模板下载与材料列表", async ({ page }) => 
     await expect(page.getByRole("heading", { name: "工作经验证明模板", exact: true })).toBeVisible()
     await expect(page.getByRole("link", { name: "预览模板" })).toHaveCount(0)
     await expect(page.getByRole("link", { name: "下载模板" })).toHaveAttribute("download", "work-experience-template.docx")
-    await expect(page.getByText("雇佣证明 · 必填", { exact: true }).first()).toBeVisible()
+    const materialRow = page.locator('[data-material-usage="Employment Certificate"]')
+    await expect(materialRow.getByText("雇佣证明", { exact: true })).toBeVisible()
+    await expect(materialRow.getByText("必填", { exact: true })).toBeVisible()
+    await expect(materialRow.getByRole("button", { name: "选择文件", exact: true })).toBeVisible()
     await expect(page.locator(`[id="qualification-file-${unitID}-Employment Certificate"]`)).toHaveCount(1)
 
     const qualificationCard = page.locator(".checkout-unit-card").filter({
