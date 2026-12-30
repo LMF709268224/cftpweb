@@ -2583,7 +2583,7 @@ function closePaymentEditDialog() {
                     </div>
                     
                     <div class="checkout-unit-footer mt-auto border-t border-slate-100 pt-4">
-                      <button v-if="canWithdrawApplication(qualificationApplicationForUnit(unit)?.status)" class="btn btn-outline mb-3" :disabled="withdrawing || refreshingApplications || Boolean(qualificationUploadingKey) || Boolean(qualificationSubmittingUnitId)" @click="requestWithdrawal(qualificationApplicationId(qualificationApplicationForUnit(unit)))">{{ t.credentialsPage.withdrawTitle }}</button>
+                      <button v-if="canWithdrawApplication(qualificationApplicationForUnit(unit)?.status) && (!isQualificationEditorExpanded(unit.unit_id) || unit.qualified)" class="btn btn-outline mb-3" :disabled="withdrawing || refreshingApplications || Boolean(qualificationUploadingKey) || Boolean(qualificationSubmittingUnitId)" @click="requestWithdrawal(qualificationApplicationId(qualificationApplicationForUnit(unit)))">{{ t.credentialsPage.withdrawTitle }}</button>
                       <button v-if="isCredentialApplicationPaymentStatus(credentialApplicationOrderForUnit(unit)?.order_status) && !canWithdrawApplication(qualificationApplicationForUnit(unit)?.status)" class="btn btn-outline mb-3" :disabled="withdrawing || refreshingApplications" @click="cancelUnpaidApplicationOrder(unit)">{{ t.credentialsPage.cancelUnpaidApplication }}</button>
                       <div v-if="activeOrderLocksDecisionForUnit(unit)" class="flex items-center justify-between gap-3">
                         <span class="checkout-unit-action font-medium text-slate-700">
@@ -2794,8 +2794,18 @@ function closePaymentEditDialog() {
                           class="mt-5"
                         />
 
-                        <div v-if="canUploadQualificationForUnit(unit)" class="mt-5 flex justify-end">
+                        <div v-if="canUploadQualificationForUnit(unit) || canWithdrawApplication(qualificationApplicationForUnit(unit)?.status)" class="mt-5 flex flex-wrap justify-end gap-3">
                           <button
+                            v-if="canWithdrawApplication(qualificationApplicationForUnit(unit)?.status)"
+                            type="button"
+                            class="btn btn-outline"
+                            :disabled="withdrawing || refreshingApplications || Boolean(qualificationUploadingKey) || Boolean(qualificationSubmittingUnitId)"
+                            @click="requestWithdrawal(qualificationApplicationId(qualificationApplicationForUnit(unit)))"
+                          >
+                            {{ t.credentialsPage.withdrawTitle }}
+                          </button>
+                          <button
+                            v-if="canUploadQualificationForUnit(unit)"
                             type="button"
                             class="btn bg-emerald-600 text-white hover:bg-emerald-700"
                             :disabled="Boolean(qualificationUploadingKey) || qualificationSubmittingUnitId === unit.unit_id"
