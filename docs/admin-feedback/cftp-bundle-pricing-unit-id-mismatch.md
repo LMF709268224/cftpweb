@@ -47,4 +47,32 @@ CandWeb `CheckoutWizardPage.vue`：
 - gmall 必须在报价及创建订单/支付的计价入口区分“明确免费”与“找不到必需价格”，后者应返回明确错误并阻止结账，不能默认按 0 计费。
 - CandBFF/CandWeb 应拒绝不完整价格响应并明确提示配置异常；前端不能只显示报名费作为完整报价，也不能把缺失免考费用显示为免费。
 - 当前只确认报价响应和页面表现，未创建订单、发起付款或验证实际扣款金额。
-- 该配置错配及价格完整性校验尚未修复；本文件记录排查证据，不代表已修复或部署。
+- 初次排查时配置错配及价格完整性校验均未修复；后续配置修复结果见下节。价格完整性代码校验仍待处理。
+
+## 已通过微服务接口修复 dev 配置
+
+用户授权直接调用接口修复后，在 `13.212.15.51` 的 dev 服务执行了操作，没有修改 prod 或直接写数据库。
+
+- `gcc.GetPipelineDetail` 读取当前认证，`gcc.GetUnitDetail` 读取五个旧单元。按实际返回的 `glms_course_gpath` 一一对应，并核对名称相同；没有按数组位置或名称猜测迁移。
+- 原始商品与拟修改配置备份在服务器 `/home/ubuntu/cftpweb-ops-backups/cftp-pricing-unit-repair/plan.json`，发布结果备份为同目录 `published.json`。
+- `gmall.UpdateBundleStructure` 仅支持 Draft，因此通过 `DuplicateBundleDraft` 复制原版本，再修改草稿并调用 `PublishBundle` 发布。
+- 新商品 ID：`01MB2VZTQ4HGCD348041YPA6BV`，版本 52，`Active / is_current=true`。名称、翻译、商品内容、Stripe 价格绑定、优惠配置均沿用原商品，仅改五个定价条目的单元 ID。
+
+| 课程路径末段 | 旧单元 ID | 新单元 ID |
+| --- | --- | --- |
+| cftp_l0 | 01M207D46PDAGGK8QN4Q5GQZW9 | 01M9S9DX8YFBYBPB4RFZT5DB3W |
+| l1b_fintech | 01M207D46RC4VTTEKNSQ8WWSHM | 01M9S9DX93NFDQMGVE274WD92W |
+| l1a_finance | 01M207D46RW9G98JS3S6Q64TYC | 01M9S9DX930P84GC0JZVX3V6DY |
+| l2b_app2 | 01M207D46T9GQ0JNFJ8MRSMK8S | 01M9S9DX94EVSCBWTTHNHM1K2Q |
+| l2a_app1 | 01M207D46TR3DTF9Q1RS7BJF8B | 01M9S9DX95B269W14MS2REB5AH |
+
+发布只会取消旧版本的 is_current，旧版本仍为 Active，而创建订单按 Active 判定。为阻止旧页面继续发起错误报价的购买，另调用 `DeprecateBundle` 将原商品 `01M6JCSTJRE3T6884BWHTW37T8` 下架；`CheckBundleEligibility` 已验证旧版本返回 `BUNDLE_NOT_ACTIVE`、不可购买。未删除历史商品、取消订单、修改考生免考资格或发起付款。
+
+验证结果：
+
+- 新版商品公共列表及详情接口正常，课程 ID 集合与五个定价条目的 ID 集合完全一致。
+- 展示区间仍为 USD 600–3300。
+- 显式放弃所有可选免考的请求：`FULL_PIPELINE` 返回 `preview_pay_amount=330000 / can_checkout=true`；`BY_STAGE` 返回 `60000 / can_checkout=true`。
+- 使用账号查询得到的考生身份测试截图里的免考选择时，接口没有返回截图中的 GRANTED，而是 `EXEMPTION_NOT_APPLIED / can_checkout=false`。因此这里不声称已复现原截图登录会话的免考报价，也不据此修改资格记录；个人最终金额应以实际登录会话重新获取的报价为准。
+- 新页面地址为 `/checkout/01MB2VZTQ4HGCD348041YPA6BV`；旧链接需从商品列表重新进入。
+- 此次为配置变更，无需重新部署 CandBFF/CandWeb；缺失价格不得默认为零的代码防护尚未实施。
