@@ -11,6 +11,7 @@ import { useUser } from "@/lib/user"
 import { readIdentityDocument } from "@/lib/identityDocument"
 import { identityValidation, RegistrationProfileError, saveRegistrationProfile } from "@/lib/registrationProfile"
 import IdentityDocumentEditor from "@/components/IdentityDocumentEditor.vue"
+import IdentityNameNotice from "@/components/IdentityNameNotice.vue"
 import {
   CN_STATE_LABELS,
   countryUsesCityField,
@@ -423,6 +424,7 @@ async function handleSubmit() {
           <p class="text-sm leading-6 text-muted-foreground">{{ t.examSignup.examProfileSaveHint }}</p>
           <p v-if="!profileReady" role="status" class="text-sm text-amber-800">{{ t.examSignup.profileUnavailable }}</p>
         </div>
+        <IdentityNameNotice />
         <fieldset :disabled="loading || !profileReady" class="space-y-6">
         <div class="exam-signup-grid grid gap-4 sm:grid-cols-2">
           <label class="space-y-2"><span class="text-sm font-medium"><span class="text-red-500">*</span> {{ t.examSignup.formFirstName }}</span><input v-model="formData.first_name" data-testid="exam-signup-first-name" class="input" :maxlength="PROFILE_TEXT_LIMITS.name" required /></label>
