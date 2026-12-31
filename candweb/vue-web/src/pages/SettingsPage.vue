@@ -3,7 +3,7 @@ import { ApiErrorCodes } from "@/lib/apiErrorCodes.generated"
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { toast } from "vue-sonner"
-import { Loader2, Settings } from "lucide-vue-next"
+import { Eye, EyeOff, Loader2, Settings } from "lucide-vue-next"
 import AppShell from "@/components/AppShell.vue"
 import IdentityNameNotice from "@/components/IdentityNameNotice.vue"
 import { IDENTITY_TYPES, isIdentityType, isIDCardLast4, readIdentityDocument } from "@/lib/identityDocument"
@@ -64,6 +64,19 @@ const profile = reactive({
   twitter: "",
 })
 const password = reactive({ oldPassword: "", newPassword: "", confirmPassword: "" })
+const passwordVisible = reactive({ oldPassword: false, newPassword: false, confirmPassword: false })
+const passwordFields = [
+  { key: "oldPassword", label: "currentPassword", autocomplete: "current-password" },
+  { key: "newPassword", label: "newPassword", autocomplete: "new-password" },
+  { key: "confirmPassword", label: "confirmNewPassword", autocomplete: "new-password" },
+] as const
+const passwordOptions = ref<string[] | null>(null)
+const knownPasswordOptions = ["AtLeast6", "AtLeast8", "Aa123", "SpecialChar", "NoRepeat"] as const
+const passwordRuleLabels = computed(() => knownPasswordOptions
+  .filter(option => passwordOptions.value?.includes(option))
+  .map(option => t.value.settings.passwordRules[option]))
+const passwordRulesUnavailable = computed(() => passwordOptions.value === null ||
+  passwordOptions.value.some(option => !knownPasswordOptions.includes(option as typeof knownPasswordOptions[number])))
 const savedIdentityDocument = ref(readIdentityDocument(null))
 
 function applyIdentityDocument(value: unknown) {
@@ -451,6 +464,9 @@ onMounted(async () => {
       syncLocationSelectionFromProfile()
       
       const configRes = await apiClient("/api/public/config/organization")
+      if (Array.isArray(configRes?.password_options) && configRes.password_options.every((option: unknown) => typeof option === "string")) {
+        passwordOptions.value = configRes.password_options
+      }
       if (configRes && configRes.country_codes) {
         organizationPhoneCountryCodes.value = configRes.country_codes
         profile.phoneCountryCode = resolvePhoneCountryCode(
@@ -602,7 +618,7 @@ async function handleUpdatePassword() {
     }
   }
   if (password.newPassword !== password.confirmPassword) {
-    toast.error(getMessage("PASSWORD_MISMATCH", lang.value))
+    toast.error(getMessage("PASSWORD_MISMATCH", lang.value), { duration: 20_000, closeButton: true })
     return
   }
   isPasswordLoading.value = true
@@ -974,9 +990,24 @@ async function confirmEmailChange() {
         </div>
         <div class="settings-section-content p-6 pt-0">
         <form class="settings-form max-w-xl space-y-4" novalidate @submit.prevent="handleUpdatePassword">
-          <label class="block space-y-2"><span class="text-sm font-medium"><span class="text-red-500">*</span> {{ t.settings.currentPassword }}</span><input v-model="password.oldPassword" class="input" type="password" required /></label>
-          <label class="block space-y-2"><span class="text-sm font-medium"><span class="text-red-500">*</span> {{ t.settings.newPassword }}</span><input v-model="password.newPassword" class="input" type="password" required /></label>
-          <label class="block space-y-2"><span class="text-sm font-medium"><span class="text-red-500">*</span> {{ t.settings.confirmNewPassword }}</span><input v-model="password.confirmPassword" class="input" type="password" required /></label>
+          <div id="password-requirements" class="rounded-md border bg-muted/30 p-3 text-sm space-y-2" role="note">
+            <p class="font-medium">{{ t.settings.passwordRulesTitle }}</p>
+            <p>{{ t.settings.passwordFixedRules }}</p>
+            <ul v-if="passwordRuleLabels.length" class="list-disc space-y-1 pl-5">
+              <li v-for="rule in passwordRuleLabels" :key="rule">{{ rule }}</li>
+            </ul>
+            <p v-if="passwordRulesUnavailable" role="status" class="text-amber-800">{{ t.settings.passwordRulesUnavailable }}</p>
+          </div>
+          <div v-for="field in passwordFields" :key="field.key" class="space-y-2">
+            <label :for="`settings-${field.key}`" class="text-sm font-medium"><span class="text-red-500">*</span> {{ t.settings[field.label] }}</label>
+            <div class="relative">
+              <input :id="`settings-${field.key}`" v-model="password[field.key]" class="input pr-12" :type="passwordVisible[field.key] ? 'text' : 'password'" :autocomplete="field.autocomplete" :aria-describedby="field.key === 'oldPassword' ? undefined : 'password-requirements'" required />
+              <button type="button" class="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" :aria-controls="`settings-${field.key}`" :aria-label="`${passwordVisible[field.key] ? t.settings.hidePassword : t.settings.showPassword} · ${t.settings[field.label]}`" :aria-pressed="passwordVisible[field.key]" @click="passwordVisible[field.key] = !passwordVisible[field.key]">
+                <EyeOff v-if="passwordVisible[field.key]" class="h-4 w-4" aria-hidden="true" />
+                <Eye v-else class="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
           <button class="btn btn-primary" :disabled="isPasswordLoading"><Loader2 v-if="isPasswordLoading" class="h-4 w-4 animate-spin mr-2" /> {{ t.settings.updatePasswordBtn }}</button>
         </form>
         </div>

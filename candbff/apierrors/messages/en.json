@@ -1,4 +1,9 @@
 {
+  "120170": "Your new password is too short. Use at least 6 bytes; each English letter, digit or ASCII symbol counts as one byte.",
+  "120171": "Your new password is too short. Use at least 8 bytes; each English letter, digit or ASCII symbol counts as one byte.",
+  "120172": "Your new password must contain at least one uppercase letter, one lowercase letter and one digit. Add the missing characters and try again.",
+  "120173": "Your new password must contain at least one ASCII punctuation character, such as !, @ or #. Add one and try again.",
+  "120174": "Your new password must not repeat the same character consecutively. Change the repeated characters and try again.",
   "_details": {
     "invalidJSON": "The data in “{{field}}” is malformed and could not be read. Select or fill in this item again; contact support if it persists.",
     "fields": {

@@ -11,7 +11,7 @@ export const UIMessages: Record<string, { zh: string; en: string }> = {
   },
   PASSWORD_MISMATCH: {
     zh: "两次输入的新密码不一致",
-    en: "Passwords do not match",
+    en: "The new passwords you entered do not match.",
   },
 }
 

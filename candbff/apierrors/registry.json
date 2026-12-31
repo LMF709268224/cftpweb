@@ -12475,6 +12475,56 @@
     ]
   },
   {
+    "code": 120170,
+    "key": "CASDOOR_PASSWORD_MIN_6",
+    "source": "casdoor",
+    "methods": ["SetPassword"],
+    "status": "error",
+    "template": "The password must have at least 6 characters",
+    "aliases": ["密码必须至少包含6个字符"],
+    "evidence": ["casdoor/object/check_password_complexity.go:35 (isValidOption_AtLeast6)", "casdoor/controllers/user.go:636 (SetPassword)", "casdoor/i18n/locales/zh/data.json"]
+  },
+  {
+    "code": 120171,
+    "key": "CASDOOR_PASSWORD_MIN_8",
+    "source": "casdoor",
+    "methods": ["SetPassword"],
+    "status": "error",
+    "template": "The password must have at least 8 characters",
+    "aliases": ["密码必须至少包含8个字符"],
+    "evidence": ["casdoor/object/check_password_complexity.go:42 (isValidOption_AtLeast8)", "casdoor/controllers/user.go:636 (SetPassword)", "casdoor/i18n/locales/zh/data.json"]
+  },
+  {
+    "code": 120172,
+    "key": "CASDOOR_PASSWORD_LETTER_DIGIT_REQUIRED",
+    "source": "casdoor",
+    "methods": ["SetPassword"],
+    "status": "error",
+    "template": "The password must contain at least one uppercase letter, one lowercase letter and one digit",
+    "aliases": ["密码必须包含至少一个大写字母、一个小写字母和一个数字"],
+    "evidence": ["casdoor/object/check_password_complexity.go:53 (isValidOption_Aa123)", "casdoor/controllers/user.go:636 (SetPassword)", "casdoor/i18n/locales/zh/data.json", "prod CandBFF request 463e01d2e7dc/Q3cEXbTUZp-035738, 2026-12-28T11:26:31Z"]
+  },
+  {
+    "code": 120173,
+    "key": "CASDOOR_PASSWORD_SPECIAL_REQUIRED",
+    "source": "casdoor",
+    "methods": ["SetPassword"],
+    "status": "error",
+    "template": "The password must contain at least one special character",
+    "aliases": ["密码必须包含至少一个特殊字符"],
+    "evidence": ["casdoor/object/check_password_complexity.go:60 (isValidOption_SpecialChar)", "casdoor/controllers/user.go:636 (SetPassword)", "casdoor/i18n/locales/zh/data.json"]
+  },
+  {
+    "code": 120174,
+    "key": "CASDOOR_PASSWORD_REPEATED_CHARACTER",
+    "source": "casdoor",
+    "methods": ["SetPassword"],
+    "status": "error",
+    "template": "The password must not contain any repeated characters",
+    "aliases": ["密码不能包含任何重复字符"],
+    "evidence": ["casdoor/object/check_password_complexity.go:68 (isValidOption_NoRepeat)", "casdoor/controllers/user.go:636 (SetPassword)", "casdoor/i18n/locales/zh/data.json"]
+  },
+  {
     "code": 120802,
     "key": "CASDOOR_INVALID_OBJECT_ID",
     "source": "casdoor",
