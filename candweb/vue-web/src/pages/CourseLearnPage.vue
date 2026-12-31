@@ -2094,7 +2094,7 @@ watch(selectedMaterial, () => {
                         <CalendarClock class="mt-0.5 h-4 w-4 shrink-0" />
                         <div>
                           <div class="font-medium text-blue-800">{{ t.examsPage.notScheduledTitle }}</div>
-                          <div class="mt-1 text-xs">{{ t.examsPage.notScheduledDesc }}</div>
+                          <div class="mt-1 whitespace-pre-line text-xs">{{ t.examsPage.notScheduledDesc }}</div>
                         </div>
                       </div>
                     </div>
